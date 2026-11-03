@@ -234,7 +234,3 @@ placebo leaked part는 같은 NLI를 통과시키므로 leaked part와 공간 �
 - 교수님이 다시 읽으라고 한 [1] Blücher와 [5] ROAD의 정독. 지금까지는 키워드 검색과 해당 절 읽기까지만 했고, 정독 결과에 따라 판정 1의 조건이 바뀔 수 있습니다.
 - Quantus와 공식 구현 비교(Step 1).
 - GPU 환경과 큰 파일 저장소(`s04_models/`).
-
-**다른 파일과 맞춰야 하는 것**
-
-- `AGENTS.md`와 `tests/test_invariants.py`는 `Step 10`, `s09`, `step10.py`, "모델 선택 (Step 5)"처럼 이 문서의 번호와 다른 이름을 가리킵니다. 이 문서의 번호로는 Step 7(actual imputation), `s06_lock.json`, Step 4(모델 선택)입니다. 같은 파일의 금지 이름 정규식도 leaked part scale과 placebo leaked part의 이름까지 넓혀야 합니다.

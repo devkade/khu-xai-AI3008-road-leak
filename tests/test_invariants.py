@@ -3,8 +3,11 @@ import re
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "roadleak"
-STEP10 = {"step10.py"}  # baseline 채움 z′를 만들 수 있는 유일한 모듈
-BASELINE = re.compile(r"z_prime|zprime|baseline_(fill|imputation)", re.IGNORECASE)
+STEP7 = "step7"  # actual imputation을 만들 수 있는 유일한 모듈(step7.py 또는 step7/)
+ACTUAL = re.compile(
+    r"actual_imp|z_act|placebo|leaked_part_scale|leak_scale|z_prime|zprime|baseline_(fill|imputation)",
+    re.IGNORECASE,
+)
 # quantus.ROAD 클래스 사용 (noisy_linear_imputation 함수는 허용)
 QUANTUS_ROAD = re.compile(r"quantus\.ROAD\b|from\s+quantus\s+import\s+[^\n]*\bROAD\b")
 
@@ -13,13 +16,18 @@ def _sources():
     return [p for p in SRC.rglob("*.py")]
 
 
-def test_baseline_fill_only_in_step10():
+def _in_step7(p):
+    rel = p.relative_to(SRC)
+    return rel.parts[0] in (STEP7, f"{STEP7}.py")
+
+
+def test_actual_imputation_only_in_step7():
     bad = [
         str(p.relative_to(SRC))
         for p in _sources()
-        if p.name not in STEP10 and BASELINE.search(p.read_text())
+        if not _in_step7(p) and ACTUAL.search(p.read_text())
     ]
-    assert not bad, f"baseline 채움 z′는 Step 10 코드에서만 만든다 (눈가림): {bad}"
+    assert not bad, f"actual imputation과 placebo 채움은 Step 7 코드에서만 만든다 (3.2절): {bad}"
 
 
 def test_no_quantus_road_class():
