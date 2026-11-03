@@ -1,13 +1,13 @@
 # ROAD imputation leakage
 
-ROAD 평가가 지운 픽셀의 정보를 정말 없애는지, 그리고 그것이 attribution method의 순위를 바꾸는지를 재는 실험의 용어집입니다. **이 파일이 이름의 원장입니다.** 문서, 이슈, 코드는 여기에 적힌 이름을 씁니다. 새 이름은 여기에 먼저 추가합니다.
+ROAD 평가가 지운 픽셀의 정보를 정말 없애는지, 그리고 그것이 attribution method의 method order를 바꾸는지를 재는 실험의 용어집입니다. **이 파일이 이름의 원장입니다.** 문서, 이슈, 코드는 여기에 적힌 이름을 씁니다. 새 이름은 여기에 먼저 추가합니다.
 
 ## Language
 
 ### 이미지와 칸
 
 **watermark**:
-우리가 사진에 심은 무늬. 알파 블렌딩으로 넣고 위치가 고정되어 있습니다. 모델이 정답 대신 쓰도록 학습시키는 shortcut입니다.
+우리가 사진에 심은 표시. 알파 블렌딩으로 넣고 위치가 고정되어 있습니다. 모델이 정답 대신 쓰도록 학습시키는 shortcut입니다.
 _Avoid_: patch, 무늬 영역, 무늬
 
 **clean image**:
@@ -49,7 +49,7 @@ actual imputation과 counterfactual imputation의 차이. 남은 watermark가 er
 _Avoid_: L(δ), 누출량
 
 **leaked part scale**:
-leaked part를 counterfactual imputation에 더할 때 곱하는 배수. 0이면 counterfactual imputation이고 1이면 actual imputation입니다.
+leaked part를 counterfactual imputation에 더할 때 곱하는 배수. 0이면 counterfactual imputation이고 1이면 actual imputation입니다. 줄여서 **scale**이라고 부릅니다.
 _Avoid_: λ, 배율
 
 **placebo leaked part**:
@@ -73,7 +73,7 @@ erased region이 watermark를 덮은 비율. 모델 없이 ranking과 watermark 
 _Avoid_: 덮임률
 
 **exposure**:
-watermark가 일부만 지워지는 k 구간이 있고, 그 구간에서 leaked part가 noise보다 큰 상태.
+watermark가 일부만 지워지고 leaked part가 noise보다 큰 k의 상태. 그런 k를 "exposure인 k"라고 부릅니다.
 _Avoid_: 노출
 
 **response**:
@@ -83,6 +83,10 @@ _Avoid_: 반응, 정답률 변화
 **differential**:
 response의 크기가 method마다 다른 것.
 _Avoid_: 차등, 차이 효과
+
+**ROAD 점수**:
+attribution method의 충실도 점수. erased region을 k마다 채워 모델이 정답을 맞히는 비율을 재고 summary range에서 평균한 값입니다. 낮을수록 충실합니다.
+_Avoid_: ROAD score (한국어 문장 안에서)
 
 **method order**:
 점수로 정한 attribution method들의 순서. ROAD 점수로 정한 것과 coverage로 정한 것(reference order)이 있습니다.
@@ -109,8 +113,26 @@ _Avoid_: 무늬 의존 검사
 _Avoid_: 허용 폭
 
 **noise floor**:
-noise seed만 바꿔도 순위가 흔들리는 정도.
+noise seed만 바꿔도 method order가 흔들리는 정도.
 _Avoid_: 난수 바닥
+
+### 실험 절차
+
+**눈가림**:
+actual imputation의 점수를 `delta-lock` 전에는 만들지도 보지도 않는 규칙. 결과를 본 뒤에 설정을 맞추지 못하게 합니다.
+_Avoid_: 블라인드, blinding
+
+**delta-lock**:
+판정에 쓰는 값(summary range, equivalence bound 등)을 actual imputation 점수를 보기 전에 잠그는 시점. 그때 붙이는 git 태그의 이름이기도 합니다.
+_Avoid_: 잠금 태그
+
+**pilot model**:
+watermark 크기, α, summary range를 정하려고 본 학습 전에 학습하는 모델. 본 분석에서 뺍니다. 문서에서는 "파일럿"이라고 줄여 씁니다.
+_Avoid_: 연습 모델, 버림 모델
+
+**주 조건**:
+결론이 한정되는 조건. watermark와 정답의 상관이 100%(pc=100%)이고 gate를 통과한 모델로 하는 실험입니다.
+_Avoid_: 기본 조건, main condition
 
 ### 대조
 

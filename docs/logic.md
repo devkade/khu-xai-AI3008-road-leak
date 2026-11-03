@@ -5,14 +5,14 @@
 > 표기: **(확인됨)**은 출처나 테스트가 있는 것, **(해석)**은 이 문서의 추론, **(제안)**은 우리가 고른 방법으로 팀의 승인이 필요한 것, **(미완료)**는 확인하려 했으나 끝내지 못한 것입니다. 확인한 내용과 방법은 7절에 모았습니다.
 
 - 제안서: [proposal/XAI_Project_Proposal_v0.0.2.pdf](proposal/XAI_Project_Proposal_v0.0.2.pdf)
-- 관련 이슈: #12 (실험 방법과 상태), #13 (C2, 정답 기준), #14 (C3, 교수님 피드백), #15 (watermark 구현)
+- 관련 이슈: #13 (C2, 정답 기준), #14 (C3, 교수님 피드백), #15 (watermark 구현)
 - 작성: 2026-11-03
 
 ## 0. 이름
 
 이름의 기준은 저장소 루트의 [GLOSSARY.md](../GLOSSARY.md)입니다. 이 문서는 거기에 적힌 이름만 씁니다. 쓰지 않는 이름(patch, mask, baseline, leak-free, x′, z′ 등)은 GLOSSARY의 `_Avoid_` 줄에 있습니다.
 
-기호는 T1과 부록의 수식에서만 씁니다. x는 clean image, x′ = x + δ는 watermarked image이고, 두 채움의 차이가 L(δ)(leaked part)입니다.
+기호는 T1의 수식에서만 씁니다. x는 clean image, x′ = x + δ는 watermarked image이고, 두 채움의 차이가 L(δ)(leaked part)입니다.
 
 ## 1. 한 문단 요약
 
@@ -27,7 +27,8 @@ attribution method의 충실도에는 정답이 없어서, ROAD는 중요한 픽
 - 이미지와 칸: watermark, clean image, watermarked image, erased region, kept region, ranking
 - 채움: NLI, actual imputation, counterfactual imputation, leaked part, leaked part scale, placebo leaked part
 - 누출의 두 종류: shape leakage, residual information via imputation
-- 측정: coverage, exposure, response, differential, method order, reference order, order margin, summary range, gate, equivalence bound, noise floor
+- 측정: coverage, exposure, response, differential, ROAD 점수, method order, reference order, order margin, summary range, gate, equivalence bound, noise floor
+- 실험 절차: 눈가림, delta-lock, pilot model, 주 조건
 - 대조: negative control model, random ranking
 
 헷갈리기 쉬운 한 쌍만 다시 적습니다. **watermark는 우리가 심은 고정 위치이고, erased region은 ROAD가 정하는 가변 위치입니다.** 둘이 겹치는 정도가 coverage입니다.
@@ -128,7 +129,7 @@ residual이 있다고 바로 method order가 틀리는 것은 아닙니다. 편�
 
 ### 3.6 문제의식 한 문장과 범위
 
-> 재학습 없는 ROAD에서, 지우지 않은 곳의 watermark 정보가 채운 값을 타고 지운 자리로 들어오는지, 그리고 그것이 method method order를 바꾸는지를, watermark가 없었다면 채워졌을 값과 비교해 분리해서 잰다.
+> 재학습 없는 ROAD에서, 지우지 않은 곳의 watermark 정보가 채운 값을 타고 지운 자리로 들어오는지, 그리고 그것이 method order를 바꾸는지를, watermark가 없었다면 채워졌을 값과 비교해 분리해서 잰다.
 
 하지 않는 주장은 셋입니다. ROAD 전체가 나쁘다. residual이 ROAD의 유일한 문제다. counterfactual 채움이 완전한 정답이다.
 
@@ -155,19 +156,19 @@ residual이 있다고 바로 method order가 틀리는 것은 아닙니다. 편�
 
 | 조건 | 묻는 것 | 어떻게 재나 |
 |---|---|---|
-| **exposure** | erased region이 watermark를 일부만 덮는 구간이 있고, 그때 leaked part가 noise보다 큰가 | 모델 없이. coverage 곡선과 SNR |
+| **exposure** | erased region이 watermark를 일부만 덮는 구간이 있고, 그때 leaked part가 noise보다 큰가 | 모델 없이. coverage 곡선과 leaked part의 크기 |
 | **response** | leaked part가 입력에 들어갔을 때 모델의 정답 class 확률이 달라지는가 | actual과 counterfactual 두 채움을 모델에 넣어 정답 class 확률 차이를 봄 |
 | **differential** | 그 점수 차이가 method마다 다른가 | method 사이 차이 |
 
 세 번째가 성립해야 method order가 바뀝니다. 점수 차이가 method마다 같으면 점수는 움직여도 method order는 유지됩니다(3.5).
 
-**"noise보다 크다"의 뜻.** 채운 값에는 noise ε가 더해집니다(주 조건 σ=0.01, 보조 σ=0.1). noise seed만 바꿔도 채운 값은 σ 정도로 흔들립니다. leaked part가 이 흔들림보다 훨씬 작으면 noise에 묻혀서, 점수 차이가 번짐 때문인지 noise 때문인지 가를 수 없습니다. 가상 숫자로 칸당 번진 양이 0.05이면 σ=0.01에서는 noise의 5배이고 σ=0.1에서는 절반입니다. 같은 번짐이 σ에 따라 묻힐 수 있어서 σ를 stress 변수 첫째로 둡니다(Step 14). 모델 없이 계산하는 지표가 SNR이고 기준값 1은 어림입니다. **(해석)**
+**"noise보다 크다"의 뜻.** 채운 값에는 noise ε가 더해집니다(주 조건 σ=0.01, 보조 σ=0.1). noise seed만 바꿔도 채운 값은 σ 정도로 흔들립니다. leaked part가 이 흔들림보다 훨씬 작으면 noise에 묻혀서, 점수 차이가 번짐 때문인지 noise 때문인지 가를 수 없습니다. 가상 숫자로 칸당 번진 양이 0.05이면 σ=0.01에서는 noise의 5배이고 σ=0.1에서는 절반입니다. 같은 번짐이 σ에 따라 묻힐 수 있어서 보조 σ=0.1은 핵심 결과 뒤 확장에서 따로 봅니다(experiment.md 3.4절). 모델 없이 계산하는 지표는 leaked part의 크기를 noise의 크기와 비교한 값입니다. 전체 크기로 비교할지 칸당으로 비교할지, 기준값을 얼마로 할지는 정하지 않았습니다(experiment.md 5절). **(해석)**
 
 **T4. 올바름의 정의 (해석).** "ROAD가 올바르다"를 두 기준으로 나눕니다.
 
 | 기준 | 정의 |
 |---|---|
-| V1 invariance | **같은 모델, 같은 watermarked image, 같은 erased region**에서 채움만 actual과 counterfactual로 바꿔 ROAD를 두 번 돌린 method order가 같은가. 같으면 residual이 method order를 바꾸지 못한 것입니다. 다르면 바꿨다는 뜻입니다. "같다"는 noise floor보다 작은 차이일 때만 인정합니다 |
+| V1 invariance | **같은 모델, 같은 watermarked image, 같은 erased region**에서 채움만 actual과 counterfactual로 바꿔 ROAD를 두 번 돌린 method order가 같은가. 같으면 residual이 method order를 바꾸지 못한 것입니다. 다르면 바꿨다는 뜻입니다. 판정은 order margin의 구간으로 하고, noise floor는 우연과 구분하는 보조로 씁니다 |
 | V2 correctness | ROAD method order가 모델 바깥에서 얻은 **reference order**와 일치하는가 |
 
 V1만으로는 어느 쪽이 맞는지 말할 수 없습니다. 두 method order가 다르다는 것만 알 뿐이고, counterfactual도 NLI를 쓰기 때문입니다. 그래서 V2가 필요합니다.
@@ -215,8 +216,8 @@ NLI가 선형이라 두 채움의 차이는 leaked part 하나입니다.
 | R0 구조 | NLI가 남은 값을 지운 자리로 옮긴다 | 항등식, Quantus 대조 (Step 1) | 항등식 실패 | "구조상 가능하다" |
 | R1 exposure | erased region이 watermark를 일부 덮는 구간이 있고 leaked part가 noise보다 크다 | 모델 없는 계산 (Step 2, 3, 5) | 그런 구간이 없거나 noise 아래 | "이 설정에서는 측정 불가" |
 | R2 response | 모델의 정답 class 확률이 leaked part에 따라 달라진다 | actual과 counterfactual의 정답 class 확률 차이 (Step 5, 7, 8) | exposure인 k에서 response의 CI가 ±equivalence bound 안 | "새지만 점수는 안 바뀐다" |
-| R3 differential | response가 method마다 다르다 | method 사이 response 차이 (Step 8) | 차이의 CI가 ±equivalence bound 안 (**제안서 반증 조건 1**) | "점수는 편향되지만 method마다 같다" |
-| R4 method order | 두 imputation의 method order가 noise floor 밖으로 다르다 (V1) | order margin (Step 8) | order margin의 CI 하한이 0 위 (**제안서 반증 조건 2**) | "점수 차이는 있어도 method order는 안전하다" |
+| R3 differential | response가 method마다 다르다 | method 사이 response 차이 (Step 8) | 차이의 CI가 ±equivalence bound 안 (**제안서 첫째 반증 조건**) | "점수는 편향되지만 method마다 같다" |
+| R4 method order | 두 imputation의 method order가 다르다 (V1) | order margin (Step 8) | order margin의 CI 하한이 0 위 (**제안서 둘째 반증 조건**) | "점수 차이는 있어도 method order는 안전하다" |
 | R5 correctness | actual이 counterfactual보다 reference order와 덜 일치한다 (V2) | coverage로 정한 method order와의 일치도 (Step 5, 8), #13 **(제안)** | 일치도 차이의 CI가 0을 포함 | "method order는 바뀌지만 어느 쪽이 틀렸는지 근거 없음" |
 | R6 attribution (병렬) | 효과의 원인이 watermark이다 | negative control model, leaked part scale, placebo leaked part (Step 4, 7, 8) | 대조군이나 placebo leaked part에서도 효과 | "효과가 watermark 때문이 아님" |
 
@@ -255,7 +256,7 @@ R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니�
 
 ### 5.6 교수님 피드백과 설계의 대응
 
-2026-11-03에 받은 피드백(이슈 #14)과 이 설계의 대응입니다. 피드백 원문을 기준으로 **교수님이 말씀하신 것**과 **우리가 더한 것**을 나눠 적습니다.
+2026-11-03에 받은 피드백(이슈 #14)과 이 설계의 대응입니다. 이슈 #14에 정리된 피드백을 기준으로 **교수님이 말씀하신 것**과 **우리가 더한 것**을 나눠 적습니다.
 
 교수님이 말씀하신 것은 두 가지입니다.
 
@@ -317,7 +318,7 @@ R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니�
 | 8 | exposure 구간 산술 | `tests/test_exposure_window.py` | 8×8은 1개, 12×12는 5개, 16×16은 10개. 전부 지우면 정확히 0. 주변만 지워도 0이 아님 | 확인됨 |
 | 9 | response의 크기 (R2) | 눈가림 규칙 검토 | `AGENTS.md`는 actual imputation을 모델에 넣는 것을 `delta-lock` 뒤에만 허용하므로, response의 크기는 `delta-lock` 전에 확인할 수 없음 | **확인 불가 (구조적)** |
 | 10 | 실제 method의 coverage, gate, counterfactual 점수와 reference order의 일치 | 탐색 스크립트 (ResNet-18 폭 1/4, CPU) | 개발 머신에서 학습이 끝나지 못함. 부록 C | **미완료** |
-| 11 | 의존도 단조 가정 | — | 가정으로 명시. stress test와 용량-반응으로 검증할 대상 | 실험에서 검증 |
+| 11 | 의존도 단조 가정 | — | 가정으로 명시. 확장(pc 50, 70, 90%)과 leaked part scale에 따른 변화로 검증할 대상 | 실험에서 검증 |
 | 12 | gate의 정의 | experiment.md 기준표 | "watermark 제거(x′ → x) 시 예측이 바뀌는 비율. 주 조건 ≥ 0.8, 대조군 ≤ 0.1" | 확인됨 |
 | 13 | pc의 정의 | 제안서 7절 | "shortcut과 label의 상관 비율 pc는 100%"로 둠. 대상 class 학습 사진에만 watermark가 있다는 읽기는 이 문서의 해석 | 원문은 **확인됨**, 읽기는 **해석** |
 
@@ -337,7 +338,7 @@ R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니�
 8. **합성 watermark입니다.** 실제 데이터의 shortcut으로 일반화하지 못합니다.
 9. **summary range의 확률 조건은 추론입니다.** 모델을 돌린 적이 없어 정답 class 확률 곡선을 못 봤습니다. 파일럿에서 처음 확인합니다.
 10. **placebo leaked part는 대조의 강도에 달려 있습니다.** 색만 다르게 한 성분이 leaked part와 얼마나 비슷하게 번지는지는 측정하지 않았습니다.
-11. **참고문헌 정독이 끝나지 않았습니다.** 4b 조건이 바뀔 수 있습니다(5.6절).
+11. **참고문헌 정독이 끝나지 않았습니다.** 판정 1의 조건이 바뀔 수 있습니다(5.6절).
 
 ## 9. 한 장 흐름
 
@@ -355,7 +356,7 @@ R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니�
    ↓
 [사다리] R0 구조 → R1 exposure → R2 response → R3 differential → R4 method order (V1) → R5 correctness (V2)
                                    └─ 병렬: R6 원인이 watermark인가
-   ↓ 층마다 반증 조건. 제안서의 반증 조건 1은 R3, 반증 조건 2는 R4
+   ↓ 층마다 반증 조건. 제안서의 첫째 반증 조건은 R3, 둘째 반증 조건은 R4
 [규칙] "없다"는 exposure 충분 + gate 통과 + CI ⊂ ±Δ일 때만. 아니면 판정 불가
    ↓
 [범위] pc=100%의 상한 조건, 합성 watermark, CIFAR-10, ResNet-18
@@ -401,12 +402,12 @@ uv run pytest tests/test_env.py tests/test_exposure_window.py
 
 **목표.** 실제 attribution map에서 (가) 지운 비율별 coverage와 leaked part 곡선이 어떻게 생기는지, (나) gate가 얼마인지, (다) counterfactual ROAD 점수가 reference order를 따라가는지 봅니다.
 
-**절차.** ResNet-18(CIFAR 변형), 대상 class 3, 8×8 watermark, alpha 0.3, pc=100%, 증강 뒤에 watermark를 삽입합니다. Captum의 Saliency, Integrated Gradients, Guided Backprop, Grad-CAM과 random ranking을 이미지 100장에서 만들고, 방법마다 k=1~99%에서 다음을 기록합니다.
+**절차.** ResNet-18(CIFAR 변형), 대상 class 3, 12×12 watermark(8×8과 16×16도 비교), alpha 0.3, pc=100%, 증강 뒤에 watermark를 삽입합니다. Captum의 Saliency, Integrated Gradients, Guided Backprop, Grad-CAM과 random ranking을 이미지 100장에서 만들고, 방법마다 k=1~99%에서 다음을 기록합니다.
 
 - coverage
-- leaked part의 크기 ‖L(δ)‖과 SNR (모델 불필요)
+- leaked part의 크기 ‖L(δ)‖과 noise 대비 크기 (모델 불필요)
 - counterfactual 채움으로 낸 ROAD 정답 여부
 
-**눈가림 제약.** 이 확인은 `delta-lock` 전에 하므로 **actual imputation을 만들거나 모델에 넣으면 안 됩니다.** 허용되는 것은 counterfactual imputation, L(δ), gate뿐입니다. 이때 학습한 모델은 버림 모델이고 본 분석에 넣지 않습니다. 이 결과를 사전 등록 전에 본다는 사실은 공개하고, 사전 등록 값을 이 결과에 맞춰 고르지 않습니다.
+**눈가림 제약.** 이 확인은 `delta-lock` 전에 하므로 **actual imputation을 만들거나 모델에 넣으면 안 됩니다.** 허용되는 것은 counterfactual imputation, leaked part, gate뿐입니다. 이때 학습한 모델은 pilot model이고 본 분석에 넣지 않습니다. 이 결과를 사전 등록 전에 본다는 사실은 공개하고, 사전 등록 값을 이 결과에 맞춰 고르지 않습니다.
 
 **진행 결과.** 구현해서 4장과 약한 모델로 분석 경로가 끝까지 도는 것까지만 확인했습니다. 학습은 끝내지 못했습니다. 개발 머신에서 MPS와 CPU 모두 한 epoch(156스텝)가 136초에 끝난 뒤 학습이 반복해서 멈췄습니다. 당시 시스템 swap이 5GB 중 4.3GB, 압축 메모리가 5.7GB였습니다. 같은 학습 루프를 따로 떼어 돌리면 스텝당 0.48초로 정상이었고, 정체의 직접 원인은 찾지 못했습니다. 과학적 결과가 없어서 스크립트는 저장소에 넣지 않았습니다. 자원이 비어 있는 머신에서 위 절차대로 다시 시도해야 합니다.

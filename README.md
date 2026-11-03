@@ -94,11 +94,11 @@ git config core.hooksPath .githooks   # clone 후 1회. pre-commit(ruff, pytest,
 | 결과 | 뜻 |
 |---|---|
 | 판정 불가 (설계 미충족) | watermark가 일부만 지워지는 구간이 모자라거나 모델이 watermark에 의존하지 않음 |
+| **바뀌고, 원인은 leaked part** | 순서가 뒤집힌 쌍이 있고, 그에 더해 scale에 따라 response가 커지고 placebo leaked part와 negative control model에서는 평탄 |
+| **method order가 바뀐다** | 순서가 뒤집힌 쌍이 있음. 원인은 아직 모름 |
 | response 없음 | 측정한 구간에서 leaked part가 모델에 영향을 주지 않음 |
 | response는 있으나 method마다 같음 | 점수는 편향되지만 method order는 유지 |
 | method마다 다르지만 method order는 안전 | 편향은 다르나 순서가 안 뒤집힘 |
-| **method order가 바뀐다** | 순서가 뒤집힌 쌍이 있음. 원인은 아직 모름 |
-| **바뀌고, 원인은 leaked part** | 위에 더해, scale에 따라 response가 커지고 placebo leaked part와 negative control model에서는 평탄 |
 | 판정 불가 | 어느 구간이 걸렸는지 적음 |
 
 결론은 주 조건(watermark와 정답의 상관 100%)에 한정합니다.
