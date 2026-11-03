@@ -1,4 +1,5 @@
 """AGENTS.md 실험 불변식 중 기계적으로 검사되는 것 (docs/experiment.md 2-3절)."""
+import ast
 import re
 from pathlib import Path
 
@@ -33,3 +34,34 @@ def test_actual_imputation_only_in_step7():
 def test_no_quantus_road_class():
     bad = [str(p.relative_to(SRC)) for p in _sources() if QUANTUS_ROAD.search(p.read_text())]
     assert not bad, f"quantus.ROAD 결과는 점수로 쓰지 않는다 (2절): {bad}"
+
+
+def _imports(path):
+    tree = ast.parse(path.read_text())
+    names = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            names |= {a.name for a in n.names}
+        elif isinstance(n, ast.ImportFrom):
+            mod = n.module or ""
+            names.add(mod)
+            names |= {f"{mod}.{a.name}" for a in n.names}
+    return names
+
+
+def test_nothing_outside_step7_imports_step7():
+    bad = [
+        str(p.relative_to(SRC))
+        for p in _sources()
+        if not _in_step7(p) and any(m.startswith("roadleak.step7") for m in _imports(p))
+    ]
+    assert not bad, f"step7 밖의 코드가 step7을 import한다 (눈가림): {bad}"
+
+
+def test_nli_solver_is_imported_only_by_imputation_and_step7():
+    bad = [
+        str(p.relative_to(SRC))
+        for p in _sources()
+        if p.relative_to(SRC).parts[0] not in ("imputation", STEP7) and any("imputation._nli" in m for m in _imports(p))
+    ]
+    assert not bad, f"풀이 함수(_nli)는 imputation과 step7만 쓴다: {bad}"
