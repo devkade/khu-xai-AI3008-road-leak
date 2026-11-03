@@ -214,6 +214,18 @@ placebo leaked part는 같은 NLI를 통과시키므로 leaked part와 공간 �
   - 보조 σ=0.1은 제안서 6절이 둘 다 쓴다고 하지만 확장으로 미룹니다.
 - **pc를 읽는 방식.** 제안서의 "상관 비율 100%"를 "대상 class 학습 사진 전부에만 watermark"로 읽었습니다. 팀이 같은 뜻인지 확인해야 합니다.
 
+**검증에서 나온 설계 구멍**
+
+맨눈 읽기, 사실 검증, 누출 감사(mandela)로 이 문서를 검토해 나온 것입니다. 정하기 전에는 Step 2~3을 코드로 쓰거나 판정 1을 검사할 수 없는 곳이 있습니다.
+
+- **Step 2의 규칙.** exposure 기준, 크기를 고르는 규칙, Step 2가 쓰는 α가 문서에 없습니다.
+- **범위와 기준값을 잰 칸에서 고름.** summary range와 equivalence bound를 같은 칸에서 정하고 잽니다. noise seed를 나눠도 바뀌는 것은 ε뿐이고 모델, 사진, method, k는 같습니다. 정답 class 확률이 0.9 이상인 칸이 선정에서 빠져 양의 response 쪽으로 편향도 생깁니다. 선정용 사진과 측정용 사진을 나누는 안이 있습니다.
+- **placebo leaked part의 색.** 초록은 마젠타와 색 방향이 반대라 모델이 반대 부호로 반응할 수 있습니다. 판정 1의 검사는 부호를 가리지 않습니다. 같은 마젠타를 다른 위치로 옮기거나 마젠타와 직교하는 색을 쓰는 안이 있습니다.
+- **negative control model의 정의.** 학습 조건(pc 등), 평가 입력(어떤 ranking과 erased region), exposure인 k를 정하는 방법이 없습니다. ranking이 watermark를 짚지 않으면 "평탄"이 효과가 없다는 뜻이 아니라 개입이 안 들어갔다는 뜻일 수 있습니다.
+- **gate를 재는 사진.** 5절에 없습니다. test 사진으로 재면 통과 모델이 측정 사진 위에서 골라집니다.
+- **눈가림이 약속에 기댐.** `tests/test_invariants.py`는 이름만 확인합니다. watermarked image에 NLI를 거는 호출을 Step 7 패키지에만 두고 Step 5가 import하지 못하게 하는 구조가 필요합니다. 잠금에도 코드, 모델, 분석 코드와 판정표의 해시가 없습니다.
+- **reference order와 gate가 같은 모델과 지도를 거침.** 둘이 서로를 확인만 할 수 있습니다. clean image의 실제 값으로 채운 점수(NLI도 gate도 안 거침)를 독립 기준으로 더하는 안이 있습니다. 판정에는 쓰지 않는 보조 분석이라 심각도는 중간입니다.
+
 **확인해야 하는 것**
 
 - summary range의 확률 조건(0.1과 0.9)과 placebo leaked part가 leaked part와 얼마나 비슷하게 번지는지. 모델을 돌린 적이 없어 둘 다 Step 3 이후에 처음 알 수 있습니다.
