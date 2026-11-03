@@ -1,0 +1,103 @@
+# ROAD imputation leakage
+
+ROAD 평가가 지운 픽셀의 정보를 정말 없애는지, 그리고 그것이 attribution method의 순위를 바꾸는지를 재는 실험의 용어집입니다. **이 파일이 이름의 원장입니다.** 문서, 이슈, 코드는 여기에 적힌 이름을 씁니다. 새 이름은 여기에 먼저 추가합니다.
+
+## Language
+
+### 이미지와 칸
+
+**watermark**:
+우리가 사진에 심은 무늬. 알파 블렌딩으로 넣고 위치가 고정되어 있습니다. 모델이 정답 대신 쓰도록 학습시키는 shortcut입니다.
+_Avoid_: patch, 무늬 영역, 무늬
+
+**clean image**:
+watermark를 넣지 않은 원본 사진.
+_Avoid_: 원본 x, 깨끗한 사진
+
+**watermarked image**:
+watermark를 넣은 사진. 모델이 실제로 보는 입력입니다.
+_Avoid_: 무늬 사진, x′
+
+**erased region**:
+ROAD가 지우는 칸의 집합. ranking의 앞쪽 k%이고 method와 k에 따라 달라집니다. watermark와는 다른 개념입니다.
+_Avoid_: mask, 지울 자리
+
+**kept region**:
+erased region 밖에서 지워지지 않고 남은 칸. 두 채움 모두 이 칸은 watermarked image 그대로입니다.
+_Avoid_: 남긴 칸, 남은 픽셀
+
+**ranking**:
+attribution map을 중요한 칸부터 나열한 순서.
+_Avoid_: 칸 순서
+
+### 채움
+
+**NLI**:
+noisy linear imputation. 지운 칸을 8개 이웃의 가중 평균으로 채우고 noise를 더하는 ROAD의 채움 방식입니다.
+_Avoid_: 선형 채움
+
+**actual imputation**:
+기존 ROAD가 하는 채움. watermarked image의 kept region을 읽어서 erased region을 채웁니다.
+_Avoid_: baseline imputation, 보통 채움, z′
+
+**counterfactual imputation**:
+watermark가 없었다면의 채움. clean image의 kept region을 읽어서 erased region을 채우고, kept region은 watermarked image 그대로 둡니다.
+_Avoid_: leak-free imputation, 깨끗한 채움, z
+
+**leaked part**:
+actual imputation과 counterfactual imputation의 차이. 남은 watermark가 erased region으로 번진 양입니다.
+_Avoid_: L(δ), 누출량
+
+### 누출의 두 종류
+
+**shape leakage**:
+erased region의 모양 자체가 class를 알려 주는 것. 픽셀 값을 못 봐도 모양만으로 맞힐 수 있습니다. ROAD 논문이 다룬 누출입니다.
+_Avoid_: mask leakage, 모양 누출
+
+**residual information via imputation**:
+지워졌어야 할 정보가 채움을 통해 값으로 남는 것. 우리가 재려는 현상입니다. 줄여서 **residual**이라고 부릅니다.
+_Avoid_: imputation leakage, 채움 누출, 누출 (단독)
+
+### 측정
+
+**coverage**:
+erased region이 watermark를 덮은 비율. 모델 없이 ranking과 watermark 위치만으로 계산합니다.
+_Avoid_: 덮임률
+
+**exposure**:
+watermark가 일부만 지워지는 k 구간이 있고, 그 구간에서 leaked part가 noise보다 큰 상태.
+_Avoid_: 노출
+
+**response**:
+leaked part가 입력에 들어갔을 때 모델 출력(정답률)이 달라지는 것.
+_Avoid_: 반응
+
+**differential**:
+response의 크기가 method마다 다른 것.
+_Avoid_: 차등, 차이 효과
+
+**reference order**:
+모델 바깥에서 얻은 method 순서. watermark를 일찍 짚은 method일수록 앞이고, coverage 곡선의 평균으로 계산합니다.
+_Avoid_: 정답 순서, ground truth ranking
+
+**gate**:
+watermark를 제거(watermarked image → clean image)했을 때 모델 예측이 바뀌는 비율. 모델이 watermark를 보는지 확인합니다.
+_Avoid_: 무늬 의존 검사
+
+**equivalence bound (Δ)**:
+학습 seed를 바꿔도 점수가 흔들리는 정도. "같다"의 기준입니다.
+_Avoid_: 허용 폭
+
+**noise floor**:
+noise seed만 바꿔도 순위가 흔들리는 정도.
+_Avoid_: 난수 바닥
+
+### 대조
+
+**negative control model**:
+watermark 없이 학습한 모델. watermark와 무관하게 효과가 나오는지 확인합니다.
+_Avoid_: 음성 대조군, 대조 모델
+
+**random ranking**:
+모든 칸에 무작위 중요도를 준 ranking. method가 아니라 대조군이고, coverage가 대략 k%입니다.
+_Avoid_: 랜덤 지도, random method
