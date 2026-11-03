@@ -1,0 +1,5 @@
+# CPU-only wheels can be installed with the command in the README.
+# Skip installation if the team's environment already supplies these packages.
+torch
+torchvision
+Pillow>=9.1
