@@ -27,7 +27,7 @@ erased region 밖에서 지워지지 않고 남은 칸. 두 채움 모두 이 �
 _Avoid_: 남긴 칸, 남은 픽셀
 
 **ranking**:
-attribution map을 중요한 칸부터 나열한 순서.
+attribution map을 중요한 칸부터 나열한 순서. method들 사이의 순서가 아닙니다(그것은 method order).
 _Avoid_: 칸 순서
 
 ### 채움
@@ -47,6 +47,14 @@ _Avoid_: leak-free imputation, 깨끗한 채움, z
 **leaked part**:
 actual imputation과 counterfactual imputation의 차이. 남은 watermark가 erased region으로 번진 양입니다.
 _Avoid_: L(δ), 누출량
+
+**leaked part scale**:
+leaked part를 counterfactual imputation에 더할 때 곱하는 배수. 0이면 counterfactual imputation이고 1이면 actual imputation입니다.
+_Avoid_: λ, 배율
+
+**placebo leaked part**:
+다른 색 watermark에서 같은 erased region과 같은 NLI로 만든, leaked part와 같은 모양의 성분. 크기는 leaked part와 맞춥니다. 모델이 학습한 shortcut 정보만 없습니다.
+_Avoid_: 위약, 가짜 leaked part
 
 ### 누출의 두 종류
 
@@ -69,16 +77,28 @@ watermark가 일부만 지워지는 k 구간이 있고, 그 구간에서 leaked 
 _Avoid_: 노출
 
 **response**:
-leaked part가 입력에 들어갔을 때 모델 출력(정답률)이 달라지는 것.
-_Avoid_: 반응
+leaked part가 입력에 들어갔을 때 모델의 정답 class 확률이 달라지는 것. 정답 여부(정답률)의 변화는 이 확률 변화에서 따라 나오는 값입니다.
+_Avoid_: 반응, 정답률 변화
 
 **differential**:
 response의 크기가 method마다 다른 것.
 _Avoid_: 차등, 차이 효과
 
+**method order**:
+점수로 정한 attribution method들의 순서. ROAD 점수로 정한 것과 coverage로 정한 것(reference order)이 있습니다.
+_Avoid_: 순위 (method에 대해), method ranking
+
 **reference order**:
-모델 바깥에서 얻은 method 순서. watermark를 일찍 짚은 method일수록 앞이고, coverage 곡선의 평균으로 계산합니다.
+모델 바깥에서 얻은 method order. watermark를 일찍 짚은 method일수록 앞이고, coverage 곡선의 평균으로 계산합니다.
 _Avoid_: 정답 순서, ground truth ranking
+
+**order margin**:
+같은 method 쌍에서 actual imputation의 점수 차이에 counterfactual imputation의 순서 방향 부호를 맞춘 값. 0보다 작으면 두 method의 순서가 뒤집힌 것입니다.
+_Avoid_: 순위 여유
+
+**summary range**:
+ROAD 점수를 평균할 k의 범위. exposure인 k 중 counterfactual imputation의 정답 class 확률이 0.1과 0.9 사이인 k가 절반 이상의 method에서 나오는 k이고, `delta-lock`에서 잠급니다.
+_Avoid_: 요약 구간, W*
 
 **gate**:
 watermark를 제거(watermarked image → clean image)했을 때 모델 예측이 바뀌는 비율. 모델이 watermark를 보는지 확인합니다.
