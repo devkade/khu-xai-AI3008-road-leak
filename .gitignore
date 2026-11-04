@@ -1,16 +1,4 @@
 .venv/
 __pycache__/
 *.pyc
-.pytest_cache/
-.ruff_cache/
 .DS_Store
-.ipynb_checkpoints/
-data/
-
-# Experiment outputs: only small text results are committed.
-# Checkpoints, maps and fills go to shared storage with a sha256 manifest in out/.
-out/**
-!out/**/
-!out/**/*.json
-!out/**/*.csv
-!out/**/*.md
