@@ -6,7 +6,7 @@
 
 지운 줄 알았던 정보가 채움을 타고 돌아오는지, 그래서 attribution method의 순서가 바뀌는지 잽니다.
 
-설계 초안 · 숫자 미승인 · method 유틸 구현
+설계 초안 · 숫자 미승인 · 실험 코드 없음
 
 [한눈에](#한눈에) · [빠른 시작](#빠른-시작) · [문서](#문서) · [문제](#문제) · [실험 순서](#실험-순서) · [결과를 읽는 법](#결과를-읽는-법) · [상태와 한계](#상태와-한계)
 
@@ -41,12 +41,6 @@ git config core.hooksPath .githooks   # clone 후 1회. pre-commit(ruff, pytest,
 
 패키지 추가는 `uv add <pkg>`(개발용은 `uv add --dev <pkg>`)로 하고 `uv.lock`을 함께 커밋합니다.
 
-**(확인됨)** [method 유틸 사용법](docs/method-utils.md): Captum의 네 method와 random ranking, 지운 영역 생성, Quantus NLI 기반 counterfactual imputation·leaked part 계산을 제공합니다. 학습 없이 연결을 확인하려면 다음을 실행합니다. 숫자는 예제용입니다.
-
-```sh
-uv run python examples/method_utils.py --n-steps 16 --sigma 0.01 --percentage 10 --seed 0
-```
-
 **처음 읽는다면** [logic.md](docs/logic.md)로 왜 이렇게 재는지 보고, [experiment.md](docs/experiment.md)로 무엇을 어떤 순서로 하는지 봅니다. 모르는 말은 [GLOSSARY.md](GLOSSARY.md)에서 찾습니다.
 
 ## 문서
@@ -55,13 +49,12 @@ uv run python examples/method_utils.py --n-steps 16 --sigma 0.01 --percentage 10
 |---|---|---|
 | [docs/logic.md](docs/logic.md) | 문제의식에서 검증까지의 논리 구조, 선행연구 확인 기록 | 왜 이 설계인지 알고 싶을 때 |
 | [docs/experiment.md](docs/experiment.md) | 실험 순서, 지표와 판정 규칙, 설정, Quantus 사용 범위, 열린 문제 | 실험을 실행하거나 숫자를 볼 때. **실행 기준** |
-| [docs/method-utils.md](docs/method-utils.md) | attribution·ranking·counterfactual 채움 API와 실행 예제 | 학습한 모델에 method를 연결할 때 |
 | [GLOSSARY.md](GLOSSARY.md) | 용어집. 이름의 기준 | 이름을 쓰거나 헷갈릴 때 |
 | [docs/writing.md](docs/writing.md) | 문서 쓰는 규칙 | 문서를 쓰기 전에 |
 | [docs/proposal/](docs/proposal/XAI_Project_Proposal_v0.0.2.pdf) | 제출한 제안서 v0.0.2 | 처음 가설을 볼 때 |
 | [AGENTS.md](AGENTS.md) | 코딩 에이전트와 사람이 함께 지킬 실험 불변식 | 코드나 `configs/`를 건드리기 전에 |
 
-`tests/test_env.py`는 설계가 기대는 Quantus와 Captum의 동작을 고정하고, `tests/test_exposure_window.py`는 watermark가 일부만 지워지는 k의 수를 고정하고, `tests/test_invariants.py`는 눈가림과 `quantus.ROAD` 금지를 검사합니다. **(확인됨)** `tests/test_method_utils.py`는 attribution 값, 재사용 ReLU의 Guided Backprop, seed 재현, 지운 개수와 counterfactual 채움 성분을 검사합니다.
+테스트는 세 개입니다. `tests/test_env.py`는 설계가 기대는 Quantus와 Captum의 동작을 고정하고, `tests/test_exposure_window.py`는 watermark가 일부만 지워지는 k의 수를 고정하고, `tests/test_invariants.py`는 눈가림과 `quantus.ROAD` 금지를 검사합니다.
 
 ## 문제
 
@@ -112,7 +105,7 @@ uv run python examples/method_utils.py --n-steps 16 --sigma 0.01 --percentage 10
 
 ## 상태와 한계
 
-- 설계 초안 단계입니다. 숫자는 승인 전입니다. **(확인됨)** method 유틸과 합성 입력 예제가 있고, 학습과 사진별 ROAD 점수 루프는 아직 없습니다. 테스트는 환경과 Quantus 동작, 노출 구간 산술, 불변식, method 유틸을 확인합니다.
+- 설계 초안 단계입니다. 숫자는 승인 전이고 실험 코드는 없습니다. 테스트 26개는 환경과 Quantus 동작, 노출 구간 산술, 불변식만 확인합니다.
 - 팀이 정해야 하는 값이 남아 있습니다. watermark 크기, α 규칙, exposure 기준, equivalence bound입니다. [experiment.md 6절](docs/experiment.md)에 있습니다.
 - response의 크기는 `delta-lock` 전에 알 수 없습니다. actual imputation을 미리 모델에 넣으면 눈가림이 깨지기 때문입니다. 모델을 돌린 적이 없어서 정답 class 확률이 k에 따라 어떻게 변하는지도 아직 모릅니다.
 - reference order(method order의 정답 기준)는 근사입니다. counterfactual imputation도 NLI를 씁니다. watermark는 합성이라 실제 데이터의 shortcut으로 일반화하지 못합니다.
