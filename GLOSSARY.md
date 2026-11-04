@@ -97,7 +97,7 @@ _Avoid_: 순위 (method에 대해), method ranking
 _Avoid_: 정답 순서, ground truth ranking
 
 **order margin**:
-같은 method 쌍에서 actual imputation의 점수 차이에 counterfactual imputation의 순서 방향 부호를 맞춘 값. 0보다 작으면 두 method의 순서가 뒤집힌 것입니다.
+같은 method 쌍에서 actual imputation의 점수 차이에 counterfactual imputation의 순서 방향 부호를 맞춘 값. 0보다 작으면 두 method의 순서가 뒤집힌 것입니다. counterfactual imputation에서 점수 차이의 95% 구간이 0을 포함하는 쌍은 순서가 불확실하다고 보고 반전 판정에서 뺍니다.
 _Avoid_: 순위 여유
 
 **summary range**:

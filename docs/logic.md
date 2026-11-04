@@ -168,7 +168,7 @@ residual이 있다고 바로 method order가 틀리는 것은 아닙니다. 편�
 
 | 기준 | 정의 |
 |---|---|
-| V1 invariance | **같은 모델, 같은 watermarked image, 같은 erased region**에서 채움만 actual과 counterfactual로 바꿔 ROAD를 두 번 돌린 method order가 같은가. 같으면 residual이 method order를 바꾸지 못한 것입니다. 다르면 바꿨다는 뜻입니다. 판정은 order margin의 구간으로 하고, noise floor는 우연과 구분하는 보조로 씁니다 |
+| V1 invariance | **같은 모델, 같은 watermarked image, 같은 erased region**에서 채움만 actual과 counterfactual로 바꿔 ROAD를 두 번 돌린 method order가 같은가. 같으면 residual이 method order를 바꾸지 못한 것입니다. 다르면 바꿨다는 뜻입니다. 판정은 counterfactual에서 순서가 확실한 쌍의 order margin 구간으로 하고, noise floor는 우연과 구분하는 보조로 씁니다 |
 | V2 correctness | ROAD method order가 모델 바깥에서 얻은 **reference order**와 일치하는가 |
 
 V1만으로는 어느 쪽이 맞는지 말할 수 없습니다. 두 method order가 다르다는 것만 알 뿐이고, counterfactual도 NLI를 쓰기 때문입니다. 그래서 V2가 필요합니다.
@@ -217,7 +217,7 @@ NLI가 선형이라 두 채움의 차이는 leaked part 하나입니다.
 | R1 exposure | leaked part가 noise보다 큰 구간이 있다(watermark 바로 옆만 지운 경우 포함) | 모델 없는 계산 (Step 2, 3, 5) | 그런 구간이 없거나 noise 아래 | "이 설정에서는 측정 불가" |
 | R2 response | 모델의 정답 class 확률이 leaked part에 따라 달라진다 | actual과 counterfactual의 정답 class 확률 차이 (Step 5, 7, 8) | exposure인 k에서 response의 CI가 ±equivalence bound 안 | "새지만 점수는 안 바뀐다" |
 | R3 differential (보조, 필수 판정 아님) | response가 method마다 다르다 | method 사이 response 차이 (Step 8) | 차이의 CI가 ±equivalence bound 안 (**제안서 첫째 반증 조건**) | "점수는 편향되지만 method마다 같다" |
-| R4 method order | 두 imputation의 method order가 다르다 (V1) | order margin (Step 8) | order margin의 CI 하한이 0 위 (**제안서 둘째 반증 조건**) | "점수 차이는 있어도 method order는 안전하다" |
+| R4 method order | 두 imputation의 method order가 다르다 (V1) | order margin (Step 8) | 순서가 확실한 쌍 중 order margin의 CI 하한이 0 위 (**제안서 둘째 반증 조건**) | "점수 차이는 있어도 method order는 안전하다" |
 | R5 correctness | actual이 counterfactual보다 reference order와 덜 일치한다 (V2) | coverage로 정한 method order와의 일치도 (Step 5, 8), #13 **(제안)** | 일치도 차이의 CI가 0을 포함 | "method order는 바뀌지만 어느 쪽이 틀렸는지 근거 없음" |
 | R6 attribution (병렬) | 효과의 원인이 watermark이다 | negative control model, leaked part scale, placebo leaked part (Step 4, 7, 8) | 대조군이나 placebo leaked part에서도 효과 | "효과가 watermark 때문이 아님" |
 
@@ -333,7 +333,7 @@ R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니�
 3. **exposure 구간이 좁으면 검정력이 낮습니다.** 5~49% 구간에서 신호 칸은 8×8이 1개, 12×12가 5개입니다. watermark 크기는 아직 정하지 않았습니다.
 4. **reference order가 근사입니다.** gate와 coverage에 기대고, 모델이 watermark 외의 단서도 쓰면 어긋납니다(T4).
 5. **exposure의 기준값은 어림입니다.** 출처가 있는 값이 아니라 임의로 정한 값이고, 전체 크기와 칸당 크기 중 무엇을 쓸지도 정하지 않았습니다. 파일럿 결과로 다시 봐야 합니다. **(해석)**
-6. **method가 4개라 쌍이 6개뿐입니다.** 쌍 하나가 판정에 크게 걸립니다. order margin은 연속값이라 눈금 문제는 없지만 쌍의 수는 그대로입니다.
+6. **method가 4개라 쌍이 6개뿐입니다.** 쌍 하나가 판정에 크게 걸립니다. order margin은 연속값이라 눈금 문제는 없지만 쌍의 수는 그대로입니다. counterfactual에서 순서가 불확실한 쌍은 판정에서 빠지므로 대상 쌍은 더 줄 수 있습니다.
 7. **counterfactual도 NLI를 씁니다.** 완전한 정답이 아닙니다.
 8. **합성 watermark입니다.** 실제 데이터의 shortcut으로 일반화하지 못합니다.
 9. **summary range의 확률 조건은 추론입니다.** 모델을 돌린 적이 없어 정답 class 확률 곡선을 못 봤습니다. 파일럿에서 처음 확인합니다.
