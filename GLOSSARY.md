@@ -101,7 +101,7 @@ _Avoid_: 정답 순서, ground truth ranking
 _Avoid_: 순위 여유
 
 **summary range**:
-ROAD 점수를 평균할 k의 범위. exposure인 k 중 counterfactual imputation의 정답 class 확률이 0.1과 0.9 사이인 k가 절반 이상의 method에서 나오는 k이고, `delta-lock`에서 잠급니다.
+ROAD 점수를 평균할 k의 범위. exposure인 k 중 counterfactual imputation의 정답 class 확률이 0.1과 0.9 사이인 k가 절반 이상의 method에서 나오는 k이고, Step 3의 파일럿에서 정해 `prereg-v2`에서 잠급니다.
 _Avoid_: 요약 구간, W*
 
 **gate**:
