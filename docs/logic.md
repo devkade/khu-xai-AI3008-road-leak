@@ -137,12 +137,12 @@ residual이 있다고 바로 method order가 틀리는 것은 아닙니다. 편�
 
 **T1. 구조 (확인됨).** NLI는 남은 픽셀의 선형 함수입니다. x′ = x + δ에 대해 `L(x′) = L(x) + L(δ)`가 성립합니다(L은 noise 없는 풀이). 그래서 actual − counterfactual = L(δ) = leaked part입니다. float64에서 오차가 1e-9 안이고 float32에서는 넘습니다. `tests/test_env.py`가 고정합니다. 그래서 채움은 float64로 계산하고 저장합니다.
 
-**T2. 노출 조건 (확인됨).** leaked part는 erased region이 watermark를 **일부만** 덮을 때만 0이 아닙니다.
+**T2. 노출 조건 (확인됨).** leaked part는 watermark가 일부 남아 있고 erased region이 그 이웃 칸에 닿을 때만 0이 아닙니다. 덮는 정도가 아니라 남은 watermark와 지운 칸의 거리가 조건입니다.
 
 - watermark를 전부 지우면 0입니다. NLI는 지운 칸의 값은 읽지 않고 남은 칸만 읽습니다. 남은 칸에서 watermarked image와 clean image는 값이 같으므로 두 채움이 정확히 일치합니다(3.2의 5칸 예시).
 - watermark는 안 건드리고 주변만 지워도 leaked part는 0이 아닙니다. 남은 watermark가 지운 이웃을 채우기 때문입니다.
 
-`tests/test_exposure_window.py`가 Quantus의 실제 NLI로 고정합니다. watermark를 가장 먼저 지우는 최선의 method에서 요약 구간 k = 5, 7, …, 49% (23개) 중 residual이 생길 수 있는 점의 수는 다음과 같습니다.
+`tests/test_exposure_window.py`가 Quantus의 실제 NLI로 고정합니다. watermark를 가장 먼저 지우는 method에서 요약 구간 k = 5, 7, …, 49% (23개) 중 watermark가 일부만 덮여 residual이 생길 수 있는 점의 수는 다음과 같습니다. 바로 옆 칸부터 지우는 method의 점은 이 수에 들어 있지 않으므로 아래 값은 그 ranking의 상한이 아닙니다.
 
 | watermark | 면적 | residual이 가능한 점 (23개 중) | 요약 평균의 상한 |
 |---|---|---|---|
@@ -156,7 +156,7 @@ residual이 있다고 바로 method order가 틀리는 것은 아닙니다. 편�
 
 | 조건 | 묻는 것 | 어떻게 재나 |
 |---|---|---|
-| **exposure** | erased region이 watermark를 일부만 덮는 구간이 있고, 그때 leaked part가 noise보다 큰가 | 모델 없이. coverage 곡선과 leaked part의 크기 |
+| **exposure** | leaked part가 noise보다 큰 구간이 있는가. watermark 바로 옆만 지운 경우도 포함 | 모델 없이. coverage 곡선과 leaked part의 크기 |
 | **response** | leaked part가 입력에 들어갔을 때 모델의 정답 class 확률이 달라지는가 | actual과 counterfactual 두 채움을 모델에 넣어 정답 class 확률 차이를 봄 |
 | **differential** | 그 점수 차이가 method마다 다른가 | method 사이 차이 |
 
@@ -214,7 +214,7 @@ NLI가 선형이라 두 채움의 차이는 leaked part 하나입니다.
 | 층 | 주장 | 증거와 도구 (Step) | 반증 | 여기서 멈추면 말할 수 있는 것 |
 |---|---|---|---|---|
 | R0 구조 | NLI가 남은 값을 지운 자리로 옮긴다 | 항등식, Quantus 대조 (Step 1) | 항등식 실패 | "구조상 가능하다" |
-| R1 exposure | erased region이 watermark를 일부 덮는 구간이 있고 leaked part가 noise보다 크다 | 모델 없는 계산 (Step 2, 3, 5) | 그런 구간이 없거나 noise 아래 | "이 설정에서는 측정 불가" |
+| R1 exposure | leaked part가 noise보다 큰 구간이 있다(watermark 바로 옆만 지운 경우 포함) | 모델 없는 계산 (Step 2, 3, 5) | 그런 구간이 없거나 noise 아래 | "이 설정에서는 측정 불가" |
 | R2 response | 모델의 정답 class 확률이 leaked part에 따라 달라진다 | actual과 counterfactual의 정답 class 확률 차이 (Step 5, 7, 8) | exposure인 k에서 response의 CI가 ±equivalence bound 안 | "새지만 점수는 안 바뀐다" |
 | R3 differential (보조, 필수 판정 아님) | response가 method마다 다르다 | method 사이 response 차이 (Step 8) | 차이의 CI가 ±equivalence bound 안 (**제안서 첫째 반증 조건**) | "점수는 편향되지만 method마다 같다" |
 | R4 method order | 두 imputation의 method order가 다르다 (V1) | order margin (Step 8) | order margin의 CI 하한이 0 위 (**제안서 둘째 반증 조건**) | "점수 차이는 있어도 method order는 안전하다" |

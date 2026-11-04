@@ -73,7 +73,7 @@ erased region이 watermark를 덮은 비율. 모델 없이 ranking과 watermark 
 _Avoid_: 덮임률
 
 **exposure**:
-watermark가 일부만 지워지고 leaked part가 noise보다 큰 k의 상태. 그런 k를 "exposure인 k"라고 부릅니다.
+leaked part가 noise보다 큰 k의 상태. 그런 k를 "exposure인 k"라고 부릅니다. leaked part는 watermark가 하나라도 남아 있고 erased region이 그 값을 받는 칸에 닿아야 0이 아닙니다. watermark를 전부 지우면 0이고, watermark를 하나도 안 지우고 바로 옆 칸만 지워도 0이 아닙니다. 그래서 "watermark가 일부 지워졌다"는 조건은 두지 않고 leaked part의 크기로만 정의합니다.
 _Avoid_: 노출
 
 **response**:
