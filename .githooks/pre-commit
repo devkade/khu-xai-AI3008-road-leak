@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+scripts/check_out_immutable.sh --cached
+uv run ruff check .
+uv run pytest -q
