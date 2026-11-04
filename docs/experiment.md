@@ -121,7 +121,7 @@ Step 8과 Step 9가 쓰는 정의와 판정입니다.
 
 교수님 피드백이 요구한 세 가지의 관계를 한 그림으로 보입니다. 세 가지는 (1) 재유입된 leaked part의 크기, (2) 모델의 예측 확률 변화, (3) ROAD 점수와 method order의 변화입니다.
 
-가로축이 leaked part scale(0, 0.5, 1)이고 세로로 세 칸입니다. 첫 칸은 leaked part의 크기, 둘째 칸은 response(정답 class 확률의 변화), 셋째 칸은 method별 ROAD 점수와 method order입니다. 같은 그림에 placebo leaked part의 선과 negative control model의 선을 겹칩니다. 이렇게 하면 "크기가 늘면 확률이 변하고, 확률이 변하면 점수와 method order가 변한다"는 연쇄를 한 번에 확인할 수 있고, placebo leaked part의 선과 negative control model의 선이 평탄하면 그 연쇄가 leaked part 때문이라는 근거가 됩니다. 이 그림이 1차 결과이고 나머지 분석은 탐색입니다.
+가로축이 leaked part scale(0, 0.5, 1)이고 세로로 세 칸입니다. 첫 칸은 leaked part의 크기, 둘째 칸은 method별 response(정답 class 확률의 변화)와 그 평균, 셋째 칸은 method별 ROAD 점수와 method order입니다. 같은 그림에 placebo leaked part의 선과 negative control model의 선을 겹칩니다. 이렇게 하면 "크기가 늘면 확률이 변하고, 확률이 변하면 점수와 method order가 변한다"는 연쇄를 한 번에 확인할 수 있고, placebo leaked part의 선과 negative control model의 선이 평탄하면 그 연쇄가 leaked part 때문이라는 근거가 됩니다. 이 그림이 1차 결과이고 나머지 분석은 탐색입니다.
 
 ### 정의
 
@@ -131,7 +131,7 @@ Step 8과 Step 9가 쓰는 정의와 판정입니다.
 - **differential.** method 쌍마다 response의 차이. 6쌍에 Holm 보정을 합니다. response가 method마다 같으면 점수가 움직여도 method order는 유지되므로, 순서가 바뀌려면 이 차이가 필요합니다([logic.md](logic.md) 3.5절).
 - **order margin.** 같은 method 쌍에서 actual imputation의 점수 차이에 counterfactual imputation의 순서 방향 부호를 맞춘 값. 0보다 작으면 순서가 뒤집힌 것입니다. 쌍마다 연속값이라, 6쌍 중 몇 쌍이 뒤집혔는지 세는 방식의 1/6 눈금 문제와, 학습 seed로 만든 equivalence bound가 0이 될 수 있는 문제가 없습니다 **(해석)**. 제안서 8절의 순위 차이(뒤바뀐 쌍의 비율)는 order margin이 0보다 작은 쌍의 비율로 함께 보고합니다. summary range 전체의 평균이라 희석은 남습니다. ROAD 요약이 실제로 쓰는 값이기 때문입니다.
 - **summary range.** GLOSSARY 정의를 따르고, 파일럿(Step 3)에서 고정해 본 모델에 그대로 씁니다. 본 모델 결과를 보고 다시 고르지 않습니다. exposure 조건만으로는 모델 출력이 이미 1이나 0에 붙은 k가 섞여서, leaked part가 있어도 차이가 보이지 않는 k가 평균에 들어옵니다. 그래서 확률 조건을 더했습니다 **(해석)**. watermark를 일찍 찾는 method는 summary range 안에서도 leaked part가 0인 k가 있어 점수 변화가 작게 나옵니다. 이것은 ROAD가 실제로 겪는 희석이라 그대로 둡니다.
-- **판정에 쓰는 값.** response, differential, order margin은 scale 1(기존 ROAD)에서 냅니다. response는 actual imputation 쪽에서 counterfactual imputation 쪽을 뺀 값이라, 양수면 leaked part가 정답 class 확률을 높였다는 뜻입니다. scale 0.5는 판정 1의 단조 조건에만 씁니다. method 4개의 response 평균을 "풀링 response"라고 부릅니다.
+- **판정에 쓰는 값.** response, differential, order margin은 scale 1(기존 ROAD)에서 냅니다. response는 actual imputation 쪽에서 counterfactual imputation 쪽을 뺀 값이라, 양수면 leaked part가 정답 class 확률을 높였다는 뜻입니다. scale 0.5는 판정 1의 단조 조건에만 씁니다. response는 method마다 따로 구합니다. 판정 3은 method 4개를 각각 보고, method 4개 response의 평균은 판정 4와 요약에 씁니다. 방향이 다른 method가 섞이면 평균이 0이 되고, 한 method에만 큰 response가 있어도 나머지 method에 희석되어 평균이 equivalence bound 안에 들 수 있습니다. 그래서 평균 하나로 "response가 없다"고 판정하지 않습니다 **(해석)**.
 - **구간.** 모델과 사진을 독립으로 다시 뽑는 bootstrap(B = 5000)입니다. 동등은 90% 구간이 ±equivalence bound 안에 드는지로 보고, 차이는 95% 구간이 0 밖인지로 봅니다. 모든 판정은 σ마다 따로 냅니다.
 
 ### 판정
@@ -143,8 +143,8 @@ Step 8과 Step 9가 쓰는 정의와 판정입니다.
 | 0 | summary range가 k 8개 미만, 또는 gate 미달 | 판정 불가 (설계 미충족) | 어디가 걸렸는지만 |
 | 1 | order margin이 한 쌍 이상에서 95% 상한 < 0 (Holm)이고, 아래 세 조건이 모두 성립 | **method order가 바뀌고, 원인은 leaked part다** | |
 | 2 | order margin이 한 쌍 이상에서 95% 상한 < 0 (Holm) | **method order가 바뀐다** | 원인은 아직 모름 |
-| 3 | 풀링 response의 90% 구간 ⊂ [−equivalence bound, equivalence bound] | 측정한 exposure에서 response가 없다 | 귀무 결과. 범위는 summary range |
-| 4 | 풀링 response의 95% 하한 > 0이고 6쌍 differential의 90% 구간이 모두 ⊂ [−equivalence bound, equivalence bound] | response는 있지만 method마다 같다 | 점수는 편향되지만 method order는 유지 |
+| 3 | method 4개 **각각**의 response의 90% 구간이 모두 ⊂ [−equivalence bound, equivalence bound] | 측정한 exposure에서 어느 method에서도 response가 없다 | 귀무 결과. 범위는 summary range. 하나라도 벗어나면 이 행이 아님. 4개 모두 bound 안이어야 하는 조건이라 별도 보정은 하지 않음 **(해석)** |
+| 4 | method 4개 response 평균의 95% 하한 > 0이고 6쌍 differential의 90% 구간이 모두 ⊂ [−equivalence bound, equivalence bound] | response는 있지만 method마다 같다 | 점수는 편향되지만 method order는 유지 |
 | 5 | differential이 한 쌍 이상에서 95% 구간이 0 밖(Holm)이고, 6쌍 모두 order margin의 95% 하한 > 0 | method마다 다르지만 method order는 안전하다 | differential은 양성, 순서 반전 없음 |
 | 6 | 위 어느 것도 아님 | 판정 불가 | 어느 구간이 걸렸는지 적음 |
 
