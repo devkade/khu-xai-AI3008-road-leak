@@ -216,12 +216,12 @@ NLI가 선형이라 두 채움의 차이는 leaked part 하나입니다.
 | R0 구조 | NLI가 남은 값을 지운 자리로 옮긴다 | 항등식, Quantus 대조 (Step 1) | 항등식 실패 | "구조상 가능하다" |
 | R1 exposure | erased region이 watermark를 일부 덮는 구간이 있고 leaked part가 noise보다 크다 | 모델 없는 계산 (Step 2, 3, 5) | 그런 구간이 없거나 noise 아래 | "이 설정에서는 측정 불가" |
 | R2 response | 모델의 정답 class 확률이 leaked part에 따라 달라진다 | actual과 counterfactual의 정답 class 확률 차이 (Step 5, 7, 8) | exposure인 k에서 response의 CI가 ±equivalence bound 안 | "새지만 점수는 안 바뀐다" |
-| R3 differential | response가 method마다 다르다 | method 사이 response 차이 (Step 8) | 차이의 CI가 ±equivalence bound 안 (**제안서 첫째 반증 조건**) | "점수는 편향되지만 method마다 같다" |
+| R3 differential (보조, 필수 판정 아님) | response가 method마다 다르다 | method 사이 response 차이 (Step 8) | 차이의 CI가 ±equivalence bound 안 (**제안서 첫째 반증 조건**) | "점수는 편향되지만 method마다 같다" |
 | R4 method order | 두 imputation의 method order가 다르다 (V1) | order margin (Step 8) | order margin의 CI 하한이 0 위 (**제안서 둘째 반증 조건**) | "점수 차이는 있어도 method order는 안전하다" |
 | R5 correctness | actual이 counterfactual보다 reference order와 덜 일치한다 (V2) | coverage로 정한 method order와의 일치도 (Step 5, 8), #13 **(제안)** | 일치도 차이의 CI가 0을 포함 | "method order는 바뀌지만 어느 쪽이 틀렸는지 근거 없음" |
 | R6 attribution (병렬) | 효과의 원인이 watermark이다 | negative control model, leaked part scale, placebo leaked part (Step 4, 7, 8) | 대조군이나 placebo leaked part에서도 효과 | "효과가 watermark 때문이 아님" |
 
-R4는 R1, R2, R3이 모두 성립해야 성립합니다. 제안서의 최종 결론("ROAD 순위를 그대로 믿기 어렵다")은 R4까지 성립했을 때이고, R5가 있으면 "어느 쪽이 틀렸는가"까지 말합니다.
+R4는 R1, R2가 성립해야 성립합니다. R3은 설명용 보조입니다. 정답 여부는 확률에 선형이 아니라서(0.49에서 0.53은 정답이 바뀌고 0.80에서 0.84는 안 바뀜) response 차이로 순서 유지를 말할 수 없고, 순서는 R4의 order margin으로 직접 봅니다. 제안서의 최종 결론("ROAD 순위를 그대로 믿기 어렵다")은 R4까지 성립했을 때이고, R5가 있으면 "어느 쪽이 틀렸는가"까지 말합니다.
 
 R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니라 **지운 비율별 곡선과 exposure 구간별 값**으로 내고 요약은 exposure 구간에서만 냅니다. **(제안)**
 
@@ -354,7 +354,7 @@ R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니�
    ↓
 [비교] 같은 erased region, 같은 noise로 actual vs counterfactual. 차이 = leaked part
    ↓
-[사다리] R0 구조 → R1 exposure → R2 response → R3 differential → R4 method order (V1) → R5 correctness (V2)
+[사다리] R0 구조 → R1 exposure → R2 response → (R3 differential, 보조) → R4 method order (V1) → R5 correctness (V2)
                                    └─ 병렬: R6 원인이 watermark인가
    ↓ 층마다 반증 조건. 제안서의 첫째 반증 조건은 R3, 둘째 반증 조건은 R4
 [규칙] "없다"는 exposure 충분 + gate 통과 + CI ⊂ ±Δ일 때만. 아니면 판정 불가

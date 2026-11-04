@@ -61,7 +61,7 @@ ROAD의 NLI 채움은 kept region에 남은 watermark 정보를 erased region으
 | 5 | WP5 | 통과한 모델마다 attribution map 4종과 random ranking을 만들고 coverage, exposure인 k, reference order를 계산. **counterfactual imputation만** 모델에 넣어 정답 class 확률과 정답 여부를 저장. 채움은 저장하지 않고 필요할 때 다시 계산(ε는 seed로 저장). **noise seed 1은 본 모델에서 다시 고른 summary range(보조 분석용) 선정용, 2와 3은 response 측정용.** 판정에 쓰는 summary range는 Step 3에서 고정한 것이고, 본 모델 seed 1의 확률로 그 k 중 0.1~0.9 밖인 칸의 비율을 보고용으로 기록 | Step 3, 4 → `s05_maps/`, `s05_scores_cf.parquet` | attribution map 재생성 해시 일치, 행 수 = 모델 × noise seed × ranking × k × 사진 | 빠진 단위를 다시 계산. 결측을 평균에서 빼지 않음. 고정한 summary range를 본 모델에 맞춰 바꾸지 않음 |
 | 6 | WP8 | **잠금.** Step 3에서 고정한 summary range(`prereg-v2`의 값, 해시만 적음), equivalence bound, 통과 모델 목록, leaked part scale에 따른 방향 예측(response가 scale과 함께 커진다), placebo leaked part의 크기를 맞추는 규칙을 커밋하고 태그 `delta-lock`을 붙여 push | Step 5 → `s06_lock.json` | 태그가 원격에 push되고 태그의 blob이 작업 트리 파일과 같음 | 통과 모델이 8개 미만이면 Step 4로 돌아감 |
 | 7 | WP7 | 눈가림 해제 검사 뒤 **actual imputation**을 조립해 점수를 냄. leaked part scale 0.5와 1. 같은 칸에서 **placebo leaked part**를 scale 1로 더한 점수. **negative control model에도 같은 채움과 점수.** noise seed 2와 3, σ=0.01 (scale 0은 Step 5의 counterfactual imputation) | Step 5, 6 → `s07_scores_actual.parquet` | 행 수 = (모델 × noise seed 2·3 × ranking × k × 사진) × 채움 3종(scale 0.5, scale 1, placebo leaked part), 주 조건과 negative control model 각각. 무작위 100행에서 scale 1 채움이 Quantus NLI(watermarked image, 같은 seed)와 1e-9 안에서 같음 | 검사가 실패하면 멈춤 |
-| 8 | WP9 | 분석. **세 단계를 leaked part scale에 대해 한 그림으로 냄.** (1) leaked part의 크기 (2) response (3) ROAD 점수와 method order의 변화. 그 위에 differential, order margin, placebo leaked part와 negative control model의 선, noise floor | Step 5–7 → `s08_*.json`, 핵심 결과 그림 | 모든 칸에 신뢰구간이 있고 parquet에서 다시 계산됨 | 분석 코드를 고침. 숫자를 손으로 옮기지 않음 |
+| 8 | WP9 | 분석. **세 단계를 leaked part scale에 대해 한 그림으로 냄.** (1) leaked part의 크기 (2) response (3) ROAD 점수와 method order의 변화. 그 위에 method별 response(differential은 보조), order margin, placebo leaked part와 negative control model의 선, noise floor | Step 5–7 → `s08_*.json`, 핵심 결과 그림 | 모든 칸에 신뢰구간이 있고 parquet에서 다시 계산됨 | 분석 코드를 고침. 숫자를 손으로 옮기지 않음 |
 | 9 | WP11 | 4절 판정표로 판정하고 계획과 실제의 차이를 기록 | Step 8 → 보고서 | 판정이 4절 규칙으로만 정해짐 | 판정 불가는 그대로 적음 |
 
 의존 관계는 다음과 같습니다.
@@ -130,15 +130,15 @@ Step 8과 Step 9가 쓰는 정의와 판정입니다.
 - **leaked part의 크기** (1단계). leaked part의 크기를 noise의 크기로 나눈 값. 모델 없이 계산하므로 Step 2에서도 씁니다. 전체 크기와 칸당 크기 중 어느 쪽인지는 5절에서 **미정**입니다. 모델이 칸을 합쳐서 읽으므로 전체 기준이 더 맞아 보입니다 **(해석)**.
 - **response** (2단계). 대상 class 사진에서 counterfactual imputation 쪽과 actual imputation 쪽의 정답 class 확률 차이를 모델과 사진에 대해 평균한 값. 평균은 summary range 안에서 **그 method가 exposure인 k**에서만 냅니다. 같은 erased region, 같은 ε로 짝지어 비교합니다. leaked part가 0인 k를 평균에 넣으면 watermark를 일찍 찾는 method의 response가 작게 나오기 때문입니다. 정답 여부의 차이는 ROAD 점수를 구성하는 값으로 보조로 냅니다.
 - **ROAD 점수와 method order** (3단계). ROAD 점수는 summary range에서 정답률을 평균한 값이고 낮을수록 충실합니다. method order는 이 점수의 오름차순입니다. counterfactual imputation과 actual imputation에서 각각 냅니다.
-- **differential.** method 쌍마다 response의 차이. 6쌍에 Holm 보정을 합니다. response가 method마다 같으면 점수가 움직여도 method order는 유지되므로, 순서가 바뀌려면 이 차이가 필요합니다([logic.md](logic.md) 3.5절).
+- **differential (보조).** method 쌍마다 response의 차이. 필수 판정에는 쓰지 않습니다. 확률이 같은 만큼 변해도 정답 여부는 같은 만큼 바뀌지 않기 때문입니다. 예를 들어 정답 class 확률이 0.49에서 0.53으로 변하면 정답 여부가 바뀔 수 있지만, 0.80에서 0.84로 변하면 그대로입니다. 그래서 response가 method마다 같다는 사실로는 method order가 유지된다고 말할 수 없습니다. method order가 바뀌었는지는 order margin으로 직접 판단합니다. method별 response는 핵심 결과 그림의 둘째 칸에 그대로 보이고, differential은 그 변화를 설명할 때만 보조 분석으로 냅니다 **(해석)**. ([logic.md](logic.md) 3.5절)
 - **order margin.** 같은 method 쌍에서 actual imputation의 점수 차이에 counterfactual imputation의 순서 방향 부호를 맞춘 값. 0보다 작으면 순서가 뒤집힌 것입니다. 쌍마다 연속값이라, 6쌍 중 몇 쌍이 뒤집혔는지 세는 방식의 1/6 눈금 문제와, 학습 seed로 만든 equivalence bound가 0이 될 수 있는 문제가 없습니다 **(해석)**. 제안서 8절의 순위 차이(뒤바뀐 쌍의 비율)는 order margin이 0보다 작은 쌍의 비율로 함께 보고합니다. summary range 전체의 평균이라 희석은 남습니다. ROAD 요약이 실제로 쓰는 값이기 때문입니다.
 - **summary range.** GLOSSARY 정의를 따르고, 파일럿(Step 3)에서 고정해 본 모델에 그대로 씁니다. 본 모델 결과를 보고 다시 고르지 않습니다. exposure 조건만으로는 모델 출력이 이미 1이나 0에 붙은 k가 섞여서, leaked part가 있어도 차이가 보이지 않는 k가 평균에 들어옵니다. 그래서 확률 조건을 더했습니다 **(해석)**. watermark를 일찍 찾는 method는 summary range 안에서도 leaked part가 0인 k가 있어 점수 변화가 작게 나옵니다. 이것은 ROAD가 실제로 겪는 희석이라 그대로 둡니다.
-- **판정에 쓰는 값.** response, differential, order margin은 scale 1(기존 ROAD)에서 냅니다. response는 actual imputation 쪽에서 counterfactual imputation 쪽을 뺀 값이라, 양수면 leaked part가 정답 class 확률을 높였다는 뜻입니다. scale 0.5는 판정 1의 단조 조건에만 씁니다. response는 method마다 따로 구합니다. 판정 3은 method 4개를 각각 보고, method 4개 response의 평균은 판정 4와 요약에 씁니다. 방향이 다른 method가 섞이면 평균이 0이 되고, 한 method에만 큰 response가 있어도 나머지 method에 희석되어 평균이 equivalence bound 안에 들 수 있습니다. 그래서 평균 하나로 "response가 없다"고 판정하지 않습니다 **(해석)**.
+- **판정에 쓰는 값.** response와 order margin은 scale 1(기존 ROAD)에서 냅니다. response는 actual imputation 쪽에서 counterfactual imputation 쪽을 뺀 값이라, 양수면 leaked part가 정답 class 확률을 높였다는 뜻입니다. scale 0.5는 판정 1의 단조 조건에만 씁니다. response는 method마다 따로 구합니다. 판정 3은 method 4개를 각각 보고, method 4개 response의 평균은 요약에만 씁니다. 방향이 다른 method가 섞이면 평균이 0이 되고, 한 method에만 큰 response가 있어도 나머지 method에 희석되어 평균이 equivalence bound 안에 들 수 있습니다. 그래서 평균 하나로 "response가 없다"고 판정하지 않습니다 **(해석)**.
 - **구간.** 모델과 사진을 독립으로 다시 뽑는 bootstrap(B = 5000)입니다. 동등은 90% 구간이 ±equivalence bound 안에 드는지로 보고, 차이는 95% 구간이 0 밖인지로 봅니다. 모든 판정은 σ마다 따로 냅니다.
 
 ### 판정
 
-판정은 두 질문으로 나뉩니다. 먼저 "method order가 바뀌는가"를 보고(판정 1, 2), 바뀌지 않았을 때만 response를 봅니다(판정 3~5). 판정 1은 판정 2에 세 조건을 더한 것이라 판정 2보다 위에 둡니다. 위에서부터 처음 맞는 행입니다.
+판정은 두 질문으로 나뉩니다. 먼저 "method order가 바뀌는가"를 보고(판정 1, 2), 바뀌지 않았을 때만 response를 봅니다(판정 3, 4). 판정 1은 판정 2에 세 조건을 더한 것이라 판정 2보다 위에 둡니다. 위에서부터 처음 맞는 행입니다.
 
 | 순서 | 조건 | 판정 | 말할 수 있는 것 |
 |---|---|---|---|
@@ -146,9 +146,8 @@ Step 8과 Step 9가 쓰는 정의와 판정입니다.
 | 1 | order margin이 한 쌍 이상에서 95% 상한 < 0 (Holm)이고, 아래 세 조건이 모두 성립 | **method order가 바뀌고, 원인은 leaked part다** | |
 | 2 | order margin이 한 쌍 이상에서 95% 상한 < 0 (Holm) | **method order가 바뀐다** | 원인은 아직 모름 |
 | 3 | method 4개 **각각**의 response의 90% 구간이 모두 ⊂ [−equivalence bound, equivalence bound] | 측정한 exposure에서 어느 method에서도 response가 없다 | 귀무 결과. 범위는 summary range. 하나라도 벗어나면 이 행이 아님. 4개 모두 bound 안이어야 하는 조건이라 별도 보정은 하지 않음 **(해석)** |
-| 4 | method 4개 response 평균의 95% 하한 > 0이고 6쌍 differential의 90% 구간이 모두 ⊂ [−equivalence bound, equivalence bound] | response는 있지만 method마다 같다 | 점수는 편향되지만 method order는 유지 |
-| 5 | differential이 한 쌍 이상에서 95% 구간이 0 밖(Holm)이고, 6쌍 모두 order margin의 95% 하한 > 0 | method마다 다르지만 method order는 안전하다 | differential은 양성, 순서 반전 없음 |
-| 6 | 위 어느 것도 아님 | 판정 불가 | 어느 구간이 걸렸는지 적음 |
+| 4 | method 4개 중 한 개 이상에서 response의 95% 하한 > 0 (Holm)이고, 6쌍 모두 order margin의 95% 하한 > 0 | response는 있지만 method order는 유지된다 | 점수는 편향되지만 순서 반전은 없음. 평균이 아니라 method별로 보므로 방향이 다른 method가 상쇄되지 않음 **(해석)** |
+| 5 | 위 어느 것도 아님 | 판정 불가 | 어느 구간이 걸렸는지 적음 |
 
 **판정 1의 세 조건.** 검사를 숫자로 적고, 각 조건이 막는 반론을 함께 적습니다.
 
@@ -180,7 +179,7 @@ placebo leaked part나 negative control model이 기대와 다르면 귀속은 �
 - **reference order와의 일치.** ROAD의 method order가 reference order와 얼마나 맞는지를 actual imputation과 counterfactual imputation에서 각각 재고 차이를 봅니다. "어느 쪽이 맞는가"에 답하며(이슈 #13), 피드백의 질문과는 별개라 판정에서는 뺐습니다. reference order가 근사라는 약점은 [logic.md](logic.md) T4에 있습니다.
 - **noise floor.** 같은 imputation끼리 noise seed만 바꿨을 때의 method order 흔들림. "순서가 바뀐다"를 우연과 구분할 때 씁니다.
 
-제안서 3절의 반증 조건은 판정과 함께 따로 보고합니다. 판정이 3이나 4이면 첫째 조건(method 사이 response 차이가 equivalence bound 안)에, 판정이 5이면 둘째 조건(순서 반전이 equivalence bound보다 작음)에 해당해 가설을 지지하지 않습니다. 제안서의 둘째 조건은 "뒤바뀐 쌍의 비율"의 구간이고 여기서는 order margin의 구간으로 읽습니다 **(해석)**.
+제안서 3절의 반증 조건은 판정과 함께 따로 보고합니다. 첫째 조건(method 사이 response 차이가 equivalence bound 안)은 판정에서 빠졌고 differential 보조 분석의 결과로만 보고합니다. 판정 3은 response가 없는 경우라 차이도 없으므로 이 조건에 해당하고, 판정 4는 둘째 조건(순서 반전이 equivalence bound보다 작음)에 해당해 가설을 지지하지 않습니다. 제안서의 둘째 조건은 "뒤바뀐 쌍의 비율"의 구간이고 여기서는 order margin의 구간으로 읽습니다 **(해석)**.
 
 주 조건(pc=100%) 결과를 다른 조건으로 일반화하지 않습니다. 범위는 3.4절의 확장 결과가 있을 때만 넓힙니다.
 
@@ -225,6 +224,7 @@ placebo leaked part나 negative control model이 기대와 다르면 귀속은 �
 - watermark 크기, α 규칙, exposure 기준, equivalence bound (5절의 **미정**).
 - **제안서와 달라지는 곳.** 제출한 제안서와 다르므로 팀 승인이 필요합니다.
   - 제안서 8절의 순위 차이(뒤바뀐 쌍의 비율)와 학습 seed로 정하는 허용 범위(equivalence bound)를 판정에 쓰지 않고 order margin과 고정 equivalence bound를 제안합니다. 제안서 둘째 반증 조건의 통계량이 달라집니다.
+  - 제안서 첫째 반증 조건(method 사이 response 차이)은 판정에서 빠지고 보조 분석이 됩니다. 정답 여부는 확률에 선형이 아니라서 response 차이로 순서 유지를 말할 수 없다는 리뷰(PR #16)를 따랐습니다.
   - 제안서 6절은 "바꾸는 것은 채움 방식 하나뿐"이라고 하는데, 자체 ROAD 루프(`quantus.ROAD` 클래스를 못 씀, 2절), summary range 평균과 k 눈금, CIFAR 변형 ResNet, 대상 class의 test 1000장만 평가하는 것도 다릅니다.
   - 보조 지표의 분모가 제안서 8절은 δ의 크기이고 여기서는 noise의 크기입니다.
   - 보조 σ=0.1은 제안서 6절이 둘 다 쓴다고 하지만 확장으로 미룹니다.

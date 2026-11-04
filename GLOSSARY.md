@@ -81,7 +81,7 @@ leaked part가 입력에 들어갔을 때 모델의 정답 class 확률이 달�
 _Avoid_: 반응, 정답률 변화
 
 **differential**:
-response의 크기가 method마다 다른 것.
+response의 크기가 method마다 다른 것. 필수 판정에는 쓰지 않고 보조 분석으로만 냅니다.
 _Avoid_: 차등, 차이 효과
 
 **ROAD 점수**:
