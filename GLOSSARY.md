@@ -186,3 +186,43 @@ _Avoid_: watermark 우선 ranking
 
 **shortcut-neighbor-first ranking**:
 shortcut 바로 바깥 칸을 가장 먼저 지우는 ranking. watermark를 지우지 않고 옆만 지운 경우의 exposure를 재는 데 씁니다.
+
+**shortcut descriptor**:
+shortcut image를 만든 설정. 크기, 섞는 세기(alpha), 색, 위치입니다. 출처 검사와 점수 셀 키가 이 값을 기록합니다.
+_Avoid_: 마커 스펙, watermark 설정값
+
+**dataset record**:
+데이터셋이 준 clean image 한 장과 그 label. 로더의 입력 한 줄입니다.
+_Avoid_: 원본 샘플
+
+**dataset manifest**:
+id마다 clean image의 sha256을 적은 파일. shortcut image가 clean image인 척하지 못하게 하는 기준이고, `prereg-v1` 태그가 이 파일의 sha256을 함께 기록합니다.
+_Avoid_: 데이터 목록, 해시 표
+
+**cell**:
+(모델, noise seed, ranking, imputation) 하나. 점수를 저장하고 이어 하기를 판단하는 단위입니다.
+_Avoid_: 점수 칸
+
+**cell key**:
+cell의 입력 전부를 덮는 sha256. 같은 키의 shard가 있으면 건너뛰고, 다르면 새 run을 요구합니다.
+_Avoid_: 다이제스트
+
+**shard**:
+cell 하나의 점수 행을 담은 parquet 파일. git이 무시하는 큰 산출물입니다.
+_Avoid_: 결과 조각
+
+**shard manifest**:
+shard마다 sha256을 적은 파일. git이 보지 못하는 산출물의 무결성 기준입니다.
+_Avoid_: 체크섬 파일
+
+**locked path**:
+`lock.json`이 git 해시를 적는 코드 경로. 잠금 뒤에 바뀌면 검사가 실패합니다.
+_Avoid_: 잠금 대상 파일
+
+**leaked imputation**:
+leaked part scale이 0이 아닌 imputation 전부. actual imputation과 placebo imputation의 상위 개념입니다.
+_Avoid_: 누출 채움
+
+**code salt**:
+점수 루프나 풀이의 뜻이 바뀔 때 사람이 올리는 문자열. cell key에 코드가 들어가지 않는다는 사실을 드러냅니다.
+_Avoid_: 버전 문자열

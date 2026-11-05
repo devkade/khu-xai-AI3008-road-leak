@@ -1,15 +1,15 @@
 # delta-lock
 
-Step 7 전에 잠금을 확인합니다. 태그 `delta-lock`이 있고, 태그의 `lock.json`이 작업 트리의 파일과 같고, 작업 트리가 깨끗해야 `Clearance`가 발급됩니다. `Clearance`가 없으면 점수기는 counterfactual이 아닌 채움을 거부합니다.
+Step 7 전에 잠금을 확인합니다. 태그 `delta-lock`이 있고, 태그의 `lock.json`이 작업 트리의 파일과 같고, 작업 트리가 깨끗해야 `DeltaLockClearance`가 발급됩니다. `DeltaLockClearance`가 없으면 점수기는 counterfactual이 아닌 채움을 거부합니다.
 
 ## Sub-features
 
 - **DL1.** 태그가 없으면 `LockError`.
-- **DL2.** 태그가 있고 트리가 깨끗하면 `Clearance`(태그와 커밋 sha 포함).
+- **DL2.** 태그가 있고 트리가 깨끗하면 `DeltaLockClearance`(태그와 커밋 sha 포함).
 - **DL3.** 커밋되지 않은 변경이 있으면 `LockError`.
 - **DL4.** 태그 뒤에 `lock.json`을 고쳐 커밋하면 `LockError`.
-- **DL5.** `Clearance` 없이 counterfactual이 아닌 채움을 점수기에 넣으면 `BlindingError`, 샤드는 생기지 않음.
-- **DL6.** 알려진 구멍. 태그 뒤에 다른 파일을 깨끗하게 커밋하면 `Clearance`가 여전히 발급됨.
+- **DL5.** `DeltaLockClearance` 없이 counterfactual이 아닌 채움을 점수기에 넣으면 `DeltaLockRequired`, 샤드는 생기지 않음.
+- **DL6.** 알려진 구멍. 태그 뒤에 다른 파일을 깨끗하게 커밋하면 `DeltaLockClearance`가 여전히 발급됨.
 
 ## How to get to it (user POV)
 
@@ -21,11 +21,11 @@ Step 7 전에 잠금을 확인합니다. 태그 `delta-lock`이 있고, 태그�
 Preconditions: 임시 디렉터리에 `git init`한 저장소와 커밋된 `lock.json`. 실제 저장소는 쓰지 않습니다.
 
 - **DL1.** 태그 전에 호출. 출력 `PASS no tag fails fatal: Needed a single revision`.
-- **DL2.** `git tag delta-lock` 후 호출. 출력 `PASS tagged clean matching tree issues a Clearance sha <10자>`.
+- **DL2.** `git tag delta-lock` 후 호출. 출력 `PASS tagged clean matching tree issues a DeltaLockClearance sha <10자>`.
 - **DL3.** `other.txt`를 만들고 호출. 출력 `PASS a dirty tree fails working tree has uncommitted changes`.
-- **DL6.** `other.txt`를 커밋하고 호출. `KNOWN a clean commit after the tag ... still gets a Clearance`가 나오면 구멍이 아직 있습니다.
+- **DL6.** `other.txt`를 커밋하고 호출. `KNOWN a clean commit after the tag ... still gets a DeltaLockClearance`가 나오면 구멍이 아직 있습니다.
 - **DL4.** `lock.json`을 고쳐 커밋하고 호출. 출력 `PASS a lock.json that differs from the tag fails`.
-- **DL5.** 이름표만 `actual-s1`인 가짜 채움을 `road.score_model`에 넣음. 출력 `PASS scoring a non-counterfactual fill without a Clearance is refused`와 `PASS the refusal wrote no shard`.
+- **DL5.** 이름표만 `actual-s1`인 가짜 채움을 `road.score_model`에 넣음. 출력 `PASS scoring a non-counterfactual fill without a DeltaLockClearance is refused`와 `PASS the refusal wrote no shard`.
 
 한 줄 명령은 `run_all.sh lock`입니다.
 

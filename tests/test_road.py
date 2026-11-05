@@ -3,10 +3,10 @@ import pandas as pd
 import pytest
 
 from roadleak import road
-from roadleak.clearance import Clearance
-from roadleak.imputation import CounterfactualFill
+from roadleak.clearance import DeltaLockClearance
+from roadleak.imputation import CounterfactualImputation
 
-SPEC = road.Spec(ks=(10, 50), sigma=0.01, tie_seed=0, batch=2)
+SPEC = road.RoadSpec(ks=(10, 50), sigma=0.01, tie_seed=0, batch=2)
 
 
 def rankings(pairs):
@@ -17,20 +17,20 @@ def rankings(pairs):
 def run(pairs, predict, out, **kw):
     return road.score_model(
         model_id="m0", predict=predict, pairs=pairs, rankings=rankings(pairs),
-        fills=[CounterfactualFill(0.01)], noise_seeds=[1, 2], spec=SPEC, out_dir=out, **kw,
+        imputations=[CounterfactualImputation(0.01)], noise_seeds=[1, 2], spec=SPEC, out_dir=out, **kw,
     )
 
 
 def collect(pairs, out):
     return road.collect(out, model_ids=["m0"], noise_seeds=[1, 2], rankings=["r1", "r2"],
-                        fills=["counterfactual"], spec=SPEC, pairs=pairs)
+                        imputations=["counterfactual"], spec=SPEC, pairs=pairs)
 
 
 def test_rows_per_cell_and_collect_row_count(pairs, predict, tmp_path):
     assert run(pairs, predict, tmp_path) == 4
     df = collect(pairs, tmp_path)
     assert len(df) == 2 * 2 * len(SPEC.ks) * len(pairs)
-    assert set(df.columns) >= {"model_id", "noise_seed", "ranking", "fill", "k", "pair_id", "p_correct", "correct"}
+    assert set(df.columns) >= {"model_id", "noise_seed", "ranking", "imputation", "k", "pair_id", "p_correct", "correct"}
     assert df.p_correct.between(0, 1).all()
 
 
@@ -50,9 +50,9 @@ def test_collect_raises_on_missing_cell(pairs, predict, tmp_path):
 
 def test_rows_do_not_depend_on_batch_size(pairs, predict, tmp_path):
     run(pairs, predict, tmp_path / "a")
-    big = road.Spec(ks=SPEC.ks, sigma=SPEC.sigma, tie_seed=0, batch=256)
+    big = road.RoadSpec(ks=SPEC.ks, sigma=SPEC.sigma, tie_seed=0, batch=256)
     road.score_model(model_id="m0", predict=predict, pairs=pairs, rankings=rankings(pairs),
-                     fills=[CounterfactualFill(0.01)], noise_seeds=[1, 2], spec=big, out_dir=tmp_path / "b")
+                     imputations=[CounterfactualImputation(0.01)], noise_seeds=[1, 2], spec=big, out_dir=tmp_path / "b")
     a = pd.concat(pd.read_parquet(p) for p in sorted((tmp_path / "a" / "m0").glob("*.parquet")))
     b = pd.concat(pd.read_parquet(p) for p in sorted((tmp_path / "b" / "m0").glob("*.parquet")))
     pd.testing.assert_frame_equal(a.reset_index(drop=True), b.reset_index(drop=True))
@@ -60,34 +60,34 @@ def test_rows_do_not_depend_on_batch_size(pairs, predict, tmp_path):
 
 def test_other_spec_in_same_folder_is_refused(pairs, predict, tmp_path):
     run(pairs, predict, tmp_path)
-    other = road.Spec(ks=(10, 50), sigma=0.1, tie_seed=0)
+    other = road.RoadSpec(ks=(10, 50), sigma=0.1, tie_seed=0)
     with pytest.raises(road.SpecMismatch):
         road.score_model(model_id="m0", predict=predict, pairs=pairs, rankings=rankings(pairs),
-                         fills=[CounterfactualFill(0.1)], noise_seeds=[1, 2], spec=other, out_dir=tmp_path)
+                         imputations=[CounterfactualImputation(0.1)], noise_seeds=[1, 2], spec=other, out_dir=tmp_path)
 
 
 class _OtherFill:
     label = "other"
 
-    def __call__(self, pair, idx, eps):
+    def __call__(self, pair, idx, noise):
         return pair.shortcut.copy()
 
 
 def test_non_counterfactual_fill_needs_clearance(pairs, predict, tmp_path):
-    with pytest.raises(road.BlindingError):
+    with pytest.raises(road.DeltaLockRequired):
         road.score_model(model_id="m0", predict=predict, pairs=pairs, rankings=rankings(pairs),
-                         fills=[_OtherFill()], noise_seeds=[1], spec=SPEC, out_dir=tmp_path)
+                         imputations=[_OtherFill()], noise_seeds=[1], spec=SPEC, out_dir=tmp_path)
     with pytest.raises(TypeError):
-        Clearance(object(), "t", "s")  # cannot be forged by hand
+        DeltaLockClearance(object(), "t", "s")  # cannot be forged by hand
 
 
 def test_fill_that_changes_kept_region_is_rejected(pairs, predict, tmp_path):
     class Bad(_OtherFill):
-        def __call__(self, pair, idx, eps):
+        def __call__(self, pair, idx, noise):
             return pair.shortcut + 1.0
 
     bad = Bad()
     bad.label = "counterfactual"
     with pytest.raises(ValueError, match="kept region"):
         road.score_model(model_id="m0", predict=predict, pairs=pairs, rankings=rankings(pairs),
-                         fills=[bad], noise_seeds=[1], spec=SPEC, out_dir=tmp_path)
+                         imputations=[bad], noise_seeds=[1], spec=SPEC, out_dir=tmp_path)

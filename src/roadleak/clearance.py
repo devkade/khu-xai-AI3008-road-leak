@@ -7,13 +7,13 @@ counterfactual imputation, so a notebook cannot score an actual imputation by ac
 _TOKEN = object()
 
 
-class Clearance:
+class DeltaLockClearance:
     def __init__(self, token: object, tag: str, sha: str):
         if token is not _TOKEN:
-            raise TypeError("Clearance is issued by roadleak.step7.lock.verify_delta_lock only")
+            raise TypeError("DeltaLockClearance is issued by roadleak.step7.lock.verify_delta_lock only")
         self.tag = tag
         self.sha = sha
 
 
-def _issue(tag: str, sha: str) -> Clearance:
-    return Clearance(_TOKEN, tag, sha)
+def _issue(tag: str, sha: str) -> DeltaLockClearance:
+    return DeltaLockClearance(_TOKEN, tag, sha)

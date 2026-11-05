@@ -1,13 +1,12 @@
-"""Watermark insertion: x' = (1 - alpha) x + alpha p on a square patch (docs/experiment.md 1, 5)."""
+"""Watermark insertion: x' = (1 - alpha) x + alpha p on a square area (docs/experiment.md 1, 5)."""
 
 import numpy as np
 
-MAGENTA = (255, 0, 255)
-GREEN = (0, 255, 0)
+WATERMARK_COLOR = (255, 0, 255)
 
 
-def apply(x: np.ndarray, size: int, alpha: float, color: tuple[int, int, int] = MAGENTA, corner: str = "br") -> np.ndarray:
-    """Blend a `size`x`size` patch of `color` into x (C,H,W) float64 in [0,1]. Returns x' (float64)."""
+def apply(x: np.ndarray, size: int, alpha: float, color: tuple[int, int, int] = WATERMARK_COLOR, corner: str = "br") -> np.ndarray:
+    """Blend a `size`x`size` area of `color` into x (C,H,W) float64 in [0,1]. Returns x' (float64)."""
     if x.dtype != np.float64:
         raise TypeError("float64 required")
     c, h, w = x.shape

@@ -1,8 +1,8 @@
 """Pin the exposure-window claims of docs/logic.md with the real Quantus NLI.
 
-Leakage L(delta) can only be non-zero while the mask covers the watermark patch partially. Once the patch is
+Leakage L(delta) can only be non-zero while the mask covers the watermark area partially. Once the area is
 fully erased, delta is zero on every kept pixel and the noise-free solve returns exactly zero. These tests use
-the best case for a method (patch pixels ranked first), so they bound how many k values can carry leakage.
+the best case for a method (area pixels ranked first), so they bound how many k values can carry leakage.
 """
 
 import numpy as np
@@ -19,9 +19,9 @@ def _count(k):
 
 def _patch_first(psize):
     lo = 32 - psize
-    patch = [r * 32 + c for r in range(lo, 32) for c in range(lo, 32)]
-    outside = sorted(set(range(1024)) - set(patch), key=lambda i: max(lo - i // 32, 0, lo - i % 32, 0))
-    return np.array(patch + outside), len(patch)
+    area = [r * 32 + c for r in range(lo, 32) for c in range(lo, 32)]
+    outside = sorted(set(range(1024)) - set(area), key=lambda i: max(lo - i // 32, 0, lo - i % 32, 0))
+    return np.array(area + outside), len(area)
 
 
 def _delta(psize):
@@ -58,7 +58,7 @@ def test_leakage_is_positive_while_patch_is_partially_covered(psize):
 
 
 def test_leakage_exists_when_only_the_neighbours_of_the_patch_are_erased():
-    """No patch pixel erased, yet the ring around it is: the leak is non-zero, so a ratio that divides by the
+    """No area pixel erased, yet the ring around it is: the leak is non-zero, so a ratio that divides by the
     erased part of delta would be undefined exactly where leakage exists."""
     ring = [r * 32 + c for r in range(22, 32) for c in range(22, 32) if r < 24 or c < 24]
     idx = np.array(ring)

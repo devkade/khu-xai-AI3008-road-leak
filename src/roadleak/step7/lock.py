@@ -1,9 +1,9 @@
-"""delta-lock check (docs/experiment.md 3.2). Passing it issues the Clearance that road.score_model demands."""
+"""delta-lock check (docs/experiment.md 3.2). Passing it issues the DeltaLockClearance that road.score_model demands."""
 
 import subprocess
 from pathlib import Path
 
-from roadleak.clearance import Clearance, _issue
+from roadleak.clearance import DeltaLockClearance, _issue
 
 
 class LockError(RuntimeError):
@@ -17,7 +17,7 @@ def _git(repo: Path, *args: str) -> str:
     return r.stdout
 
 
-def verify_delta_lock(lock_file: str, *, tag: str = "delta-lock", repo: str | Path = ".") -> Clearance:
+def verify_delta_lock(lock_file: str, *, tag: str = "delta-lock", repo: str | Path = ".") -> DeltaLockClearance:
     """Raise LockError unless: the tag exists, the tagged lock file equals the working copy, and the tree is clean."""
     repo = Path(repo)
     sha = _git(repo, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}").strip()
