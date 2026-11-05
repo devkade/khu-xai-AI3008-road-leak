@@ -9,7 +9,7 @@
 
 ROAD의 NLI 채움은 kept region에 남은 watermark 정보를 erased region으로 번지게 합니까(residual)? 그 때문에 ROAD 점수와 method order가 바뀝니까? 바뀐다면 원인이 leaked part입니까?
 
-기호는 이 절과 2절에서만 씁니다. x는 clean image, x′ = (1−α)x + αp는 watermarked image(α는 watermark를 섞는 세기, p는 watermark 색), δ = x′ − x, M은 erased region, L_M(·)은 noise 없는 NLI 풀이(선형), ε는 저장된 noise, σ는 noise 크기입니다.
+기호는 이 절과 2절에서만 씁니다. x는 clean image, x′는 shortcut image입니다. 주 조건에서는 shortcut이 watermark라서 x′ = (1−α)x + αp(α는 watermark를 섞는 세기, p는 watermark 색), δ = x′ − x, M은 erased region, L_M(·)은 noise 없는 NLI 풀이(선형), ε는 저장된 noise, σ는 noise 크기입니다.
 
 | 채움 | erased region | kept region |
 |---|---|---|
@@ -60,7 +60,7 @@ ROAD의 NLI 채움은 kept region에 남은 watermark 정보를 erased region으
 | 4 | WP4 | 주 조건 모델 12개와 negative control model 4개를 학습하고 gate를 잼. 한 번에 한 프로세스, epoch마다 체크포인트 | Step 0, 3 → `models/`, `models/gate.json` | 주 조건 gate ≥ 0.8 통과 ≥ 8개. negative control model의 gate ≤ 0.1 통과 ≥ 3개 | 통과한 모델은 전부 씀. 부족하면 설정을 바꿔 **전체** 재학습 1회(30 epoch). 일부만 고르지 않음. 그래도 부족하면 "이 설정으로는 watermark에 의존하는 모델을 안정적으로 만들 수 없다"를 보고 |
 | 5 | WP5 | 통과한 모델마다 attribution map 4종과 random ranking을 만들고 coverage, exposure인 k, reference order를 계산. **counterfactual imputation만** 모델에 넣어 정답 class 확률과 정답 여부를 저장. 채움은 저장하지 않고 필요할 때 다시 계산(ε는 seed로 저장). **noise seed 1은 본 모델에서 다시 고른 summary range(보조 분석용) 선정용, 2와 3은 response 측정용.** 판정에 쓰는 summary range는 Step 3에서 고정한 것이고, 본 모델 seed 1의 확률로 그 k 중 0.1~0.9 밖인 칸의 비율을 보고용으로 기록. method 쌍마다 counterfactual imputation의 ROAD 점수 차이와 95% 구간(모델과 사진 bootstrap)을 내고, 구간이 0을 포함하지 않는 쌍(순서가 확실한 쌍)의 목록을 만듦 | Step 3, 4 → `maps/`, `scores/counterfactual/`, `pairs.json` | attribution map 재생성 해시 일치, 행 수 = 모델 × noise seed × ranking × k × 사진, 쌍 목록이 `scores/counterfactual/`에서 다시 계산됨 | 빠진 단위를 다시 계산. 결측을 평균에서 빼지 않음. 고정한 summary range를 본 모델에 맞춰 바꾸지 않음 |
 | 6 | WP8 | **잠금.** Step 3에서 고정한 summary range(`prereg-v2`의 값, 해시만 적음), equivalence bound, 통과 모델 목록, 순서가 확실한 쌍 목록(`pairs.json`의 해시), leaked part scale에 따른 방향 예측(response가 scale과 함께 커진다), placebo leaked part의 크기를 맞추는 규칙을 커밋하고 태그 `delta-lock`을 붙여 push | Step 5 → `lock.json` | 태그가 원격에 push되고 태그의 blob이 작업 트리 파일과 같음 | 통과 모델이 8개 미만이면 Step 4로 돌아감 |
-| 7 | WP7 | 눈가림 해제 검사 뒤 **actual imputation**을 조립해 점수를 냄. leaked part scale 0.5와 1. 같은 칸에서 **placebo leaked part**를 scale 1로 더한 점수. **negative control model에도 같은 채움과 점수.** noise seed 2와 3, σ=0.01 (scale 0은 Step 5의 counterfactual imputation) | Step 5, 6 → `scores/actual/` | 행 수 = (모델 × noise seed 2·3 × ranking × k × 사진) × 채움 3종(scale 0.5, scale 1, placebo leaked part), 주 조건과 negative control model 각각. 무작위 100행에서 scale 1 채움이 Quantus NLI(watermarked image, 같은 seed)와 1e-9 안에서 같음 | 검사가 실패하면 멈춤 |
+| 7 | WP7 | 눈가림 해제 검사 뒤 **actual imputation**을 조립해 점수를 냄. leaked part scale 0.5와 1. 같은 칸에서 **placebo leaked part**를 scale 1로 더한 점수. **negative control model에도 같은 채움과 점수.** noise seed 2와 3, σ=0.01 (scale 0은 Step 5의 counterfactual imputation) | Step 5, 6 → `scores/actual/` | 행 수 = (모델 × noise seed 2·3 × ranking × k × 사진) × 채움 3종(scale 0.5, scale 1, placebo leaked part), 주 조건과 negative control model 각각. 무작위 100행에서 scale 1 채움이 Quantus NLI(shortcut image, 같은 seed)와 1e-9 안에서 같음 | 검사가 실패하면 멈춤 |
 | 8 | WP9 | 분석. **세 단계를 leaked part scale에 대해 한 그림으로 냄.** (1) leaked part의 크기 (2) response (3) ROAD 점수와 method order의 변화. 그 위에 method별 response(differential은 보조), order margin, placebo leaked part와 negative control model의 선, noise floor | Step 5–7 → `analysis/`, 핵심 결과 그림 | 모든 칸에 신뢰구간이 있고 parquet에서 다시 계산됨 | 분석 코드를 고침. 숫자를 손으로 옮기지 않음 |
 | 9 | WP11 | 4절 판정표로 판정하고 계획과 실제의 차이를 기록 | Step 8 → 보고서 | 판정이 4절 규칙으로만 정해짐 | 판정 불가는 그대로 적음 |
 
@@ -82,7 +82,7 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
    - 작업 트리에 커밋되지 않은 변경이 없는지.
    - 방향 예측, placebo leaked part의 크기 규칙, equivalence bound, 순서가 확실한 쌍 목록은 태그 `delta-lock`에, summary range는 태그 `prereg-v2`에 들어 있는 내용에서만 읽습니다.
 4. WP7(Step 7 실행)과 WP8(Step 6 잠금)은 다른 사람이 맡습니다.
-5. **허용되는 모델 입력.** Step 3과 Step 5는 watermarked image, clean image, counterfactual imputation만 모델에 넣습니다. leaked part scale이 0이 아닌 채움과 placebo leaked part를 더한 채움은 actual imputation 계열이므로 Step 7 코드 안에서만 만듭니다. 다른 사진의 leaked part를 더해 response를 미리 보는 일도 하지 않습니다. 사실상 actual imputation이기 때문입니다.
+5. **허용되는 모델 입력.** Step 3과 Step 5는 shortcut image, clean image, counterfactual imputation만 모델에 넣습니다. leaked part scale이 0이 아닌 채움과 placebo leaked part를 더한 채움은 actual imputation 계열이므로 Step 7 코드 안에서만 만듭니다. 다른 사진의 leaked part를 더해 response를 미리 보는 일도 하지 않습니다. 사실상 actual imputation이기 때문입니다.
 
 남는 구멍. Step 5 코드가 leaked part를 다시 계산할 수 있으므로, counterfactual imputation에 leaked part를 더해 actual imputation을 손으로 만들어 모델에 넣는 것은 막을 수 없습니다. 이 부분은 `AGENTS.md`의 규칙으로 지킵니다. 그리고 response의 크기는 `delta-lock` 전에 알 수 없습니다. 귀무 결과가 나오면 "측정했고 작다"고 말할 수 있도록 summary range가 k 8개 이상이라는 조건(Step 3)을 판정 0에 걸어 두었습니다.
 
@@ -202,7 +202,7 @@ placebo leaked part나 negative control model이 기대와 다르면 귀속은 �
 | watermark 크기 | 12×12 (제안서는 "작은 영역 R"이라고만 적음). 후보 {8, 12, 16} | Step 2 (선택 규칙은 Step 0 전에 팀이 정함) | **미정** |
 | α (watermark를 섞는 세기) | {0.3, 0.5} 중 gate ≥ 0.8이고 비대상 class의 clean 정확도 하락 ≤ 2%p(negative control model 대비)인 가장 큰 값 | Step 3 | **미정** (가장 작은 값을 쓰는 안도 있음. 큰 값은 leaked part가 커지는 상한 조건) |
 | pc | 100%. 제안서 7절은 pc를 "shortcut과 label의 상관 비율"로 정의하므로, watermark가 대상 class 학습 사진 전부에 있고 다른 class에는 없다고 읽음 | Step 0 | 값은 출처(제안서 7절). 읽는 방식은 **해석** |
-| gate | watermark 제거(watermarked image → clean image) 시 예측이 바뀌는 비율. 주 조건 ≥ 0.8, negative control model ≤ 0.1 | Step 0 | 제안 |
+| gate | watermark 제거(shortcut image → clean image) 시 예측이 바뀌는 비율. 주 조건 ≥ 0.8, negative control model ≤ 0.1 | Step 0 | 제안 |
 | method | Integrated Gradients, Guided Backprop, Saliency, Grad-CAM + random ranking | Step 0 | 출처(제안서 7절) |
 | IG | `baselines` 0(정규화 공간), 64 step. 검증 사진 100장에서 completeness 오차 중앙값 ≤ 5%가 아니면 128 step | Step 0 (검사는 Step 3) | 제안 |
 | attribution map의 채널 합 | 절댓값 합(주), 부호 유지 합(보조), Grad-CAM은 그대로 | Step 0 | 제안 |
@@ -245,7 +245,7 @@ placebo leaked part나 negative control model이 기대와 다르면 귀속은 �
 - **placebo leaked part의 색.** 초록은 마젠타와 색 방향이 반대라 모델이 반대 부호로 반응할 수 있습니다. 판정 1의 검사는 부호를 가리지 않습니다. 같은 마젠타를 다른 위치로 옮기거나 마젠타와 직교하는 색을 쓰는 안이 있습니다.
 - **negative control model의 정의.** 학습 조건(pc 등), 평가 입력(어떤 ranking과 erased region), exposure인 k를 정하는 방법이 없습니다. ranking이 watermark를 짚지 않으면 "평탄"이 효과가 없다는 뜻이 아니라 개입이 안 들어갔다는 뜻일 수 있습니다.
 - **gate를 재는 사진.** 5절에 없습니다. test 사진으로 재면 통과 모델이 측정 사진 위에서 골라집니다.
-- **눈가림이 약속에 기댐.** `tests/test_invariants.py`는 이름만 확인합니다. watermarked image에 NLI를 거는 호출을 Step 7 패키지에만 두고 Step 5가 import하지 못하게 하는 구조가 필요합니다. 잠금에도 코드, 모델, 분석 코드와 판정표의 해시가 없습니다.
+- **눈가림이 약속에 기댐.** `tests/test_invariants.py`는 이름만 확인합니다. shortcut image에 NLI를 거는 호출을 Step 7 패키지에만 두고 Step 5가 import하지 못하게 하는 구조가 필요합니다. 잠금에도 코드, 모델, 분석 코드와 판정표의 해시가 없습니다.
 - **reference order와 gate가 같은 모델과 지도를 거침.** 둘이 서로를 확인만 할 수 있습니다. clean image의 실제 값으로 채운 점수(NLI도 gate도 안 거침)를 독립 기준으로 더하는 안이 있습니다. 판정에는 쓰지 않는 보조 분석이라 심각도는 중간입니다.
 
 **확인해야 하는 것**

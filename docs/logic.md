@@ -12,7 +12,7 @@
 
 이름의 기준은 저장소 루트의 [GLOSSARY.md](../GLOSSARY.md)입니다. 이 문서는 거기에 적힌 이름만 씁니다. 쓰지 않는 이름(patch, mask, baseline, leak-free, x′, z′ 등)은 GLOSSARY의 `_Avoid_` 줄에 있습니다.
 
-기호는 T1의 수식에서만 씁니다. x는 clean image, x′ = x + δ는 watermarked image이고, 두 채움의 차이가 L(δ)(leaked part)입니다.
+기호는 T1의 수식에서만 씁니다. x는 clean image, x′ = x + δ는 shortcut image이고, 두 채움의 차이가 L(δ)(leaked part)입니다.
 
 ## 1. 한 문단 요약
 
@@ -24,7 +24,7 @@ attribution method의 충실도에는 정답이 없어서, ROAD는 중요한 픽
 
 정의는 [GLOSSARY.md](../GLOSSARY.md)에 있습니다. 이 문서가 쓰는 용어는 다음과 같습니다.
 
-- 이미지와 칸: watermark, clean image, watermarked image, erased region, kept region, ranking
+- 이미지와 칸: watermark, clean image, shortcut image, erased region, kept region, ranking
 - 채움: NLI, actual imputation, counterfactual imputation, leaked part, leaked part scale, placebo leaked part
 - 누출의 두 종류: shape leakage, residual information via imputation
 - 측정: coverage, exposure, response, differential, ROAD 점수, method order, reference order, order margin, summary range, gate, equivalence bound, noise floor
@@ -61,7 +61,7 @@ NLI는 지운 픽셀을 이웃 8칸의 가중 평균으로 채우고 지운 칸�
 | | p1 | p2 | p3 | p4 | p5 |
 |---|---|---|---|---|---|
 | clean image | 10 | 10 | 10 | 10 | 10 |
-| watermarked image | 10 | **60** | **60** | 10 | 10 |
+| shortcut image | 10 | **60** | **60** | 10 | 10 |
 
 ROAD가 **p3만** 지우면 watermark의 절반(p2)이 남습니다.
 
@@ -139,7 +139,7 @@ residual이 있다고 바로 method order가 틀리는 것은 아닙니다. 편�
 
 **T2. 노출 조건 (확인됨).** leaked part는 watermark가 일부 남아 있고 erased region이 그 이웃 칸에 닿을 때만 0이 아닙니다. 덮는 정도가 아니라 남은 watermark와 지운 칸의 거리가 조건입니다.
 
-- watermark를 전부 지우면 0입니다. NLI는 지운 칸의 값은 읽지 않고 남은 칸만 읽습니다. 남은 칸에서 watermarked image와 clean image는 값이 같으므로 두 채움이 정확히 일치합니다(3.2의 5칸 예시).
+- watermark를 전부 지우면 0입니다. NLI는 지운 칸의 값은 읽지 않고 남은 칸만 읽습니다. 남은 칸에서 shortcut image와 clean image는 값이 같으므로 두 채움이 정확히 일치합니다(3.2의 5칸 예시).
 - watermark는 안 건드리고 주변만 지워도 leaked part는 0이 아닙니다. 남은 watermark가 지운 이웃을 채우기 때문입니다.
 
 `tests/test_exposure_window.py`가 Quantus의 실제 NLI로 고정합니다. watermark를 가장 먼저 지우는 method에서 요약 구간 k = 5, 7, …, 49% (23개) 중 watermark가 일부만 덮여 residual이 생길 수 있는 점의 수는 다음과 같습니다. 바로 옆 칸부터 지우는 method의 점은 이 수에 들어 있지 않으므로 아래 값은 그 ranking의 상한이 아닙니다.
@@ -168,7 +168,7 @@ residual이 있다고 바로 method order가 틀리는 것은 아닙니다. 편�
 
 | 기준 | 정의 |
 |---|---|
-| V1 invariance | **같은 모델, 같은 watermarked image, 같은 erased region**에서 채움만 actual과 counterfactual로 바꿔 ROAD를 두 번 돌린 method order가 같은가. 같으면 residual이 method order를 바꾸지 못한 것입니다. 다르면 바꿨다는 뜻입니다. 판정은 counterfactual에서 순서가 확실한 쌍의 order margin 구간으로 하고, noise floor는 우연과 구분하는 보조로 씁니다 |
+| V1 invariance | **같은 모델, 같은 shortcut image, 같은 erased region**에서 채움만 actual과 counterfactual로 바꿔 ROAD를 두 번 돌린 method order가 같은가. 같으면 residual이 method order를 바꾸지 못한 것입니다. 다르면 바꿨다는 뜻입니다. 판정은 counterfactual에서 순서가 확실한 쌍의 order margin 구간으로 하고, noise floor는 우연과 구분하는 보조로 씁니다 |
 | V2 correctness | ROAD method order가 모델 바깥에서 얻은 **reference order**와 일치하는가 |
 
 V1만으로는 어느 쪽이 맞는지 말할 수 없습니다. 두 method order가 다르다는 것만 알 뿐이고, counterfactual도 NLI를 쓰기 때문입니다. 그래서 V2가 필요합니다.
@@ -198,10 +198,10 @@ V1만으로는 어느 쪽이 맞는지 말할 수 없습니다. 두 method order
 
 한 (이미지, method, k)에서 채움을 둘 만듭니다.
 
-- **같은 것**: 모델, watermarked image, ranking과 erased region, 남긴 칸(둘 다 watermarked image 그대로), noise 난수 ε
-- **다른 것 하나**: actual imputation은 watermarked image의 남은 칸을 읽어서, counterfactual imputation은 clean image의 남은 칸을 읽어서 지운 자리를 채웁니다.
+- **같은 것**: 모델, shortcut image, ranking과 erased region, 남긴 칸(둘 다 shortcut image 그대로), noise 난수 ε
+- **다른 것 하나**: actual imputation은 shortcut image의 남은 칸을 읽어서, counterfactual imputation은 clean image의 남은 칸을 읽어서 지운 자리를 채웁니다.
 
-**erased region이 같아야 하는 이유.** 지운 칸이 다르면 두 채움의 차이에 "지운 칸이 달라서 생긴 차이"가 섞입니다. 우리는 watermark 영향 하나만 보려고 하므로 그 하나만 다르게 합니다. 남긴 칸이 둘 다 watermarked image라서 **모델이 보는 남은 watermark는 두 경우에 같고**, 지운 칸에 들어가는 값만 다릅니다.
+**erased region이 같아야 하는 이유.** 지운 칸이 다르면 두 채움의 차이에 "지운 칸이 달라서 생긴 차이"가 섞입니다. 우리는 watermark 영향 하나만 보려고 하므로 그 하나만 다르게 합니다. 남긴 칸이 둘 다 shortcut image라서 **모델이 보는 남은 watermark는 두 경우에 같고**, 지운 칸에 들어가는 값만 다릅니다.
 
 NLI가 선형이라 두 채움의 차이는 leaked part 하나입니다.
 
