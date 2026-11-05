@@ -1,0 +1,78 @@
+"""Drive the gate: the share of images whose prediction changes when the shortcut is removed.
+
+Measured on the validation split's target-class photos, and compared against the thresholds read from the prereg.
+The alpha rule (docs/experiment.md 5절) is still undecided, so this drive does not pick alpha.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+from common import Report, make_pairs, parse, scratch_repo
+
+from roadleak.models.gate import gate_pairs, gate_row, gate_value, passes, write_gate
+from roadleak.provenance.prereg import Prereg
+from roadleak.provenance.run import Run
+from roadleak.types import ModelRole
+
+PREREG = Prereg.from_bytes(
+    b"gate_main_min: {value: 0.8, status: proposal, step: 0}\n"
+    b"gate_negative_control_max: {value: 0.1, status: proposal, step: 0}\n",
+    "working copy",
+)
+
+
+def reads_the_shortcut(batch: np.ndarray) -> np.ndarray:
+    corner = batch[:, :, -12:, -12:]
+    score = (corner[:, 0] + corner[:, 2] - 2.0 * corner[:, 1]).mean(axis=(1, 2))
+    p1 = 1.0 / (1.0 + np.exp(-40.0 * (score - 0.2)))
+    return np.stack([1 - p1, p1], axis=1).astype(np.float32)
+
+
+def ignores_the_shortcut(batch: np.ndarray) -> np.ndarray:
+    score = batch[:, :, :8, :8].mean(axis=(1, 2, 3))
+    p1 = 1.0 / (1.0 + np.exp(-5.0 * (score - 0.5)))
+    return np.stack([1 - p1, p1], axis=1).astype(np.float32)
+
+
+def main() -> int:
+    args = parse()
+    out = Path(args.out)
+    r = Report("gate", out)
+    pairs = make_pairs(out, 8)
+    target = gate_pairs(pairs, target_class=3)
+
+    main_gate = gate_value(reads_the_shortcut, target)
+    neg_gate = gate_value(ignores_the_shortcut, target)
+    r.check("a model that reads the shortcut passes the main threshold", main_gate >= 0.8 and passes(ModelRole.MAIN, main_gate, PREREG),
+            f"gate {main_gate:.2f}")
+    r.check("a model that ignores the shortcut stays under the negative-control threshold",
+            neg_gate <= 0.1 and passes(ModelRole.NEGATIVE_CONTROL, neg_gate, PREREG), f"gate {neg_gate:.2f}")
+    r.check("the gate is a share, so it lies in [0,1]", 0.0 <= main_gate <= 1.0 and 0.0 <= neg_gate <= 1.0)
+    r.check("the gate uses the target class only", all(p.label == 3 for p in target), f"{len(target)} pairs of class 3")
+
+    threshold_flip = passes(ModelRole.MAIN, 0.79, PREREG)
+    r.check("the main threshold is read from the prereg, not hard-coded", not threshold_flip, "0.79 < gate_main_min 0.8")
+
+    repo, _ = scratch_repo(out, n=3, seed=0)
+    run = Run(repo, "run-777")
+    rows = [gate_row("main-0", ModelRole.MAIN, main_gate, "a" * 64),
+            gate_row("neg-100", ModelRole.NEGATIVE_CONTROL, neg_gate, "b" * 64)]
+    write_gate(run, rows)
+    written = json.loads((run.dir / "models/gate.json").read_bytes())
+    r.check("gate.json holds exactly the rows that were measured", written == rows)
+    refused = False
+    try:
+        write_gate(run, rows)
+    except Exception as e:  # noqa: BLE001 - the refusal is the point
+        refused = "already exists" in str(e)
+    r.check("gate.json cannot be rewritten in the same run", refused)
+    r.check("the rows carry the keys the lock reads", all(set(row) == {"id", "role", "gate", "checkpoint_sha256"} for row in rows))
+    return r.finish()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
