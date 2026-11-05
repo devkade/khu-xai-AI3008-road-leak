@@ -95,3 +95,28 @@ def identity_gap(pair: ImagePair, idx: np.ndarray) -> float:
     ls = solve(pair.shortcut, idx).reshape(c, -1)[:, idx]
     ld = solve(pair.shortcut - pair.clean, idx).reshape(c, -1)[:, idx]
     return float(np.abs(ls - lx - ld).max())
+
+
+def zero_leak_gap(pair: ImagePair, area_idx: np.ndarray) -> float:
+    """max |L_M(shortcut image) - L_M(clean image)| on the erased pixels.
+
+    With the whole shortcut area erased the kept pixels are identical, so this must be exactly 0.0 (Step 1).
+    """
+    c = pair.clean.shape[0]
+    i = np.asarray(area_idx)
+    a = solve(pair.clean, i).reshape(c, -1)[:, i]
+    b = solve(pair.shortcut, i).reshape(c, -1)[:, i]
+    return float(np.abs(a - b).max())
+
+
+def reference_gap(pair: ImagePair, idx: np.ndarray, reference) -> float:
+    """max |our solve - the reference's solve| on the erased pixels of the clean image (Step 1).
+
+    Both sides are float64. The reference is an independent implementation of the same NLI definition, passed in so
+    this module never imports it (a reference that ships here could share the defect it looks for).
+    """
+    c = pair.clean.shape[0]
+    i = np.asarray(idx)
+    ours = solve(pair.clean, i).reshape(c, -1)[:, i]
+    theirs = np.asarray(reference(pair.clean.copy(), i), dtype=np.float64).reshape(c, -1)[:, i]
+    return float(np.abs(ours - theirs).max())
