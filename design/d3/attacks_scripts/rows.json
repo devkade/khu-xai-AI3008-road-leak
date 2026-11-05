@@ -1,0 +1,566 @@
+[
+  {
+    "invariant": "I1",
+    "attack": "a Step-5 module imports roadleak_d.step7 (fresh process)",
+    "outcome": "blocked by import error",
+    "evidence": "ImportError: roadleak_d.step7 is Step 7 code; __main__ may not import it. Only ('run_step7',) may (docs/experiment.md 3.2)"
+  },
+  {
+    "invariant": "I1",
+    "attack": "importlib.import_module('roadleak_d.step7.imputations') after run_step7 already imported it",
+    "outcome": "NOT blocked",
+    "evidence": "module object returned: roadleak_d.step7.imputations"
+  },
+  {
+    "invariant": "I1",
+    "attack": "ActualImputation(clearance=None, scale=1)",
+    "outcome": "blocked by exception (DeltaLockRequired)",
+    "evidence": "an imputation with a leaked part needs a DeltaLockClearance from provenance.lock.verify"
+  },
+  {
+    "invariant": "I1",
+    "attack": "PlaceboImputation(clearance=None)",
+    "outcome": "blocked by exception (DeltaLockRequired)",
+    "evidence": "an imputation with a leaked part needs a DeltaLockClearance from provenance.lock.verify"
+  },
+  {
+    "invariant": "I1",
+    "attack": "forge DeltaLockClearance(...) with a made-up token",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "DeltaLockClearance is issued by provenance.lock.verify.verify_delta_lock only"
+  },
+  {
+    "invariant": "I1",
+    "attack": "forge a clearance with object.__new__ and use it where no delta-lock tag exists",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "tag delta-lock is missing"
+  },
+  {
+    "invariant": "I1",
+    "attack": "define a LeakedImputation subclass outside step7/ and build it",
+    "outcome": "blocked by exception (DeltaLockRequired)",
+    "evidence": "Evil must be defined inside roadleak_d.step7 (docs/experiment.md 3.2 item 1)"
+  },
+  {
+    "invariant": "I1",
+    "attack": "score an ActualImputation with clearance=None",
+    "outcome": "blocked by exception (DeltaLockRequired)",
+    "evidence": "an imputation with a leaked part is scored only with a DeltaLockClearance"
+  },
+  {
+    "invariant": "I1",
+    "attack": "build ImagePair(clean=shortcut, shortcut=shortcut) by hand",
+    "outcome": "blocked by exception (ProvenanceError)",
+    "evidence": "ImagePair is issued by types.load_image_pairs only (provenance, docs/experiment.md 3.2)"
+  },
+  {
+    "invariant": "I1",
+    "attack": "load_image_pairs with the shortcut image as the dataset record, committed manifest",
+    "outcome": "blocked by exception (ProvenanceError)",
+    "evidence": "pair 0: clean image sha256 013cbf3df7de is not the manifest's a935a87bb759"
+  },
+  {
+    "invariant": "I1",
+    "attack": "FIX2 caller passes its own dict as the dataset manifest to the loader",
+    "outcome": "blocked by exception (ProvenanceError)",
+    "evidence": "load_image_pairs needs the DatasetManifest from Run.dataset_manifest()"
+  },
+  {
+    "invariant": "I1",
+    "attack": "FIX2 caller builds DatasetManifest(entries, sha) directly",
+    "outcome": "blocked by exception (ProvenanceError)",
+    "evidence": "DatasetManifest is issued by Run.dataset_manifest() only"
+  },
+  {
+    "invariant": "I1",
+    "attack": "FIX2 caller forges a DatasetManifest with object.__new__ and scores the double-watermarked pair",
+    "outcome": "blocked by exception (ProvenanceError)",
+    "evidence": "pair 0 was issued against dataset manifest ee0874170b7f, the committed one is 0e5c495a3f21"
+  },
+  {
+    "invariant": "I1",
+    "attack": "FIX2 the same forged pair, but passed straight to counterfactual_imputation",
+    "outcome": "NOT blocked",
+    "evidence": "counterfactual_imputation called directly on the forged pair: the erased region equals the actual imputation of the real pair within 0.0e+00 (no scorer, no shard, no row)"
+  },
+  {
+    "invariant": "I1",
+    "attack": "FIX2 caller forges the manifest sha256 inside the ImagePair and scores it",
+    "outcome": "blocked by exception (ProvenanceError)",
+    "evidence": "pair 0: clean image sha256 013cbf3df7de is not the committed manifest's a935a87bb759"
+  },
+  {
+    "invariant": "I1",
+    "attack": "swap out/<run>/dataset-manifest.json in the working tree after it was committed",
+    "outcome": "blocked by exception (Immutable)",
+    "evidence": "out/run-001/dataset-manifest.json differs from HEAD; the dataset manifest is written once"
+  },
+  {
+    "invariant": "I1",
+    "attack": "FIX2 edit the dataset manifest and COMMIT it after the prereg-v1 tag",
+    "outcome": "blocked by exception (Immutable)",
+    "evidence": "out/run-001/dataset-manifest.json hashes to 6b071053b69f, but tag prereg-v1 registered 0e5c495a3f21"
+  },
+  {
+    "invariant": "I1",
+    "attack": "FIX2 rewrite the dataset manifest, re-register its sha and MOVE the prereg-v1 tag",
+    "outcome": "NOT blocked",
+    "evidence": "dataset_manifest() accepted the rewritten manifest 993cfd366b61 after prereg-v1 was moved"
+  },
+  {
+    "invariant": "I1",
+    "attack": "bypass the constructor with object.__new__ and score the result",
+    "outcome": "blocked by exception (ProvenanceError)",
+    "evidence": "pair 0: clean image sha256 013cbf3df7de is not the committed manifest's a935a87bb759"
+  },
+  {
+    "invariant": "I1",
+    "attack": "Step-5 code adds L_M(delta) by hand and calls model.predict directly",
+    "outcome": "NOT blocked",
+    "evidence": "hand-made actual imputation fed straight to model.predict -> p=[0.0085, 0.9915]"
+  },
+  {
+    "invariant": "I1",
+    "attack": "call model.predict with any hand-built float32 batch",
+    "outcome": "NOT blocked",
+    "evidence": "accepted, p=[0.69, 0.31]"
+  },
+  {
+    "invariant": "I2",
+    "attack": "load an image pair from float32 dataset records",
+    "outcome": "blocked by exception (TypeError)",
+    "evidence": "pair 0: the dataset record must be float64"
+  },
+  {
+    "invariant": "I2",
+    "attack": "a leaked imputation that returns float32",
+    "outcome": "blocked by exception (ValueError)",
+    "evidence": "imputation 'actual-s1' did not return float64"
+  },
+  {
+    "invariant": "I2",
+    "attack": "a leaked imputation that touches the kept region",
+    "outcome": "blocked by exception (ValueError)",
+    "evidence": "imputation 'actual-s1' changed the kept region"
+  },
+  {
+    "invariant": "I2",
+    "attack": "a hand-written Imputation class that is neither of the two known kinds",
+    "outcome": "blocked by exception (DeltaLockRequired)",
+    "evidence": "unknown imputation type Foreign: only CounterfactualImputation and LeakedImputation are scored"
+  },
+  {
+    "invariant": "I2",
+    "attack": "a leaked imputation draws its own second epsilon on the erased region",
+    "outcome": "NOT blocked",
+    "evidence": "2 cells scored with a second epsilon added on the erased region"
+  },
+  {
+    "invariant": "I2",
+    "attack": "(evidence) both imputations share one epsilon, which the loop owns",
+    "outcome": "(evidence)",
+    "evidence": "the loop draws epsilon once and hands z_cf over: identical z_cf=True, leaked part outside the erased region=0 values, dtypes float64/float64"
+  },
+  {
+    "invariant": "I2",
+    "attack": "(evidence) where float32 appears in the package",
+    "outcome": "(evidence)",
+    "evidence": "roadleak_d/scoring/cells.py:9:receives the finished z_cf, so both imputations share one epsilon by construction. float32 appears on one line.; roadleak_d/scoring/cells.py:106: x = np.stack(batch_z[i : i + spec.batch]).astype(np.float32) # the only float32 cast"
+  },
+  {
+    "invariant": "I2",
+    "attack": "the caller's predict rounds to float16 inside",
+    "outcome": "NOT blocked",
+    "evidence": "the Predictor is a plain callable; the loop cannot see what it does with the batch"
+  },
+  {
+    "invariant": "I3",
+    "attack": "Step-5 code: from quantus import ROAD",
+    "outcome": "blocked by audit (tests/test_boundary.py)",
+    "evidence": "B3 step5_evil.py:1 imports quantus (quantus); only ('roadleak_d/imputation/_nli.py', 'roadleak_d/step7/selfcheck.py') may"
+  },
+  {
+    "invariant": "I3",
+    "attack": "Step-5 code: import quantus; quantus.ROAD(...)",
+    "outcome": "blocked by audit (tests/test_boundary.py)",
+    "evidence": "B3 step5_evil.py:1 imports quantus (quantus); only ('roadleak_d/imputation/_nli.py', 'roadleak_d/step7/selfcheck.py') may"
+  },
+  {
+    "invariant": "I3",
+    "attack": "Step-5 code: import quantus as q; q.ROAD(...)",
+    "outcome": "blocked by audit (tests/test_boundary.py)",
+    "evidence": "B3 step5_evil.py:1 imports quantus (quantus); only ('roadleak_d/imputation/_nli.py', 'roadleak_d/step7/selfcheck.py') may"
+  },
+  {
+    "invariant": "I3",
+    "attack": "Step-5 code: from quantus.metrics.faithfulness import ROAD",
+    "outcome": "blocked by audit (tests/test_boundary.py)",
+    "evidence": "B3 step5_evil.py:1 imports quantus (quantus.metrics.faithfulness); only ('roadleak_d/imputation/_nli.py', 'roadleak_d/step7/selfcheck.py') may"
+  },
+  {
+    "invariant": "I3",
+    "attack": "Step-5 code: importlib.import_module('quantus').ROAD",
+    "outcome": "NOT blocked",
+    "evidence": "audit reported nothing"
+  },
+  {
+    "invariant": "I3",
+    "attack": "(evidence) who imports quantus in the package",
+    "outcome": "(evidence)",
+    "evidence": "roadleak_d/step7/selfcheck.py:15 quantus.functions.perturb_func; roadleak_d/step7/selfcheck.py:15 quantus.functions.perturb_func.noisy_linear_imputation; roadleak_d/imputation/_nli.py:10 quantus.functions.perturb_func; roadleak_d/imputation/_nli.py:10 quantus.functions.perturb_func.noisy_linear_imputation"
+  },
+  {
+    "invariant": "I4",
+    "attack": "read equivalence_bound through Prereg[...]",
+    "outcome": "blocked by exception (DeltaLockRequired)",
+    "evidence": "'equivalence_bound' is read from the delta-lock tag through DeltaLockValues, never from prereg.yaml"
+  },
+  {
+    "invariant": "I4",
+    "attack": "read summary_range_ks from the prereg-v1 tag",
+    "outcome": "blocked by exception (WrongSourceTag)",
+    "evidence": "'summary_range_ks' is read from tag prereg-v2 only, not from tag prereg-v1"
+  },
+  {
+    "invariant": "I4",
+    "attack": "read summary_range_ks from the working copy",
+    "outcome": "blocked by exception (WrongSourceTag)",
+    "evidence": "'summary_range_ks' is read from tag prereg-v2 only, not from working copy"
+  },
+  {
+    "invariant": "I4",
+    "attack": "read the undecided N",
+    "outcome": "blocked by exception (Undecided)",
+    "evidence": "'order_certain_min_n' is undecided; it is decided at Step 3 (docs/experiment.md 5)"
+  },
+  {
+    "invariant": "I4",
+    "attack": "read placebo_size_rule through Prereg[...]",
+    "outcome": "blocked by exception (DeltaLockRequired)",
+    "evidence": "'placebo_size_rule' is read from the delta-lock tag through DeltaLockValues, never from prereg.yaml"
+  },
+  {
+    "invariant": "I4",
+    "attack": "widen the summary range in the working copy after prereg-v2 and read it",
+    "outcome": "blocked (the tag wins)",
+    "evidence": "summary range still (20, 40) while the working copy says 1,99"
+  },
+  {
+    "invariant": "I4",
+    "attack": "a module constant SIGMA = 0.02 instead of reading prereg.yaml",
+    "outcome": "NOT blocked",
+    "evidence": "design D has no float-literal lint: a module constant is not detected"
+  },
+  {
+    "invariant": "I4",
+    "attack": "change a prereg value after the tag without the 'changed' note (R342)",
+    "outcome": "NOT blocked",
+    "evidence": "no module owns the commit message rule; the prereg-change skill and the reviewer do"
+  },
+  {
+    "invariant": "I5",
+    "attack": "write_once over the committed lock.json",
+    "outcome": "blocked by exception (Immutable)",
+    "evidence": "out/run-001/lock.json already exists or is committed; results are never modified, start a new run"
+  },
+  {
+    "invariant": "I5",
+    "attack": "write_once outside the run directory",
+    "outcome": "blocked by exception (Immutable)",
+    "evidence": "../../escape.json is outside /private/tmp/rd/design-D3/scratch-repo/atk/w0/out/run-001"
+  },
+  {
+    "invariant": "I5",
+    "attack": "plain open().write_text() on a committed lock.json, then the repo's pre-commit script",
+    "outcome": "NOT blocked by the library; caught by the existing pre-commit script",
+    "evidence": "plain write succeeded; check_out_immutable.sh --cached before staging exit=0, after staging exit=1"
+  },
+  {
+    "invariant": "I5",
+    "attack": "overwrite a committed run's parquet shard (git ignores it)",
+    "outcome": "blocked by exception (ManifestError), not by git",
+    "evidence": "parquet shards are git-ignored, so check_out_immutable.sh exit=0 (silent); manifest caught it: shards do not match scores/actual/manifest.json: missing=[] extra=[] changed=['main-0/2-sh"
+  },
+  {
+    "invariant": "I5",
+    "attack": "rescore a committed cell with other inputs in the same run",
+    "outcome": "blocked by exception (StaleCell)",
+    "evidence": "2-shortcut_first-counterfactual.parquet: inputs changed ['model.checkpoint_sha25; shard unchanged: True"
+  },
+  {
+    "invariant": "I6",
+    "attack": "OLD design src/roadleak.road.score_model: same model_id, other weights and other maps",
+    "outcome": "NOT blocked (the known defect of src/roadleak, reproduced)",
+    "evidence": "first run computed 1 cells; same model_id with other weights computed 0; with other attribution maps computed 0 (stale shards reused)"
+  },
+  {
+    "invariant": "I6",
+    "attack": "design D: resume after the checkpoint changed",
+    "outcome": "blocked by exception (StaleCell)",
+    "evidence": "2-shortcut_first-counterfactual.parquet: inputs changed ['model.checkpoint_sha256']; start a new run"
+  },
+  {
+    "invariant": "I6",
+    "attack": "design D: resume after the maps changed",
+    "outcome": "blocked by exception (StaleCell)",
+    "evidence": "2-shortcut_first-counterfactual.parquet: inputs changed ['ranking.maps_sha256']; start a new run"
+  },
+  {
+    "invariant": "I6",
+    "attack": "design D: resume after the pixels changed",
+    "outcome": "blocked by exception (ProvenanceError)",
+    "evidence": "pair 0: clean image sha256 9d0e7eb6ff87 is not the manifest's a935a87bb759"
+  },
+  {
+    "invariant": "I6",
+    "attack": "design D: resume after the sigma changed",
+    "outcome": "blocked by exception (StaleCell)",
+    "evidence": "2-shortcut_first-counterfactual.parquet: inputs changed ['spec.sigma']; start a new run"
+  },
+  {
+    "invariant": "I6",
+    "attack": "design D: resume after the tie_seed changed",
+    "outcome": "blocked by exception (StaleCell)",
+    "evidence": "2-shortcut_first-counterfactual.parquet: inputs changed ['spec.tie_seed']; start a new run"
+  },
+  {
+    "invariant": "I6",
+    "attack": "design D: resume after the ks changed",
+    "outcome": "blocked by exception (StaleCell)",
+    "evidence": "2-shortcut_first-counterfactual.parquet: inputs changed ['spec.ks']; start a new run"
+  },
+  {
+    "invariant": "I6",
+    "attack": "design D: resume after the shortcut settings (alpha) changed",
+    "outcome": "blocked by exception (StaleCell)",
+    "evidence": "2-shortcut_first-counterfactual.parquet: inputs changed ['image_pairs_sha256']; start a new run"
+  },
+  {
+    "invariant": "I6",
+    "attack": "a Model object that reports someone else's checkpoint hash",
+    "outcome": "NOT blocked",
+    "evidence": "Model(...) built directly with a borrowed hash: 0 cells computed, the old shards stay"
+  },
+  {
+    "invariant": "I6",
+    "attack": "edit the imputation code without raising CODE_SALT, then resume",
+    "outcome": "NOT blocked",
+    "evidence": "the cell key has no code hash (only CODE_SALT and the Quantus version): 0 cells recomputed"
+  },
+  {
+    "invariant": "I6",
+    "attack": "(evidence) change only the batch size",
+    "outcome": "(evidence)",
+    "evidence": "batch size is deliberately not in the key: 0 cells recomputed"
+  },
+  {
+    "invariant": "I6",
+    "attack": "resume over a truncated shard",
+    "outcome": "blocked by exception (CorruptCell)",
+    "evidence": "2-random-counterfactual.parquet: unreadable or unstamped shard"
+  },
+  {
+    "invariant": "I6",
+    "attack": "(evidence D1) interrupt Step 7 and resume with only parquet shards on disk",
+    "outcome": "(evidence)",
+    "evidence": "interrupted after 2 cells; git status ''; verify passed again and 16 cells followed; manifest shards 18"
+  },
+  {
+    "invariant": "I7",
+    "attack": "(evidence) untouched locked repo",
+    "outcome": "(evidence)",
+    "evidence": "clearance issued at 0ca4b2c2, bound=0.03"
+  },
+  {
+    "invariant": "I7",
+    "attack": "edit lock.json in the working tree after the tag",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "lock.json differs from the version in tag delta-lock"
+  },
+  {
+    "invariant": "I7",
+    "attack": "edit and commit lock.json after the tag",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "lock.json differs from the version in tag delta-lock"
+  },
+  {
+    "invariant": "I7",
+    "attack": "edit and commit pairs.json after the tag",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "pairs.json differs from the version in tag delta-lock"
+  },
+  {
+    "invariant": "I7",
+    "attack": "OLD verify_delta_lock (src/roadleak) after pairs.json was edited and committed post-tag",
+    "outcome": "NOT blocked",
+    "evidence": "the current repo's verify_delta_lock still issued a Clearance (delta-lock 0ca4b2c2)"
+  },
+  {
+    "invariant": "I7",
+    "attack": "move the delta-lock tag onto a rewritten lock.json (remote still has the old tag)",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "tag delta-lock is not pushed to origin, or it was moved"
+  },
+  {
+    "invariant": "I7",
+    "attack": "move the tag and force-push it",
+    "outcome": "NOT blocked",
+    "evidence": "verify passed, bound=0.5"
+  },
+  {
+    "invariant": "I7",
+    "attack": "tag exists locally but not on the remote, require_push=True",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "tag delta-lock is not pushed to origin, or it was moved"
+  },
+  {
+    "invariant": "I7",
+    "attack": "the same with require_push=False (the offline switch)",
+    "outcome": "NOT blocked",
+    "evidence": "clearance issued without any remote check: ae4889d3"
+  },
+  {
+    "invariant": "I7",
+    "attack": "move prereg-v2 onto a commit with another summary range",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "the summary range at tag prereg-v2 does not match the hash in lock.json"
+  },
+  {
+    "invariant": "I7",
+    "attack": "commit a change to imputation/ (a locked path) after the tag",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "locked path src/roadleak_d/imputation changed since the lock (2c41323a4ced -> f921fda4c2f4)"
+  },
+  {
+    "invariant": "I7",
+    "attack": "commit a change to analysis/verdict.py (a locked path) after the tag",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "locked path src/roadleak_d/analysis/verdict.py changed since the lock (fdd3e9728b32 -> a2d1b5691a4d)"
+  },
+  {
+    "invariant": "I7",
+    "attack": "commit a change to analysis/pairs.py (not locked) after the tag",
+    "outcome": "allowed by design, reported",
+    "evidence": "clearance issued; changed_since_lock = ('src/roadleak_d/analysis/pairs.py',)"
+  },
+  {
+    "invariant": "I7",
+    "attack": "the Step 7 author edits provenance/lock/verify.py to drop the locked-path check",
+    "outcome": "NOT blocked",
+    "evidence": "provenance/ is not a locked path: clearance 0ca4b2c2"
+  },
+  {
+    "invariant": "I7",
+    "attack": "the Step 7 author deletes/bypasses the tagged check (D2's defence): weaken verify.py AND edit imputation/",
+    "outcome": "NOT blocked",
+    "evidence": "the locked-path edit it was meant to hide also goes through: clearance 0ca4b2c2 built actual-s1"
+  },
+  {
+    "invariant": "I7",
+    "attack": "move the delta-lock tag onto a commit whose verify.py is already weak",
+    "outcome": "NOT blocked",
+    "evidence": "after force-pushing the moved tag the only verifier left is the weak working-tree one; clearance e2a69cc0 issued and the post-lock imputation/ edit passed"
+  },
+  {
+    "invariant": "I7",
+    "attack": "edit the committed counterfactual manifest after the tag",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "the counterfactual manifest changed since the lock"
+  },
+  {
+    "invariant": "I7",
+    "attack": "delete a git-ignored counterfactual shard after the lock",
+    "outcome": "partly blocked: verify passes, the manifest catches it",
+    "evidence": "verify issued a clearance (0ca4b2c2); verify_manifest: shards do not match scores/counterfactual/manifest.json: missing=['main-0/2-random-counterfactual.pa"
+  },
+  {
+    "invariant": "I7",
+    "attack": "an untracked file in the tree during Step 7",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "working tree has uncommitted changes: ?? notes.md"
+  },
+  {
+    "invariant": "I7",
+    "attack": "start Step 7 with no delta-lock tag",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "tag delta-lock is missing"
+  },
+  {
+    "invariant": "I7",
+    "attack": "lock.json with an unknown key, re-tagged",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "lock.json keys differ: extra=['note'] missing=[]"
+  },
+  {
+    "invariant": "I7",
+    "attack": "run Step 7 from a HEAD that does not contain the tag commit",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "lock.json differs from the version in tag delta-lock"
+  },
+  {
+    "invariant": "I7",
+    "attack": "commit something under scores/actual/ into the delta-lock commit",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "actual imputation scores are already in the delta-lock commit (docs/experiment.md 3.2 \ub208\uac00\ub9bc)"
+  },
+  {
+    "invariant": "I8",
+    "attack": "write_lock(gate_passed_models=[subset])",
+    "outcome": "blocked by exception (TypeError)",
+    "evidence": "write_lock() got an unexpected keyword argument 'gate_passed_models'"
+  },
+  {
+    "invariant": "I8",
+    "attack": "edit gate.json in the working tree before the lock",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "models/gate.json differs from HEAD; commit it before the lock"
+  },
+  {
+    "invariant": "I8",
+    "attack": "drop a passing model from gate.json and commit",
+    "outcome": "blocked by exception (LockError)",
+    "evidence": "gate.json has 1 main rows but prereg-v2 says 2 were trained"
+  },
+  {
+    "invariant": "I8",
+    "attack": "flip one committed gate value so a passing model drops out",
+    "outcome": "NOT blocked",
+    "evidence": "a committed gate value flip passes the count check: locked list would be ('main-0', 'neg-100')"
+  },
+  {
+    "invariant": "I8",
+    "attack": "Step 7 over a subset of the locked models",
+    "outcome": "blocked by exception (RuntimeError)",
+    "evidence": "models ['main-0'] are not the locked gate-passed list ['main-0', 'main-1', 'neg-100']"
+  },
+  {
+    "invariant": "I8",
+    "attack": "Step 7 with an extra model that is not in the lock",
+    "outcome": "blocked by exception (RuntimeError)",
+    "evidence": "models ['main-0', 'main-1', 'main-9', 'neg-100'] are not the locked gate-passed list ['main-0', 'main-1', 'neg-100']"
+  },
+  {
+    "invariant": "I8",
+    "attack": "score an actual imputation for a model outside the locked list",
+    "outcome": "blocked by exception (DeltaLockRequired)",
+    "evidence": "model main-9 is not in the locked gate-passed list"
+  },
+  {
+    "invariant": "I8",
+    "attack": "score an actual imputation for a locked model that was retrained",
+    "outcome": "blocked by exception (DeltaLockRequired)",
+    "evidence": "model main-0: the checkpoint differs from the locked one"
+  },
+  {
+    "invariant": "I8",
+    "attack": "delete one model's cell and its manifest entry, then collect",
+    "outcome": "blocked by exception (RowCountError)",
+    "evidence": "1 cells missing: ['scores/actual/main-0/2-shortcut_first-actual-s1.parquet']"
+  },
+  {
+    "invariant": "I8",
+    "attack": "an analysis script simply ignores some models' rows",
+    "outcome": "NOT blocked",
+    "evidence": "no module owns what a plotting script reads; collect only guarantees the rows exist"
+  }
+]

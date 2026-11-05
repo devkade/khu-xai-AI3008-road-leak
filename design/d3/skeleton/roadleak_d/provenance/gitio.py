@@ -1,0 +1,64 @@
+"""Read-only git queries. No module writes to the repository; committing, tagging and pushing are a human's job."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+
+class GitError(RuntimeError):
+    pass
+
+
+def git(repo: Path, *args: str, ok: bool = False) -> bytes:
+    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, check=False)
+    if r.returncode != 0:
+        if ok:
+            return b""
+        raise GitError(r.stderr.decode().strip() or f"git {' '.join(args)} failed")
+    return r.stdout
+
+
+def git_ok(repo: Path, *args: str) -> bool:
+    return subprocess.run(["git", *args], cwd=repo, capture_output=True, check=False).returncode == 0
+
+
+def show(repo: Path, rev: str, path: str) -> bytes:
+    """The bytes of `path` as committed at `rev`. The working copy is never consulted."""
+    return git(repo, "show", f"{rev}:{path}")
+
+
+def tag_commit(repo: Path, tag: str) -> str:
+    if not git_ok(repo, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"):
+        raise GitError(f"tag {tag} is missing")
+    return git(repo, "rev-parse", f"refs/tags/{tag}^{{commit}}").decode().strip()
+
+
+def path_hash(repo: Path, rev: str, path: str) -> str:
+    """Tree id for a directory, blob id for a file, at `rev`."""
+    out = git(repo, "rev-parse", f"{rev}:{path}").decode().strip()
+    if not out:
+        raise GitError(f"{path} is not in {rev}")
+    return out
+
+
+def is_ancestor(repo: Path, a: str, b: str) -> bool:
+    return git_ok(repo, "merge-base", "--is-ancestor", a, b)
+
+
+def dirty(repo: Path) -> str:
+    """Uncommitted tracked changes and untracked files that git does not ignore.
+
+    Git-ignored parquet shards are invisible here, which is what makes an interrupted Step 7 resumable.
+    """
+    return git(repo, "status", "--porcelain").decode().strip()
+
+
+def remote_tag(repo: Path, tag: str, remote: str = "origin") -> str | None:
+    out = git(repo, "ls-remote", "--tags", remote, f"refs/tags/{tag}", ok=True).decode().split()
+    return out[0] if out else None
+
+
+def changed_since(repo: Path, rev: str, paths: tuple[str, ...]) -> tuple[str, ...]:
+    out = git(repo, "diff", "--name-only", f"{rev}..HEAD", "--", *paths).decode().split()
+    return tuple(out)

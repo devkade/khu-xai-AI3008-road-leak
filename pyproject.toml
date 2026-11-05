@@ -27,3 +27,7 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.3",
 ]
+
+[tool.ruff]
+# design/는 제품 코드가 아니라 설계 시험용 스켈레톤과 공격 스크립트다. design/d3-skeleton 브랜치에서만 있다.
+extend-exclude = ["design"]

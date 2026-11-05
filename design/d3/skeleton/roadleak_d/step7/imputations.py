@@ -1,0 +1,66 @@
+"""The imputations with a leaked part. Both need a DeltaLockClearance and both live inside step7/."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+
+from roadleak_d.imputation import LeakedImputation, _nli
+from roadleak_d.provenance.lock.read import DeltaLockValues
+from roadleak_d.provenance.lock.verify import DeltaLockClearance
+from roadleak_d.types import PLACEBO_COLOR, ErasedRegion, ImagePair, ShortcutDescriptor, apply_shortcut
+
+
+class PlaceboRuleError(RuntimeError):
+    pass
+
+
+def _leak(pair: ImagePair, region: ErasedRegion, delta: np.ndarray) -> np.ndarray:
+    """L_M(delta) on the erased region, zero elsewhere."""
+    c = pair.clean.shape[0]
+    out = np.zeros_like(pair.clean)
+    out.reshape(c, -1)[:, region.idx] = _nli.solve(delta, region.idx).reshape(c, -1)[:, region.idx]
+    return out
+
+
+class ActualImputation(LeakedImputation):
+    """z = z_cf + scale * L_M(delta). scale 1 is what ROAD does today; scale 0 is Step 5's counterfactual."""
+
+    def __init__(self, clearance: DeltaLockClearance, scale: float):
+        super().__init__(clearance)
+        if scale <= 0:
+            raise ValueError("scale 0 is the counterfactual imputation, scored in Step 5")
+        self.scale = float(scale)
+        self.label = f"actual-s{scale:g}"
+
+    def params(self) -> dict[str, Any]:
+        return {"scale": self.scale}
+
+    def apply(self, pair: ImagePair, region: ErasedRegion, z_cf: np.ndarray) -> np.ndarray:
+        return z_cf + self.scale * _leak(pair, region, pair.shortcut - pair.clean)
+
+
+class PlaceboImputation(LeakedImputation):
+    """z = z_cf + r * L_M(delta_placebo), with r set by the size rule that the delta-lock tag holds."""
+
+    label = "placebo"
+
+    def __init__(self, clearance: DeltaLockClearance):
+        super().__init__(clearance)
+        rule = DeltaLockValues(clearance)["placebo_size_rule"]
+        if rule.get("measure") != "l2_total_on_erased":
+            raise PlaceboRuleError(f"placebo size rule {rule} is not implemented; the team must decide it (DESIGN.md)")
+        self.rule = rule
+
+    def params(self) -> dict[str, Any]:
+        return {"rule": self.rule, "color": list(PLACEBO_COLOR)}
+
+    def apply(self, pair: ImagePair, region: ErasedRegion, z_cf: np.ndarray) -> np.ndarray:
+        d = pair.descriptor
+        placebo_image = apply_shortcut(pair.clean, ShortcutDescriptor(d.size, d.alpha, PLACEBO_COLOR, d.corner))
+        real = _leak(pair, region, pair.shortcut - pair.clean)
+        fake = _leak(pair, region, placebo_image - pair.clean)
+        size = float(np.linalg.norm(fake))
+        ratio = float(np.linalg.norm(real)) / size if size > 0 else 0.0
+        return z_cf + ratio * fake
