@@ -25,7 +25,7 @@ Preconditions: 임시 디렉터리에 `git init`한 저장소와 커밋된 `lock
 - **DL3.** `other.txt`를 만들고 호출. 출력 `PASS a dirty tree fails working tree has uncommitted changes`.
 - **DL6.** `other.txt`를 커밋하고 호출. `KNOWN a clean commit after the tag ... still gets a DeltaLockClearance`가 나오면 구멍이 아직 있습니다.
 - **DL4.** `lock.json`을 고쳐 커밋하고 호출. 출력 `PASS a lock.json that differs from the tag fails`.
-- **DL5.** 이름표만 `actual-s1`인 가짜 채움을 `road.score_model`에 넣음. 출력 `PASS scoring a non-counterfactual fill without a DeltaLockClearance is refused`와 `PASS the refusal wrote no shard`.
+- **DL5.** counterfactual도 leaked imputation도 아닌 `sneaky` 타입을 `score_cells`에 넣음. 출력 `PASS scoring an unknown imputation type is refused`와 `PASS the refusal wrote no shard`. 이어서 `LeakedImputation` 하위 클래스를 이 모듈에서 정의하면 `PASS an imputation with a leaked part cannot be defined outside step7`.
 
 한 줄 명령은 `run_all.sh lock`입니다.
 
@@ -33,5 +33,5 @@ Preconditions: 임시 디렉터리에 `git init`한 저장소와 커밋된 `lock
 
 - 이 검사는 **`lock.json`만** 덮습니다. 코드, 모델, 분석 코드, 판정표를 잠그지 않습니다(`docs/experiment.md` 6절이 필요하다고 적은 구멍). DL6이 그 증거입니다.
 - 실제 저장소에서 이 drive를 돌리지 않습니다. `delta-lock` 태그는 push하면 되돌리기 어렵습니다.
-- `FakeFill`은 actual imputation이 아닙니다. shortcut image를 복사해서 돌려줄 뿐이고, 가드만 시험합니다. 진짜 actual imputation을 만드는 코드는 Step 7 패키지 안에서만 쓸 수 있습니다.
+- `Sneaky`는 actual imputation이 아닙니다. 가드만 시험합니다. 진짜 actual imputation을 만드는 코드는 Step 7 패키지 안에서만 쓸 수 있고, PR4가 그 패키지를 만듭니다.
 - 가드는 사고를 막고 의도는 막지 못합니다(`clearance.py` docstring). 이 drive가 통과해도 "구조로 막혔다"가 아니라 "실수로는 안 된다"입니다.

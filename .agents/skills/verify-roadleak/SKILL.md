@@ -13,7 +13,7 @@ description: roadleak 저장소(ROAD 채움 누출 실험)의 코드 동작을 �
 
 - **실험 결과가 아닙니다.** 합성 이미지로 도는 확인이므로 어떤 숫자도 보고서나 `out/`에 옮기지 않습니다.
 - **실제 저장소에는 쓰지 않습니다.** 태그(`delta-lock`, `prereg-*`), 커밋, `out/` 쓰기를 하지 않습니다. 잠금 검사는 임시 git 저장소에서만 돕니다(`AGENTS.md`의 "산출물" 불변식).
-- **눈가림.** 이 skill은 actual imputation이나 placebo leaked part를 만들거나 모델에 넣지 않습니다. delta-lock 가드를 시험하려고 쓰는 가짜 채움(`FakeFill`)은 이름표만 다르고 shortcut image를 그대로 돌려줍니다.
+- **눈가림.** 이 skill은 actual imputation이나 placebo leaked part를 만들거나 모델에 넣지 않습니다. delta-lock 가드를 시험하려고 쓰는 `Sneaky` 타입은 counterfactual도 leaked imputation도 아닌 객체이고, `step7` 밖에서 `LeakedImputation` 하위 클래스를 만들 수 없다는 것만 확인합니다.
 - **알려진 결함은 실패로 세지 않습니다.** 코드가 아직 고치지 않은 결함은 `KNOWN`으로 기록하고, 고쳐지면 `FIXED`로 바뀝니다. 알려진 결함을 숨겨서 통과시키지 않습니다.
 
 ## Launch
@@ -72,7 +72,7 @@ uv sync --locked                      # .venv와 고정 버전 설치
 
 증명의 기준은 이렇습니다.
 
-- **실제 경로.** `road.score_model`, `road.collect`, `verify_delta_lock`처럼 공개 함수를 부릅니다. 내부 setter나 테스트 전용 훅을 쓰지 않습니다.
+- **실제 경로.** `roadleak.scoring.cells.score_cells`, `roadleak.scoring.collect.collect`, `verify_delta_lock`처럼 공개 함수를 부릅니다. 내부 setter나 테스트 전용 훅을 쓰지 않습니다.
 - **행동과 결과를 같이.** 예를 들어 잠금 실패는 예외 메시지와 함께 "샤드가 생기지 않았다"까지 확인합니다.
 - **부작용.** 파일과 git 상태를 읽어서 확인합니다.
 - **통과만 믿지 않습니다.** 검사가 정말 실패를 잡는지는 코드를 일부러 약하게 만들어 `FAIL`이 나는지로 확인합니다(예. `verify_delta_lock`의 clean tree 검사를 끈 사본으로 `drive_lock.py`를 돌리면 `FAIL a dirty tree fails`, 종료 코드 1).
@@ -101,6 +101,6 @@ uv sync --locked                      # .venv와 고정 버전 설치
 
 ## 고칠 때
 
-- 이 skill이 가리키는 이름(`roadleak.road.score_model`, `roadleak.step7.lock.verify_delta_lock`, `roadleak.clearance.DeltaLockClearance` 등)은 구조 이식 때 바뀝니다. 이름이 바뀌면 drive가 `ImportError`로 실패하고 `FAIL`이 아니라 환경 오류로 보입니다. 그때는 `features/`와 drive를 새 이름으로 고칩니다.
+- 이 skill이 가리키는 이름(`roadleak.scoring.cells.score_cells`, `roadleak.step7.lock.verify_delta_lock`, `roadleak.clearance.DeltaLockClearance` 등)은 구조 이식 때 바뀝니다. 이름이 바뀌면 drive가 `ImportError`로 실패하고 `FAIL`이 아니라 환경 오류로 보입니다. 그때는 `features/`와 drive를 새 이름으로 고칩니다.
 - 알려진 결함이 고쳐지면 해당 drive의 `known(...)`이 `FIXED`를 내므로 그 줄을 `check(...)`로 바꿉니다.
 - 새 기능을 추가하면 `features/`에 파일을 더하고 drive를 만듭니다. 기능 목록의 유지는 `/maintain-verification-skill`로 맡길 수 있습니다.

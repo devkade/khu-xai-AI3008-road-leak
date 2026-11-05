@@ -1,4 +1,4 @@
-"""delta-lock check (docs/experiment.md 3.2). Passing it issues the DeltaLockClearance that road.score_model demands."""
+"""delta-lock check (docs/experiment.md 3.2). Passing it issues the DeltaLockClearance that scoring.cells demands."""
 
 import subprocess
 from pathlib import Path

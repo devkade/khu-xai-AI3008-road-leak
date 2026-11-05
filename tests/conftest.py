@@ -4,8 +4,9 @@ import subprocess
 import numpy as np
 import pytest
 
+from roadleak.paths import PREREG_V1_TAG
 from roadleak.provenance.run import Run
-from roadleak.types import ShortcutDescriptor, load_image_pairs, sha_array
+from roadleak.types import ShortcutDescriptor, load_image_pairs, sha_array, sha_bytes
 
 
 @pytest.fixture(autouse=True)
@@ -25,20 +26,38 @@ def dataset_records(n=3, seed=0):
     return {i: (3, rng.random((3, 32, 32)) * 0.6 + 0.2) for i in range(n)}
 
 
-@pytest.fixture(scope="session")
-def run_repo(tmp_path_factory):
-    """A throwaway git repository with out/run-001/dataset-manifest.json committed, as Step 0 writes it."""
-    repo = tmp_path_factory.mktemp("runrepo")
+@pytest.fixture
+def run_repo(tmp_path):
+    """A throwaway git repository with out/run-001/dataset-manifest.json committed, as Step 0 writes it.
+
+    Function scope: every test gets its own run directory, so a shard written by one test cannot make the next stale.
+    """
+    repo = tmp_path / "repo"
+    repo.mkdir()
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "test@example.invalid")
     _git(repo, "config", "user.name", "test")
     records = dataset_records()
     d = repo / "out" / "run-001"
     d.mkdir(parents=True)
-    (d / "dataset-manifest.json").write_text(json.dumps({str(i): sha_array(c) for i, (_, c) in records.items()}))
+    manifest = json.dumps({str(i): sha_array(c) for i, (_, c) in records.items()})
+    (d / "dataset-manifest.json").write_text(manifest)
+    cfg = repo / "configs"
+    cfg.mkdir()
+    (cfg / "prereg.yaml").write_text(
+        f"dataset_manifest_sha256: {{value: {sha_bytes(manifest.encode())}, status: proposal, step: 0}}\n"
+        "model_count: {value: 3, status: proposal, step: 0}\n"
+    )
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "dataset manifest")
+    _git(repo, "tag", PREREG_V1_TAG)
     return repo, records
+
+
+@pytest.fixture
+def run(run_repo):
+    repo, _ = run_repo
+    return Run(repo, "run-001").preregistered()
 
 
 @pytest.fixture

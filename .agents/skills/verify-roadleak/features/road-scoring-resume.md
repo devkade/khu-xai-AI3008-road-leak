@@ -7,25 +7,27 @@
 - **SC1.** 칸마다 샤드 하나. 행 수 = k 개수 × 이미지 쌍 수.
 - **SC2.** 끝난 칸은 다시 호출하면 건너뜀.
 - **SC3.** 지운 샤드는 그 칸만 다시 계산함.
-- **SC4.** `collect`가 빠진 칸을 `RowCountError`로 알림.
+- **SC4.** `collect`가 manifest를 먼저 확인하고, 빠지거나 바뀐 샤드를 `ManifestError`로 알림.
 - **SC5.** 확률은 0과 1 사이.
-- **SC6.** 알려진 결함. 모델 가중치나 attribution map이 바뀌어도 오래된 샤드를 재사용함.
+- **SC6.** 셀 키가 가중치, attribution map, spec, 이미지 쌍, seed, imputation 설명을 덮으므로 입력이 바뀌면 `StaleCell`로 거부하고 새 run을 요구함. 옛 `Spec.digest` 결함은 PR3에서 닫혔음.
+- **SC7.** shard manifest가 git이 보지 못하는 샤드의 sha256을 잡음. 샤드를 고치면 `ManifestError`.
 
 ## How to get to it (user POV)
 
-- `roadleak.road.score_model(...)`과 `roadleak.road.collect(...)`.
+- `roadleak.scoring.cells.score_cells(run, model=..., pairs=..., rankings=..., imputation=..., noise_seeds=..., spec=...)`와 `roadleak.scoring.collect`의 `collect`, `write_manifest`, `verify_manifest`. `run`은 `Preregistered`입니다(`Run(repo, "run-001").preregistered()`, `prereg-v1` 태그 필요).
 - 사용 Step. Step 3(파일럿), Step 5(counterfactual 점수), Step 7(actual 점수, 잠금 뒤).
 
 ## Driving it with scripts/drive_scoring.py
 
 Preconditions: 합성 이미지 3장(`load_image_pairs`로 발급), 예측기(고정 난수 가중치), ranking 2개, `RoadSpec(ks=(10,50), sigma=0.01, tie_seed=0, batch=2)`, noise seed 1과 2.
 
-- **SC1.** `score_model`을 처음 호출. 출력 `PASS first run computes 4 cells`와 `PASS rows = cells x ks x pairs 24 rows`.
+- **SC1.** `score_cells`를 처음 호출. 출력 `PASS first run computes 4 cells`와 `PASS rows = cells x ks x pairs 24 rows`.
 - **SC2.** 같은 호출을 다시. 출력 `PASS a finished run is skipped on re-run`.
 - **SC3.** `1-r1-counterfactual.parquet`를 지우고 다시 호출. 출력 `PASS a deleted shard is the only cell recomputed`.
-- **SC4.** 다른 샤드를 지우고 `collect`. 출력 `PASS collect raises on a missing cell 1 cells missing or wrong: [...]`.
+- **SC4.** `write_manifest` 뒤 샤드 하나를 지우고 `verify_manifest`. 출력 `PASS the manifest catches a tampered shard`와 `PASS the manifest covers every shard`.
 - **SC5.** 확률 범위를 `p_correct`에서 확인.
-- **SC6.** 같은 `model_id`로 다른 가중치와 뒤집은 ranking을 넣고 호출. `KNOWN stale shards are reused ... recomputed with other weights and maps: 0`이 나오면 결함이 아직 있습니다. `FIXED`가 나오면 고쳐진 것이므로 이 줄을 `check`로 바꿉니다.
+- **SC6.** 같은 칸에 다른 가중치, 다른 map, 다른 spec을 넣고 호출. 셋 다 `StaleCell`로 거부되어야 합니다. 출력 `PASS changed weights are refused, not reused` 등 3줄. 이 항목이 예전의 `KNOWN`(오래된 샤드 재사용)이고 PR3에서 닫혔습니다.
+- **SC7.** 샤드를 `b"not parquet"`로 덮고 호출. 출력 `PASS an unreadable shard is reported as corrupt`.
 
 한 줄 명령은 `run_all.sh scoring`입니다. 점수 CSV는 `<run>/evidence/scoring/scores_counterfactual.csv`입니다.
 

@@ -1,7 +1,12 @@
 import numpy as np
 import pytest
 
-from roadleak.imputation import CounterfactualImputation, identity_gap, leaked_part_size
+from roadleak.imputation import (
+    CounterfactualImputation,
+    counterfactual_imputation,
+    identity_gap,
+    leaked_part_size,
+)
 from roadleak.imputation._nli import solve
 from roadleak.types import (
     ShortcutDescriptor,
@@ -52,7 +57,8 @@ def test_counterfactual_imputation_keeps_kept_region_and_adds_stored_noise(pairs
     p = pairs[0]
     region = erased_region(np.zeros(1024), 30, 0, p.id)
     noise = draw_stored_noise(1, p.id, 30, 3, len(region.idx))
-    z = CounterfactualImputation(0.01)(p, region, noise)
+    z_cf = counterfactual_imputation(p, region, noise, 0.01)
+    z = CounterfactualImputation().apply(p, region, z_cf)
     keep = np.ones(1024, bool)
     keep[region.idx] = False
     assert z.dtype == np.float64

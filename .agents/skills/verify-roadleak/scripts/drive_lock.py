@@ -7,20 +7,27 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
-from common import Report, git, make_pairs, parse, predictor
+from common import Report, git, make_model, make_pairs, make_run, parse
 
-from roadleak import road
 from roadleak.clearance import DeltaLockClearance
+from roadleak.imputation import LeakedImputation
+from roadleak.provenance.prereg import DeltaLockRequired
+from roadleak.scoring.cells import score_cells
+from roadleak.scoring.key import AttributionMaps
 from roadleak.step7.lock import LockError, verify_delta_lock
+from roadleak.types import RoadSpec
 
 
-class FakeFill:
-    """Not an actual imputation. It only carries a non-counterfactual label to reach the guard."""
+class Sneaky:
+    """Neither the counterfactual imputation nor a leaked one: the scorer must refuse the type."""
 
-    label = "actual-s1"
+    label = "sneaky"
 
-    def __call__(self, pair, idx, noise):
-        return pair.shortcut.copy()
+    def descriptor(self):
+        return {"kind": "sneaky"}
+
+    def apply(self, pair, region, z_cf):
+        return z_cf
 
 
 def fresh_repo(base: Path) -> Path:
@@ -52,7 +59,8 @@ def main() -> int:
     r.check("no tag fails", msg is not None, msg or "")
     git(repo, "tag", "delta-lock")
     clearance = verify_delta_lock("lock.json", repo=repo)
-    r.check("tagged clean matching tree issues a DeltaLockClearance", isinstance(clearance, DeltaLockClearance), f"sha {clearance.sha[:10]}")
+    r.check("tagged clean matching tree issues a DeltaLockClearance", isinstance(clearance, DeltaLockClearance),
+            f"sha {clearance.sha[:10]}")
     (repo / "other.txt").write_text("x")
     msg = raises(lambda: verify_delta_lock("lock.json", repo=repo))
     r.check("a dirty tree fails", msg is not None and "uncommitted" in msg, msg or "")
@@ -67,12 +75,26 @@ def main() -> int:
     r.check("a lock.json that differs from the tag fails", msg is not None and "differs" in msg, msg or "")
 
     pairs = make_pairs(out, 2)
-    with pytest.raises(road.DeltaLockRequired) as e:
-        road.score_model(model_id="m0", predict=predictor(), pairs=pairs, rankings={"r": np.random.default_rng(0).random((2, 1024))},
-                         imputations=[FakeFill()], noise_seeds=[1], spec=road.RoadSpec(ks=(10,), sigma=0.01, tie_seed=0),
-                         out_dir=out / "scratch" / "shards")
-    r.check("scoring a non-counterfactual imputation without a DeltaLockClearance is refused", True, str(e.value)[:90])
-    r.check("the refusal wrote no shard", not (out / "scratch" / "shards").exists() or not list((out / "scratch" / "shards").rglob("*.parquet")))
+    run = make_run(out)
+    rankings = [AttributionMaps("r", np.random.default_rng(0).random((2, 1024)))]
+    spec = RoadSpec(ks=(10,), sigma=0.01, tie_seed=0)
+    with pytest.raises(DeltaLockRequired) as e:
+        score_cells(run, model=make_model(), pairs=pairs, rankings=rankings, imputation=Sneaky(), noise_seeds=[1], spec=spec)
+    r.check("scoring an unknown imputation type is refused", "unknown imputation type" in str(e.value), str(e.value)[:80])
+    r.check("the refusal wrote no shard", not list(run.dir.rglob("*.parquet")))
+
+    class OutsideStep7(LeakedImputation):
+        label = "actual-s1"
+
+        def params(self):
+            return {}
+
+        def apply(self, pair, region, z_cf):
+            return z_cf
+
+    with pytest.raises(DeltaLockRequired) as e:
+        OutsideStep7(clearance)
+    r.check("an imputation with a leaked part cannot be defined outside step7", "step7" in str(e.value), str(e.value)[:70])
     return r.finish()
 
 
