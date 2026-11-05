@@ -73,7 +73,7 @@ erased region이 watermark를 덮은 비율. 모델 없이 ranking과 watermark 
 _Avoid_: 덮임률
 
 **exposure**:
-watermark가 일부만 지워지고 leaked part가 noise보다 큰 k의 상태. 그런 k를 "exposure인 k"라고 부릅니다.
+leaked part가 noise보다 큰 k의 상태. 그런 k를 "exposure인 k"라고 부릅니다. leaked part는 watermark가 하나라도 남아 있고 erased region이 그 값을 받는 칸에 닿아야 0이 아닙니다. watermark를 전부 지우면 0이고, watermark를 하나도 안 지우고 바로 옆 칸만 지워도 0이 아닙니다. 그래서 "watermark가 일부 지워졌다"는 조건은 두지 않고 leaked part의 크기로만 정의합니다.
 _Avoid_: 노출
 
 **response**:
@@ -81,7 +81,7 @@ leaked part가 입력에 들어갔을 때 모델의 정답 class 확률이 달�
 _Avoid_: 반응, 정답률 변화
 
 **differential**:
-response의 크기가 method마다 다른 것.
+response의 크기가 method마다 다른 것. 필수 판정에는 쓰지 않고 보조 분석으로만 냅니다.
 _Avoid_: 차등, 차이 효과
 
 **ROAD 점수**:
@@ -97,11 +97,11 @@ _Avoid_: 순위 (method에 대해), method ranking
 _Avoid_: 정답 순서, ground truth ranking
 
 **order margin**:
-같은 method 쌍에서 actual imputation의 점수 차이에 counterfactual imputation의 순서 방향 부호를 맞춘 값. 0보다 작으면 두 method의 순서가 뒤집힌 것입니다.
+같은 method 쌍에서 actual imputation의 점수 차이에 counterfactual imputation의 순서 방향 부호를 맞춘 값. 0보다 작으면 두 method의 순서가 뒤집힌 것입니다. counterfactual imputation에서 점수 차이의 95% 구간이 0을 포함하는 쌍은 순서가 불확실하다고 보고 반전 판정에서 뺍니다.
 _Avoid_: 순위 여유
 
 **summary range**:
-ROAD 점수를 평균할 k의 범위. exposure인 k 중 counterfactual imputation의 정답 class 확률이 0.1과 0.9 사이인 k가 절반 이상의 method에서 나오는 k이고, `delta-lock`에서 잠급니다.
+ROAD 점수를 평균할 k의 범위. exposure인 k 중 counterfactual imputation의 정답 class 확률이 0.1과 0.9 사이인 k가 절반 이상의 method에서 나오는 k이고, Step 3의 파일럿에서 정해 `prereg-v2`에서 잠급니다.
 _Avoid_: 요약 구간, W*
 
 **gate**:
