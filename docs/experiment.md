@@ -104,7 +104,7 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 | 대조군이 어긋날 때 보수적 기본값만 고정하고 추가 분석은 결과 뒤에 고름 | 어떤 대조군이 어떻게 어긋나는지 모르는 채 해석 전체를 정하면 틀린 규칙이 박힙니다. 그래서 "어긋나면 귀속은 쓰지 않고 관찰까지만"만 고정합니다. 추가 분석은 탐색이고 판정 1로 올리려면 새 사전 등록을 합니다 | 요구는 **(확인됨)** (PR #16 리뷰). 구분은 **(제안)** |
 | 반전 판정을 counterfactual 순서가 확실한 쌍으로 한정 | 거의 동점인 쌍은 counterfactual의 부호가 우연이라 order margin의 방향 기준이 흔들립니다. 별도의 동점 범위를 정하려면 결과를 봐야 하므로 이미 계산하는 구간이 0을 포함하는지로 정합니다. 대가는 대상 쌍이 줄 수 있다는 점입니다 | **(해석)**. geon-2의 리뷰 제안(PR #16) |
 | negative control model을 pc=0%로 정함 | α 규칙의 기준("negative control model 대비 clean 정확도 하락")이 watermark를 한 번도 안 본 모델을 전제합니다. "watermark를 무관하게 넣음"은 정의를 바꾸고 모델 수와 비율을 새로 정해야 해서, 어긋났을 때의 후속 분석으로 미룹니다. 대가는 비평탄 결과가 애매하다는 점입니다 | 정의는 **(확인됨)** (`GLOSSARY.md`, 5절 α 행). 선택은 **(제안)** |
-| 검증 사진 5000장을 train에서 분리하고 Step 2와 Step 3에서만 씀 | 평가 사진(test)을 보고 크기와 α를 고르면 설정이 test에 맞춰집니다 | **(제안)** |
+| 검증 사진 5000장을 train에서 분리하고 Step 2, 3, 4(gate)에서만 씀 | 평가 사진(test)을 보고 크기와 α를 고르면 설정이 test에 맞춰집니다. gate로 통과 모델을 고르는 것도 같은 이유로 test가 아닌 검증 사진에서 합니다. 검증 사진을 이미 α 선택(Step 3)에 썼지만 그때 고른 것은 파일럿 모델이고, gate를 재는 대상은 본 모델이라 영향이 작다고 봅니다 | **(제안)**. 영향이 작다는 것은 **(해석)** |
 | watermark 색을 마젠타 (255, 0, 255)로 정함 | `feat/shortcuts` 브랜치의 구현(`shortcuts/watermark.py`)이 기본 색으로 씁니다. 자연 이미지에서 드문 색이라 leaked part가 큰 쪽의 조건이고, 결과는 상한으로 읽습니다 | **(제안)** |
 | 채움을 저장하지 않고 다시 계산 | 저장된 leaked part가 있으면 counterfactual imputation에 더해 actual imputation을 손으로 만드는 구멍이 됩니다. 지운 칸의 leaked part만 float64로 저장해도 주 조건 모델 12개 × noise seed 3 × ranking 4~5 × k 37 × 사진 1000장에서 약 31~39GB입니다. 다시 계산하는 데는 x와 δ를 6채널로 쌓아 k 50개를 한 번에 푸는 데 0.10초입니다 | 용량은 **(해석)** (위 조건에서 계산한 추정). 시간은 **(확인됨)** (개발 머신, 저장소 밖 측정). 구멍은 **(해석)** |
 
@@ -197,7 +197,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 
 | 항목 | 값 | 정하는 곳 | 상태 |
 |---|---|---|---|
-| 데이터 | CIFAR-10. train 45000장 + 검증 5000장(층화, seed 0). Step 2와 Step 3은 검증 사진만 쓰고, Step 5부터 대상 class의 test 1000장 전부를 씀 | Step 0 | 데이터는 출처(제안서 5절). 분리는 제안 |
+| 데이터 | CIFAR-10. train 45000장 + 검증 5000장(층화, seed 0). Step 2, 3, 4(gate)는 검증 사진만 쓰고, Step 5부터 대상 class의 test 1000장 전부를 씀 | Step 0 | 데이터는 출처(제안서 5절). 분리는 제안 |
 | 모델 | ResNet-18 CIFAR 변형(3×3 stem, maxpool 없음). 원형(7×7 stem, maxpool)은 32×32에서 layer4가 1×1이라 Grad-CAM이 퇴화하고, 변형은 4×4 | Step 0 | ResNet-18은 출처(제안서 5절, "vanilla ResNet-18"). 변형 선택은 **제안** |
 | 학습 | SGD(momentum 0.9), lr 0.01 cosine, wd 5e-4, batch 128, 15 epoch. crop과 flip 뒤에 watermark를 삽입 | Step 0 (15 epoch이 gate를 넘는지는 Step 3) | SGD와 초기 lr 0.01만 출처(제안서 5절). ROAD 논문 부록 C는 40 epoch에 25 epoch 뒤 ×0.1. 나머지는 제안 |
 | 모델 수 | 주 조건 12개(통과 ≥ 8), negative control model 4개(통과 ≥ 3), 파일럿 3개 | Step 0 | 제안. 12개를 10개로 줄이면 약 35분 절약(15 epoch 기준) |
@@ -208,7 +208,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 | watermark 크기 | 12×12 (제안서는 "작은 영역 R"이라고만 적음). 후보 {8, 12, 16} | Step 2 (선택 규칙은 Step 0 전에 팀이 정함) | **미정** |
 | α (watermark를 섞는 세기) | {0.3, 0.5} 중 gate ≥ 0.8이고 비대상 class의 clean 정확도 하락 ≤ 2%p(negative control model 대비)인 가장 큰 값 | Step 3 | **미정** (가장 작은 값을 쓰는 안도 있음. 큰 값은 leaked part가 커지는 상한 조건) |
 | pc | 100%. 제안서 7절은 pc를 "shortcut과 label의 상관 비율"로 정의하므로, watermark가 대상 class 학습 사진 전부에 있고 다른 class에는 없다고 읽음 | Step 0 | 값은 출처(제안서 7절). 읽는 방식은 **해석** |
-| gate | watermark 제거(shortcut image → clean image) 시 예측이 바뀌는 비율. 주 조건 ≥ 0.8, negative control model ≤ 0.1 | Step 0 | 제안 |
+| gate | watermark 제거(shortcut image → clean image) 시 예측이 바뀌는 비율. 검증 사진 중 대상 class 사진(약 500장)에서 재고, 학습에 쓴 train 사진과 측정에 쓰는 test 사진은 쓰지 않음. 주 조건 ≥ 0.8, negative control model ≤ 0.1 | Step 0 | 제안 |
 | method | Integrated Gradients, Guided Backprop, Saliency, Grad-CAM + random ranking | Step 0 | 출처(제안서 7절) |
 | IG | `baselines` 0(정규화 공간), 64 step. 검증 사진 100장에서 completeness 오차 중앙값 ≤ 5%가 아니면 128 step | Step 0 (검사는 Step 3) | 제안 |
 | attribution map의 채널 합 | 절댓값 합(주), 부호 유지 합(보조), Grad-CAM은 그대로 | Step 0 | 제안 |
@@ -250,7 +250,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 - **equivalence bound 0.03의 근거 (PR #16 리뷰, geon-2, 217행).** 0.03은 근거 없이 정한 임의값입니다. 두 가지가 비어 있습니다. 하나는 어떤 지표에 적용하는 값인지입니다. 판정 3과 placebo leaked part의 동등 검사는 response(정답 class 확률의 차이)에 쓰이므로 확률 단위여야 하는데 문서에 단위가 없습니다. 확률 3%p와 정답률 3%p는 같은 크기가 아닙니다(확률 0.49에서 0.53은 정답 여부가 바뀌고 0.80에서 0.84는 안 바뀝니다). 다른 하나는 그 정도 차이를 작다고 보는 이유입니다. 후보는 (가) 제안서 8절대로 학습 seed끼리 response가 흔들리는 폭에서 정하는 것(같은 모델의 칸에서 재면 위의 편향 문제가 남아 선정용 사진을 나눠야 함), (나) negative control model의 response 분포에서 정하는 것, (다) ROAD 점수가 움직여 순서를 바꿀 수 있는 최소 크기에서 거꾸로 정하는 것입니다. 정하는 시점은 Step 3 파일럿 이후이고, 값은 `delta-lock`에서 잠급니다. 그때까지 5절의 0.03은 임시값이며 판정 3과 판정 1의 동등 조건 결과는 이 값에 따라 달라집니다.
 - **placebo leaked part의 색.** 초록은 마젠타와 색 방향이 반대라 모델이 반대 부호로 반응할 수 있습니다. 판정 1의 검사는 부호를 가리지 않습니다. 같은 마젠타를 다른 위치로 옮기거나 마젠타와 직교하는 색을 쓰는 안이 있습니다.
 - **negative control model.** 정의는 정했습니다(pc=0%, 같은 지운 칸으로 평가). 남은 한계는 이 대조군이 평탄하지 않을 때 NLI 효과와 처음 보는 패턴에 대한 반응을 가르지 못한다는 점입니다(4절, 3.4절).
-- **gate를 재는 사진.** 5절에 없습니다. test 사진으로 재면 통과 모델이 측정 사진 위에서 골라집니다.
+- **gate를 재는 사진.** 정했습니다(검증 사진 중 대상 class 사진, Step 4). 남은 것은 대상 class 검증 사진 약 500장이 gate의 비율을 잴 만큼 충분한지입니다. 파일럿(Step 3)에서 gate의 흔들림을 보고 확인합니다.
 - **눈가림이 약속에 기댐.** `tests/test_invariants.py`는 이름만 확인합니다. shortcut image에 NLI를 거는 호출을 Step 7 패키지에만 두고 Step 5가 import하지 못하게 하는 구조가 필요합니다. 잠금에도 코드, 모델, 분석 코드와 판정표의 해시가 없습니다.
 - **reference order와 gate가 같은 모델과 지도를 거침.** 둘이 서로를 확인만 할 수 있습니다. clean image의 실제 값으로 채운 점수(NLI도 gate도 안 거침)를 독립 기준으로 더하는 안이 있습니다. 판정에는 쓰지 않는 보조 분석이라 심각도는 중간입니다.
 
