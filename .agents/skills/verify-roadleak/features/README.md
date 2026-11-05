@@ -32,6 +32,7 @@
 
 - [Counterfactual imputation](./counterfactual-imputation.md) 채움 계산, 분해 항등식, leaked part의 크기, 이웃만 지운 경우.
 - [ROAD 점수와 재개](./road-scoring-resume.md) 샤드 쓰기, 행 수 검사, 이어 하기, 오래된 샤드 재사용 결함.
+- [data](./data.md) 분할(train/validation/test), dataset manifest, 레코드 → 발급된 쌍.
 - [attribution](./attribution.md) Captum 4종, random 통제, IG completeness, map 해시.
 - [exposure geometry](./exposure-geometry.md) 모델 없는 Step 2 기하: coverage, 두 ranking, 부분 덮임 k 수.
 - [delta-lock](./delta-lock.md) 태그와 blob과 clean tree 검사, DeltaLockClearance 가드.
