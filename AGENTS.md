@@ -36,3 +36,4 @@ git config core.hooksPath .githooks   # clone 후 1회: pre-commit(ruff, pytest,
 - **이슈:** GitHub Issues(`gh`). [issue-tracker.md](docs/agents/issue-tracker.md)
 - **triage 라벨:** 기본 5개 역할 라벨. 우선순위 라벨 `p0`~`p3`, `step0a`와는 별개입니다. [triage-labels.md](docs/agents/triage-labels.md)
 - **도메인 문서:** 루트 `GLOSSARY.md`와 `docs/adr/`(single-context). [domain.md](docs/agents/domain.md)
+- **구현 반복:** #20의 계획을 한 바퀴씩 도는 방법과 실행 skill. [implementation-loop.md](docs/agents/implementation-loop.md)
