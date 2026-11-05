@@ -173,9 +173,16 @@ _Avoid_: 결론
 ### 대조
 
 **negative control model**:
-watermark 없이 학습한 모델. watermark와 무관하게 효과가 나오는지 확인합니다.
+watermark를 학습 사진에 넣지 않고(pc=0%) 주 조건 모델과 같은 구조, 학습법, 증강으로 학습한 모델. 평가에서는 주 조건 모델과 같은 shortcut image와 같은 지운 칸을 씁니다. watermark와 무관하게 효과가 나오는지 확인합니다.
 _Avoid_: 음성 대조군, 대조 모델
 
 **random ranking**:
 모든 칸에 무작위 중요도를 준 ranking. method가 아니라 대조군이고, coverage가 대략 k%입니다.
 _Avoid_: 랜덤 지도, random method
+
+**shortcut-first ranking**:
+shortcut이 있는 칸을 가장 먼저 지우는 ranking. 주 조건에서는 watermark 칸입니다. attribution method가 아니라 모델과 무관한 평가용 ranking입니다.
+_Avoid_: watermark 우선 ranking
+
+**shortcut-neighbor-first ranking**:
+shortcut 바로 바깥 칸을 가장 먼저 지우는 ranking. watermark를 지우지 않고 옆만 지운 경우의 exposure를 재는 데 씁니다.
