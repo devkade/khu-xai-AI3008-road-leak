@@ -8,19 +8,14 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from common import Report, make_pairs, parse
 
-from roadleak.imputation import (
-    CounterfactualImputation,
-    draw_stored_noise,
-    erased_indices,
-    identity_gap,
-    leaked_part_size,
-)
+from roadleak.imputation import CounterfactualImputation, identity_gap, leaked_part_size
+from roadleak.types import draw_stored_noise, erased_region
 
 
 def main() -> int:
     args = parse()
     r = Report("imputation", Path(args.out))
-    pair = make_pairs(1)[0]
+    pair = make_pairs(Path(args.out), 1)[0]
     area = np.array([i * 32 + j for i in range(20, 32) for j in range(20, 32)])
     rng = np.random.default_rng(0)
 
@@ -34,16 +29,18 @@ def main() -> int:
             f"{leaked_part_size(pair, ring):.3e}")
 
     attr = rng.random(1024)
-    idx = erased_indices(attr, 20, 0, pair.id)
+    region = erased_region(attr, 20, 0, pair.id)
+    idx = region.idx
     noise = draw_stored_noise(1, pair.id, 20, 3, len(idx))
-    z = CounterfactualImputation(0.01)(pair, idx, noise)
+    z = CounterfactualImputation(0.01)(pair, region, noise)
     keep = np.ones(1024, bool)
     keep[idx] = False
-    r.check("fill keeps the shortcut image on the kept region", np.array_equal(z.reshape(3, -1)[:, keep], pair.shortcut.reshape(3, -1)[:, keep]))
-    r.check("fill is float64", z.dtype == np.float64)
-    r.check("stored noise is deterministic for (seed, pair, k)", np.array_equal(noise, draw_stored_noise(1, pair.id, 20, 3, len(idx))))
-    z0 = CounterfactualImputation(0.0)(pair, idx, noise)
-    r.check("sigma scales exactly the stored noise", np.allclose((z - z0).reshape(3, -1)[:, idx], 0.01 * noise, atol=1e-12))
+    r.check("imputation keeps the shortcut image on the kept region", np.array_equal(z.reshape(3, -1)[:, keep], pair.shortcut.reshape(3, -1)[:, keep]))
+    r.check("imputation is float64", z.dtype == np.float64)
+    again = draw_stored_noise(1, pair.id, 20, 3, len(idx))
+    r.check("stored noise is deterministic for (seed, pair, k)", np.array_equal(noise.values, again.values))
+    z0 = CounterfactualImputation(0.0)(pair, region, noise)
+    r.check("sigma scales exactly the stored noise", np.allclose((z - z0).reshape(3, -1)[:, idx], 0.01 * noise.values, atol=1e-12))
     return r.finish()
 
 

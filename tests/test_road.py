@@ -5,8 +5,9 @@ import pytest
 from roadleak import road
 from roadleak.clearance import DeltaLockClearance
 from roadleak.imputation import CounterfactualImputation
+from roadleak.types import RoadSpec
 
-SPEC = road.RoadSpec(ks=(10, 50), sigma=0.01, tie_seed=0, batch=2)
+SPEC = RoadSpec(ks=(10, 50), sigma=0.01, tie_seed=0, batch=2)
 
 
 def rankings(pairs):

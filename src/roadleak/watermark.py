@@ -2,7 +2,7 @@
 
 import numpy as np
 
-WATERMARK_COLOR = (255, 0, 255)
+from roadleak.types import WATERMARK_COLOR
 
 
 def apply(x: np.ndarray, size: int, alpha: float, color: tuple[int, int, int] = WATERMARK_COLOR, corner: str = "br") -> np.ndarray:
