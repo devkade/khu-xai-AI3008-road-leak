@@ -8,7 +8,7 @@ cd "$root"
 run="${VERIFY_ROADLEAK_OUT:-/tmp/verify-roadleak}/$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$run/evidence"
 "$here/doctor.sh" | tee "$run/evidence/doctor.txt" || { echo "doctor failed, nothing was driven"; exit 2; }
-drives=("$@"); [ ${#drives[@]} -eq 0 ] && drives=(imputation scoring lock exposure invariants)
+drives=("$@"); [ ${#drives[@]} -eq 0 ] && drives=(imputation scoring lock exposure attribution invariants)
 rc=0
 for d in "${drives[@]}"; do
   uv run python "$here/drive_$d.py" --out "$run/evidence/$d" 2>&1 | tee "$run/evidence/$d.log" || rc=1

@@ -1,4 +1,9 @@
-"""Attribution maps -> one (N, H*W) importance array per method (docs/experiment.md 2, 5). Captum does the maths."""
+"""Attribution maps: one (N, H*W) importance array per method (docs/experiment.md 2, 5). Captum does the maths.
+
+`random_maps` is the control ranking, not a method. `ig_completeness_gap` is the Step 3 acceptance check for
+Integrated Gradients: the summed attribution must add up to the output difference from the zero baseline, and
+docs/experiment.md 5절 says a median error above 5% means 128 steps instead of 64.
+"""
 
 import numpy as np
 import torch
@@ -13,7 +18,7 @@ from captum.attr import (
 METHODS = ("integrated_gradients", "guided_backprop", "saliency", "grad_cam")
 
 
-def random_ranking(n: int, n_pix: int, seed: int) -> np.ndarray:
+def random_maps(n: int, n_pix: int, seed: int) -> np.ndarray:
     return np.random.default_rng(seed).random((n, n_pix))
 
 
@@ -47,3 +52,29 @@ def attribution_maps(
     a = a.detach().double()
     a = a.sum(1) if signed else a.abs().sum(1)
     return a.reshape(len(x), -1).numpy()
+
+
+def ig_completeness_gap(
+    model: torch.nn.Module,
+    x: torch.Tensor,
+    target: torch.Tensor,
+    *,
+    steps: int = 64,
+) -> np.ndarray:
+    """Relative IG completeness error per image: |sum(attr) - (f(x) - f(0))| / |f(x) - f(0)|.
+
+    The baseline is the zero image, as in `attribution_maps`. Returns one value per image in `x`.
+    """
+    model.eval()
+    rows = []
+    for i in range(len(x)):
+        xi = x[i : i + 1].clone().requires_grad_(True)
+        attr = IntegratedGradients(model).attribute(xi, baselines=torch.zeros_like(xi), target=target[i : i + 1],
+                                                   n_steps=steps)
+        with torch.no_grad():
+            f_x = model(xi)[0, int(target[i])]
+            f_0 = model(torch.zeros_like(xi))[0, int(target[i])]
+        gap = float(torch.abs(attr.sum() - (f_x - f_0)))
+        scale = float(torch.abs(f_x - f_0))
+        rows.append(gap / scale if scale > 0 else 0.0)
+    return np.asarray(rows)
