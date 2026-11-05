@@ -17,7 +17,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from roadleak.clearance import Clearance
-from roadleak.imputation import COUNTERFACTUAL, Fill, Photo, draw_eps, erased_indices
+from roadleak.imputation import (
+    COUNTERFACTUAL,
+    Fill,
+    ImagePair,
+    draw_eps,
+    erased_indices,
+)
 
 Predictor = Callable[[np.ndarray], np.ndarray]  # float32 (B,C,H,W) -> probabilities (B,K)
 
@@ -41,9 +47,9 @@ class Spec:
     tie_seed: int
     batch: int = 256
 
-    def digest(self, photos: Sequence[Photo]) -> str:
+    def digest(self, pairs: Sequence[ImagePair]) -> str:
         body = json.dumps(
-            {"ks": self.ks, "sigma": self.sigma, "tie_seed": self.tie_seed, "photos": [p.id for p in photos]}
+            {"ks": self.ks, "sigma": self.sigma, "tie_seed": self.tie_seed, "pairs": [p.id for p in pairs]}
         )
         return hashlib.sha256(body.encode()).hexdigest()[:16]
 
@@ -65,22 +71,22 @@ def _valid(path: Path, digest: str, n_rows: int) -> bool:
     return stored is not None and meta.num_rows == n_rows
 
 
-def _score_cell(predict, photos, attrs, fill, seed, spec, model_id, ranking) -> pd.DataFrame:
+def _score_cell(predict, pairs, attrs, fill, seed, spec, model_id, ranking) -> pd.DataFrame:
     rows = []
     for k in spec.ks:
         zs, meta = [], []
-        for photo, attr in zip(photos, attrs, strict=True):
-            idx = erased_indices(attr, k, spec.tie_seed, photo.id)
-            eps = draw_eps(seed, photo.id, k, photo.clean.shape[0], len(idx))
-            z = fill(photo, idx, eps)
-            keep = np.ones(photo.clean.shape[1] * photo.clean.shape[2], bool)
+        for pair, attr in zip(pairs, attrs, strict=True):
+            idx = erased_indices(attr, k, spec.tie_seed, pair.id)
+            eps = draw_eps(seed, pair.id, k, pair.clean.shape[0], len(idx))
+            z = fill(pair, idx, eps)
+            keep = np.ones(pair.clean.shape[1] * pair.clean.shape[2], bool)
             keep[idx] = False
             if z.dtype != np.float64 or not np.array_equal(
-                z.reshape(z.shape[0], -1)[:, keep], photo.marked.reshape(z.shape[0], -1)[:, keep]
+                z.reshape(z.shape[0], -1)[:, keep], pair.shortcut.reshape(z.shape[0], -1)[:, keep]
             ):
                 raise ValueError(f"fill '{fill.label}' changed the kept region or left float64")
             zs.append(z)
-            meta.append((photo, len(idx)))
+            meta.append((pair, len(idx)))
         probs = []
         for i in range(0, len(zs), spec.batch):
             batch = np.stack(zs[i : i + spec.batch]).astype(np.float32)  # float32 only here
@@ -88,10 +94,10 @@ def _score_cell(predict, photos, attrs, fill, seed, spec, model_id, ranking) -> 
         p = np.concatenate(probs)
         if not np.isfinite(p).all():
             raise ValueError("model returned non-finite probabilities")
-        for (photo, n), pi in zip(meta, p, strict=True):
-            rows.append((model_id, seed, ranking, fill.label, k, photo.id, n, float(pi[photo.label]), bool(pi.argmax() == photo.label)))
+        for (pair, n), pi in zip(meta, p, strict=True):
+            rows.append((model_id, seed, ranking, fill.label, k, pair.id, n, float(pi[pair.label]), bool(pi.argmax() == pair.label)))
     return pd.DataFrame(
-        rows, columns=["model_id", "noise_seed", "ranking", "fill", "k", "photo_id", "n_erased", "p_correct", "correct"]
+        rows, columns=["model_id", "noise_seed", "ranking", "fill", "k", "pair_id", "n_erased", "p_correct", "correct"]
     )
 
 
@@ -99,7 +105,7 @@ def score_model(
     *,
     model_id: str,
     predict: Predictor,
-    photos: Sequence[Photo],
+    pairs: Sequence[ImagePair],
     rankings: Mapping[str, np.ndarray],
     fills: Sequence[Fill],
     noise_seeds: Sequence[int],
@@ -112,18 +118,18 @@ def score_model(
         if f.label != COUNTERFACTUAL and not isinstance(clearance, Clearance):
             raise BlindingError(f"fill '{f.label}' needs a Clearance from step7.verify_delta_lock (docs/experiment.md 3.2)")
     out_dir = Path(out_dir)
-    digest = spec.digest(photos)
-    n_rows = len(spec.ks) * len(photos)
+    digest = spec.digest(pairs)
+    n_rows = len(spec.ks) * len(pairs)
     done = 0
     for seed in noise_seeds:
         for ranking, attrs in rankings.items():
-            if len(attrs) != len(photos):
-                raise ValueError(f"ranking '{ranking}' has {len(attrs)} maps for {len(photos)} photos")
+            if len(attrs) != len(pairs):
+                raise ValueError(f"ranking '{ranking}' has {len(attrs)} maps for {len(pairs)} pairs")
             for fill in fills:
                 path = _shard_path(out_dir, model_id, seed, ranking, fill.label)
                 if _valid(path, digest, n_rows):
                     continue
-                df = _score_cell(predict, photos, attrs, fill, seed, spec, model_id, ranking)
+                df = _score_cell(predict, pairs, attrs, fill, seed, spec, model_id, ranking)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 table = pa.Table.from_pandas(df, preserve_index=False).replace_schema_metadata({"spec": digest})
                 tmp = path.with_suffix(".tmp")
@@ -141,12 +147,12 @@ def collect(
     rankings: Sequence[str],
     fills: Sequence[str],
     spec: Spec,
-    photos: Sequence[Photo],
+    pairs: Sequence[ImagePair],
 ) -> pd.DataFrame:
     """Read every expected cell; raise RowCountError listing the missing or short ones."""
     out_dir = Path(out_dir)
-    digest = spec.digest(photos)
-    n_rows = len(spec.ks) * len(photos)
+    digest = spec.digest(pairs)
+    n_rows = len(spec.ks) * len(pairs)
     frames, bad = [], []
     for m in model_ids:
         for s in noise_seeds:

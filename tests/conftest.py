@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from roadleak import watermark
-from roadleak.imputation import Photo
+from roadleak.imputation import ImagePair
 
 
 @pytest.fixture(autouse=True)
@@ -12,18 +12,18 @@ def _restore_numpy_global_rng():
     np.random.set_state(state)
 
 
-def make_photos(n=3, size=12, alpha=0.5, seed=0):
+def make_pairs(n=3, size=12, alpha=0.5, seed=0):
     rng = np.random.default_rng(seed)
     out = []
     for i in range(n):
         x = rng.random((3, 32, 32)) * 0.6 + 0.2
-        out.append(Photo(id=i, label=3, clean=x, marked=watermark.apply(x, size, alpha)))
+        out.append(ImagePair(id=i, label=3, clean=x, shortcut=watermark.apply(x, size, alpha)))
     return out
 
 
 @pytest.fixture
-def photos():
-    return make_photos()
+def pairs():
+    return make_pairs()
 
 
 @pytest.fixture
