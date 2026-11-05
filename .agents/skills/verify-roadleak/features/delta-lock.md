@@ -8,22 +8,28 @@ Step 7 전에 잠금을 확인합니다. 태그 `delta-lock`이 있고, 태그�
 - **DL2.** 태그가 있고 트리가 깨끗하면 `DeltaLockClearance`(태그와 커밋 sha 포함).
 - **DL3.** 커밋되지 않은 변경이 있으면 `LockError`.
 - **DL4.** 태그 뒤에 `lock.json`을 고쳐 커밋하면 `LockError`.
-- **DL5.** `DeltaLockClearance` 없이 counterfactual이 아닌 채움을 점수기에 넣으면 `DeltaLockRequired`, 샤드는 생기지 않음.
-- **DL6.** 알려진 구멍. 태그 뒤에 다른 파일을 깨끗하게 커밋하면 `DeltaLockClearance`가 여전히 발급됨.
+- **DL5.** leaked part가 있는 imputation은 clearance 없이 만들 수 없고, `step7` 밖에서는 정의할 수 없음(`DeltaLockRequired`).
+- **DL6.** 잠긴 경로(`imputation/`, `scoring/`, `step7/`, `analysis/verdict.py`)를 태그 뒤에 커밋하면 `LockError`. 그 밖의 파일은 통과하고 `changed_since_lock`이 보고함.
+- **DL7.** 값의 출처. summary range는 `prereg-v2`, equivalence bound와 통과 모델 목록은 `delta-lock`에서 읽음. `pairs.json`의 불확실한 쌍이 남아 있음.
+- **DL8.** Step 7 수락 검사. scale 1 actual imputation이 Quantus와 1e-9 안에서 같음(100행 중 표본). 결과는 `checks/step7-selfcheck.json`.
+- **DL9.** `roadleak.step7`은 일반 모듈에서 import할 수 없음(`ImportError`).
 
 ## How to get to it (user POV)
 
-- `roadleak.step7.lock.verify_delta_lock("<lock 파일>", repo=<경로>)`.
-- Step 7 시작 코드가 부르고, `lock-delta` 스킬이 같은 함수를 부릅니다.
+- `roadleak.provenance.lock.verify.verify_delta_lock(run, require_push=...)`. Step 7 시작 코드(`run_step7.py`)가 부르고, `DeltaLockValues`가 값마다 정해진 태그에서 읽습니다.
+- Step 6이 `provenance.lock.write.write_lock(run)`으로 `lock.json`을 만들고, 커밋·태그·push는 사람이 합니다.
 
 ## Driving it with scripts/drive_lock.py
 
-Preconditions: 임시 디렉터리에 `git init`한 저장소와 커밋된 `lock.json`, 그리고 `load_image_pairs`로 발급한 이미지 쌍. 실제 저장소는 쓰지 않습니다.
+Preconditions: `tests/lockworld.py`의 `build_lock_ready_repo`가 만드는 임시 저장소. Step 0부터 7까지 한 번에 만들고(prereg-v1, prereg-v2, delta-lock 태그, 잠금, Step 7 점수와 manifest), 실제 저장소는 쓰지 않습니다. `require_push=False`로 부르는 것은 원격이 없는 임시 저장소이기 때문이고, 이 인자는 기본값이 없어 눈에 보입니다.
 
 - **DL1.** 태그 전에 호출. 출력 `PASS no tag fails fatal: Needed a single revision`.
 - **DL2.** `git tag delta-lock` 후 호출. 출력 `PASS tagged clean matching tree issues a DeltaLockClearance sha <10자>`.
 - **DL3.** `other.txt`를 만들고 호출. 출력 `PASS a dirty tree fails working tree has uncommitted changes`.
-- **DL6.** `other.txt`를 커밋하고 호출. `KNOWN a clean commit after the tag ... still gets a DeltaLockClearance`가 나오면 구멍이 아직 있습니다.
+- **DL6.** `src/roadleak/scoring/key.py`를 고쳐 커밋하면 `PASS a commit that touches a locked path fails`. 이어서 `docs/note.md`만 커밋하면 `PASS a commit outside the locked paths passes, and the change is reported`.
+- **DL7.** `DeltaLockValues`로 summary range와 bound를 읽고, `pairs.json`의 불확실한 쌍 수를 확인.
+- **DL8.** `checks/step7-selfcheck.json`의 `max_gap`이 1e-9보다 작음(관측값 3.3e-16).
+- **DL9.** `uv run python -c "import roadleak.step7.imputations"`가 `ImportError`(`Step 7 code`).
 - **DL4.** `lock.json`을 고쳐 커밋하고 호출. 출력 `PASS a lock.json that differs from the tag fails`.
 - **DL5.** counterfactual도 leaked imputation도 아닌 `sneaky` 타입을 `score_cells`에 넣음. 출력 `PASS scoring an unknown imputation type is refused`와 `PASS the refusal wrote no shard`. 이어서 `LeakedImputation` 하위 클래스를 이 모듈에서 정의하면 `PASS an imputation with a leaked part cannot be defined outside step7`.
 
@@ -31,7 +37,7 @@ Preconditions: 임시 디렉터리에 `git init`한 저장소와 커밋된 `lock
 
 ## Gotchas
 
-- 이 검사는 **`lock.json`만** 덮습니다. 코드, 모델, 분석 코드, 판정표를 잠그지 않습니다(`docs/experiment.md` 6절이 필요하다고 적은 구멍). DL6이 그 증거입니다.
+- 잠금이 덮는 코드는 `paths.LOCKED_PATHS`가 정합니다. 지금은 `imputation/`, `scoring/`, `step7/`, `analysis/verdict.py`입니다. `provenance/`는 잠그지 않습니다. 검사기가 자기 자신을 잠글 수 없으므로, `verify.py`를 약하게 고치는 것은 구조가 아니라 절차(작성자 분리, CI, 리뷰)로 막습니다(#19).
 - 실제 저장소에서 이 drive를 돌리지 않습니다. `delta-lock` 태그는 push하면 되돌리기 어렵습니다.
 - `Sneaky`는 actual imputation이 아닙니다. 가드만 시험합니다. 진짜 actual imputation을 만드는 코드는 Step 7 패키지 안에서만 쓸 수 있고, PR4가 그 패키지를 만듭니다.
 - 가드는 사고를 막고 의도는 막지 못합니다(`clearance.py` docstring). 이 drive가 통과해도 "구조로 막혔다"가 아니라 "실수로는 안 된다"입니다.
