@@ -96,7 +96,22 @@ def main() -> int:
 
     probe = subprocess.run([sys.executable, "-c", "import roadleak.step7.imputations"], capture_output=True, text=True, check=False)
     r.check("a plain module cannot import the step7 package", probe.returncode != 0 and "Step 7 code" in probe.stderr)
+
+    r.check("the CI verifier passes on a locked repository", _tag_verifier(repo).returncode == 0)
+    target.write_bytes(original_code + b"\n# edited again\n")
+    verify_file = repo / "src" / "roadleak" / "provenance" / "lock" / "verify.py"
+    original_verify = verify_file.read_text()
+    verify_file.write_text(original_verify.replace("if now != h:", "if False:"))
+    world.git("commit", "-qam", "weaken verify.py and edit a locked path")
+    ci = _tag_verifier(repo)
+    r.check("a weakened working-tree verifier does not hide a locked-path change in CI",
+            ci.returncode != 0 and "locked path" in ci.stderr, (ci.stderr.strip().splitlines() or [""])[-1][:70])
     return r.finish()
+
+
+def _tag_verifier(repo: Path) -> subprocess.CompletedProcess:
+    script = Path(__file__).resolve().parents[4] / "scripts" / "verify_delta_lock_from_tag.py"
+    return subprocess.run([sys.executable, str(script)], cwd=repo, capture_output=True, text=True, check=False)
 
 
 if __name__ == "__main__":
