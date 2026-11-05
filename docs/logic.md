@@ -137,12 +137,12 @@ residual이 있다고 바로 method order가 틀리는 것은 아닙니다. 편�
 
 **T1. 구조 (확인됨).** NLI는 남은 픽셀의 선형 함수입니다. x′ = x + δ에 대해 `L(x′) = L(x) + L(δ)`가 성립합니다(L은 noise 없는 풀이). 그래서 actual − counterfactual = L(δ) = leaked part입니다. float64에서 오차가 1e-9 안이고 float32에서는 넘습니다. `tests/test_env.py`가 고정합니다. 그래서 채움은 float64로 계산하고 저장합니다.
 
-**T2. 노출 조건 (확인됨).** leaked part는 erased region이 watermark를 **일부만** 덮을 때만 0이 아닙니다.
+**T2. 노출 조건 (확인됨).** leaked part는 watermark가 일부 남아 있고 erased region이 그 이웃 칸에 닿을 때만 0이 아닙니다. 덮는 정도가 아니라 남은 watermark와 지운 칸의 거리가 조건입니다.
 
 - watermark를 전부 지우면 0입니다. NLI는 지운 칸의 값은 읽지 않고 남은 칸만 읽습니다. 남은 칸에서 watermarked image와 clean image는 값이 같으므로 두 채움이 정확히 일치합니다(3.2의 5칸 예시).
 - watermark는 안 건드리고 주변만 지워도 leaked part는 0이 아닙니다. 남은 watermark가 지운 이웃을 채우기 때문입니다.
 
-`tests/test_exposure_window.py`가 Quantus의 실제 NLI로 고정합니다. watermark를 가장 먼저 지우는 최선의 method에서 요약 구간 k = 5, 7, …, 49% (23개) 중 residual이 생길 수 있는 점의 수는 다음과 같습니다.
+`tests/test_exposure_window.py`가 Quantus의 실제 NLI로 고정합니다. watermark를 가장 먼저 지우는 method에서 요약 구간 k = 5, 7, …, 49% (23개) 중 watermark가 일부만 덮여 residual이 생길 수 있는 점의 수는 다음과 같습니다. 바로 옆 칸부터 지우는 method의 점은 이 수에 들어 있지 않으므로 아래 값은 그 ranking의 상한이 아닙니다.
 
 | watermark | 면적 | residual이 가능한 점 (23개 중) | 요약 평균의 상한 |
 |---|---|---|---|
@@ -156,7 +156,7 @@ residual이 있다고 바로 method order가 틀리는 것은 아닙니다. 편�
 
 | 조건 | 묻는 것 | 어떻게 재나 |
 |---|---|---|
-| **exposure** | erased region이 watermark를 일부만 덮는 구간이 있고, 그때 leaked part가 noise보다 큰가 | 모델 없이. coverage 곡선과 leaked part의 크기 |
+| **exposure** | leaked part가 noise보다 큰 구간이 있는가. watermark 바로 옆만 지운 경우도 포함 | 모델 없이. coverage 곡선과 leaked part의 크기 |
 | **response** | leaked part가 입력에 들어갔을 때 모델의 정답 class 확률이 달라지는가 | actual과 counterfactual 두 채움을 모델에 넣어 정답 class 확률 차이를 봄 |
 | **differential** | 그 점수 차이가 method마다 다른가 | method 사이 차이 |
 
@@ -168,7 +168,7 @@ residual이 있다고 바로 method order가 틀리는 것은 아닙니다. 편�
 
 | 기준 | 정의 |
 |---|---|
-| V1 invariance | **같은 모델, 같은 watermarked image, 같은 erased region**에서 채움만 actual과 counterfactual로 바꿔 ROAD를 두 번 돌린 method order가 같은가. 같으면 residual이 method order를 바꾸지 못한 것입니다. 다르면 바꿨다는 뜻입니다. 판정은 order margin의 구간으로 하고, noise floor는 우연과 구분하는 보조로 씁니다 |
+| V1 invariance | **같은 모델, 같은 watermarked image, 같은 erased region**에서 채움만 actual과 counterfactual로 바꿔 ROAD를 두 번 돌린 method order가 같은가. 같으면 residual이 method order를 바꾸지 못한 것입니다. 다르면 바꿨다는 뜻입니다. 판정은 counterfactual에서 순서가 확실한 쌍의 order margin 구간으로 하고, noise floor는 우연과 구분하는 보조로 씁니다 |
 | V2 correctness | ROAD method order가 모델 바깥에서 얻은 **reference order**와 일치하는가 |
 
 V1만으로는 어느 쪽이 맞는지 말할 수 없습니다. 두 method order가 다르다는 것만 알 뿐이고, counterfactual도 NLI를 쓰기 때문입니다. 그래서 V2가 필요합니다.
@@ -214,14 +214,14 @@ NLI가 선형이라 두 채움의 차이는 leaked part 하나입니다.
 | 층 | 주장 | 증거와 도구 (Step) | 반증 | 여기서 멈추면 말할 수 있는 것 |
 |---|---|---|---|---|
 | R0 구조 | NLI가 남은 값을 지운 자리로 옮긴다 | 항등식, Quantus 대조 (Step 1) | 항등식 실패 | "구조상 가능하다" |
-| R1 exposure | erased region이 watermark를 일부 덮는 구간이 있고 leaked part가 noise보다 크다 | 모델 없는 계산 (Step 2, 3, 5) | 그런 구간이 없거나 noise 아래 | "이 설정에서는 측정 불가" |
+| R1 exposure | leaked part가 noise보다 큰 구간이 있다(watermark 바로 옆만 지운 경우 포함) | 모델 없는 계산 (Step 2, 3, 5) | 그런 구간이 없거나 noise 아래 | "이 설정에서는 측정 불가" |
 | R2 response | 모델의 정답 class 확률이 leaked part에 따라 달라진다 | actual과 counterfactual의 정답 class 확률 차이 (Step 5, 7, 8) | exposure인 k에서 response의 CI가 ±equivalence bound 안 | "새지만 점수는 안 바뀐다" |
-| R3 differential | response가 method마다 다르다 | method 사이 response 차이 (Step 8) | 차이의 CI가 ±equivalence bound 안 (**제안서 첫째 반증 조건**) | "점수는 편향되지만 method마다 같다" |
-| R4 method order | 두 imputation의 method order가 다르다 (V1) | order margin (Step 8) | order margin의 CI 하한이 0 위 (**제안서 둘째 반증 조건**) | "점수 차이는 있어도 method order는 안전하다" |
+| R3 differential (보조, 필수 판정 아님) | response가 method마다 다르다 | method 사이 response 차이 (Step 8) | 차이의 CI가 ±equivalence bound 안 (**제안서 첫째 반증 조건**) | "점수는 편향되지만 method마다 같다" |
+| R4 method order | 두 imputation의 method order가 다르다 (V1) | order margin (Step 8) | 순서가 확실한 쌍 중 order margin의 CI 하한이 0 위 (**제안서 둘째 반증 조건**) | "점수 차이는 있어도 method order는 안전하다" |
 | R5 correctness | actual이 counterfactual보다 reference order와 덜 일치한다 (V2) | coverage로 정한 method order와의 일치도 (Step 5, 8), #13 **(제안)** | 일치도 차이의 CI가 0을 포함 | "method order는 바뀌지만 어느 쪽이 틀렸는지 근거 없음" |
 | R6 attribution (병렬) | 효과의 원인이 watermark이다 | negative control model, leaked part scale, placebo leaked part (Step 4, 7, 8) | 대조군이나 placebo leaked part에서도 효과 | "효과가 watermark 때문이 아님" |
 
-R4는 R1, R2, R3이 모두 성립해야 성립합니다. 제안서의 최종 결론("ROAD 순위를 그대로 믿기 어렵다")은 R4까지 성립했을 때이고, R5가 있으면 "어느 쪽이 틀렸는가"까지 말합니다.
+R4는 R1, R2가 성립해야 성립합니다. R3은 설명용 보조입니다. 정답 여부는 확률에 선형이 아니라서(0.49에서 0.53은 정답이 바뀌고 0.80에서 0.84는 안 바뀜) response 차이로 순서 유지를 말할 수 없고, 순서는 R4의 order margin으로 직접 봅니다. 제안서의 최종 결론("ROAD 순위를 그대로 믿기 어렵다")은 R4까지 성립했을 때이고, R5가 있으면 "어느 쪽이 틀렸는가"까지 말합니다.
 
 R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니라 **지운 비율별 곡선과 exposure 구간별 값**으로 내고 요약은 exposure 구간에서만 냅니다. **(제안)**
 
@@ -333,7 +333,7 @@ R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니�
 3. **exposure 구간이 좁으면 검정력이 낮습니다.** 5~49% 구간에서 신호 칸은 8×8이 1개, 12×12가 5개입니다. watermark 크기는 아직 정하지 않았습니다.
 4. **reference order가 근사입니다.** gate와 coverage에 기대고, 모델이 watermark 외의 단서도 쓰면 어긋납니다(T4).
 5. **exposure의 기준값은 어림입니다.** 출처가 있는 값이 아니라 임의로 정한 값이고, 전체 크기와 칸당 크기 중 무엇을 쓸지도 정하지 않았습니다. 파일럿 결과로 다시 봐야 합니다. **(해석)**
-6. **method가 4개라 쌍이 6개뿐입니다.** 쌍 하나가 판정에 크게 걸립니다. order margin은 연속값이라 눈금 문제는 없지만 쌍의 수는 그대로입니다.
+6. **method가 4개라 쌍이 6개뿐입니다.** 쌍 하나가 판정에 크게 걸립니다. order margin은 연속값이라 눈금 문제는 없지만 쌍의 수는 그대로입니다. counterfactual에서 순서가 불확실한 쌍은 판정에서 빠지므로 대상 쌍은 더 줄 수 있습니다.
 7. **counterfactual도 NLI를 씁니다.** 완전한 정답이 아닙니다.
 8. **합성 watermark입니다.** 실제 데이터의 shortcut으로 일반화하지 못합니다.
 9. **summary range의 확률 조건은 추론입니다.** 모델을 돌린 적이 없어 정답 class 확률 곡선을 못 봤습니다. 파일럿에서 처음 확인합니다.
@@ -354,7 +354,7 @@ R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니�
    ↓
 [비교] 같은 erased region, 같은 noise로 actual vs counterfactual. 차이 = leaked part
    ↓
-[사다리] R0 구조 → R1 exposure → R2 response → R3 differential → R4 method order (V1) → R5 correctness (V2)
+[사다리] R0 구조 → R1 exposure → R2 response → (R3 differential, 보조) → R4 method order (V1) → R5 correctness (V2)
                                    └─ 병렬: R6 원인이 watermark인가
    ↓ 층마다 반증 조건. 제안서의 첫째 반증 조건은 R3, 둘째 반증 조건은 R4
 [규칙] "없다"는 exposure 충분 + gate 통과 + CI ⊂ ±Δ일 때만. 아니면 판정 불가
