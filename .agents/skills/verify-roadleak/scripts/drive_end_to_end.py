@@ -107,7 +107,7 @@ def main() -> int:
             len(main_ids) == 2 and all(n == expected_rows for n in n_rows.values()), str(n_rows))
     boots = {m: bootstrap(np.concatenate([v for _, v in parts]), n_boot=200, seed=0,
                           clusters=np.concatenate([c for c, _ in parts])) for m, parts in draws.items()}
-    rows = {m: Interval(float(np.mean(d)), interval(d), sign_p_value(d)) for m, d in boots.items()}
+    rows = {m: Interval(float(np.mean(d)), interval(d, 0.10), interval(d), sign_p_value(d)) for m, d in boots.items()}
     r.check("step 8 computes a response interval per method", set(rows) == set(methods))
 
     def decide(**kw):
@@ -121,9 +121,9 @@ def main() -> int:
     # The fake predictor reacts to the leaked corner, so the measured response is above zero: row 4, not row 3.
     row, reason = decide()
     iv = rows["shortcut_first"]
-    r.check("step 9: the measured response (above zero, no reversal) gives row 4", row == 4 and iv.ci[0] > 0,
-            f"estimate {iv.estimate:.3f}, ci {iv.ci[0]:.3f}..{iv.ci[1]:.3f}")
-    flat = {m: Interval(0.0, (-0.01, 0.01), 0.9) for m in methods}
+    r.check("step 9: the measured response (above zero, no reversal) gives row 4", row == 4 and iv.ci95[0] > 0,
+            f"estimate {iv.estimate:.3f}, ci95 {iv.ci95[0]:.3f}..{iv.ci95[1]:.3f}")
+    flat = {m: Interval(0.0, (-0.01, 0.01), (-0.01, 0.01), 0.9) for m in methods}
     r.check("step 9: a flat response gives row 3", decide(responses=flat)[0] == 3)
     row0, _ = decide(min_certain_pairs=pairs.n_certain + 1)
     r.check("step 9: the design gate on gives row 0", row0 == 0)
