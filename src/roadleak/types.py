@@ -85,9 +85,13 @@ def apply_shortcut(clean: np.ndarray, d: ShortcutDescriptor) -> np.ndarray:
 _ISSUED = object()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class ImagePair:
-    """clean image, shortcut image, label, id. float64 (C,H,W). Built by `load_image_pairs` only."""
+    """clean image, shortcut image, label, id. float64 (C,H,W). Built by `load_image_pairs` only.
+
+    The constructor demands a private token, so `dataclasses.replace` cannot copy one into an existing pair: the
+    forgery `replace(pair, clean=pair.shortcut)` fails before it can reach a scorer (docs/experiment.md 3.2).
+    """
 
     id: int
     label: int
@@ -96,20 +100,23 @@ class ImagePair:
     clean_record_sha256: str
     manifest_sha256: str
     descriptor: ShortcutDescriptor
-    _token: object = None
 
-    def __post_init__(self) -> None:
-        if self._token is not _ISSUED:
+    def __init__(self, id, label, clean, shortcut, clean_record_sha256, manifest_sha256, descriptor, *, _token=None):
+        if _token is not _ISSUED:
             raise ProvenanceError("ImagePair is issued by types.load_image_pairs only (provenance, docs/experiment.md 3.2)")
         for name in ("clean", "shortcut"):
-            a = getattr(self, name)
+            a = clean if name == "clean" else shortcut
             if a.dtype != np.float64 or a.ndim != 3:
                 raise TypeError(f"ImagePair.{name} must be a float64 (C,H,W) array")
-        if self.clean.shape != self.shortcut.shape:
+        if clean.shape != shortcut.shape:
             raise ValueError("clean and shortcut must have the same shape")
+        for name, value in (("id", id), ("label", label), ("clean", clean), ("shortcut", shortcut),
+                            ("clean_record_sha256", clean_record_sha256), ("manifest_sha256", manifest_sha256),
+                            ("descriptor", descriptor)):
+            object.__setattr__(self, name, value)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class DatasetManifest:
     """id -> sha256 of the clean image, from the committed out/<run>/dataset-manifest.json.
 
@@ -119,11 +126,12 @@ class DatasetManifest:
 
     entries: Mapping[int, str]
     sha256: str
-    _token: object = None
 
-    def __post_init__(self) -> None:
-        if self._token is not _ISSUED:
+    def __init__(self, entries: Mapping[int, str], sha256: str, *, _token=None):
+        if _token is not _ISSUED:
             raise ProvenanceError("DatasetManifest is issued by Run.dataset_manifest() only")
+        object.__setattr__(self, "entries", entries)
+        object.__setattr__(self, "sha256", sha256)
 
     def __getitem__(self, pair_id: int) -> str:
         return self.entries[pair_id]
@@ -173,7 +181,7 @@ def load_image_pairs(
         if want != got:
             raise ProvenanceError(f"pair {pid}: clean image sha256 {got[:12]} is not the manifest's {want[:12]}")
         pairs.append(
-            ImagePair(pid, label, clean, apply_shortcut(clean, descriptor), got, manifest.sha256, descriptor, _ISSUED)
+            ImagePair(pid, label, clean, apply_shortcut(clean, descriptor), got, manifest.sha256, descriptor, _token=_ISSUED)
         )
     return tuple(pairs)
 
