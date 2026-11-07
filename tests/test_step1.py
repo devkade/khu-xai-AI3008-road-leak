@@ -7,6 +7,7 @@ import pytest
 
 from roadleak.checks.step1 import (
     CheckFailed,
+    Reference,
     identity_gap,
     load_reference,
     reference_gap,
@@ -79,7 +80,7 @@ def test_a_lying_reference_is_caught(run_repo):
         return out
 
     with pytest.raises(CheckFailed, match="reference differs"):
-        run_checks(Run(repo, "run-501"), [pairs_from(repo)], [np.arange(60)], reference=broken)
+        run_checks(Run(repo, "run-501"), [pairs_from(repo)], [np.arange(60)], reference=Reference.independent(broken))
 
 
 
@@ -89,7 +90,7 @@ def test_the_checks_write_their_numbers(run_repo):
     repo, _ = run_repo
     run = Run(repo, "run-502")
     pair = pairs_from(repo)
-    report = run_checks(run, [pair], [np.arange(80)], reference=independent_nli)
+    report = run_checks(run, [pair], [np.arange(80)], reference=Reference.independent(independent_nli))
     identity = json.loads((run.dir / "checks/identity.json").read_bytes())
     compare = json.loads((run.dir / "checks/impl-compare-independent.json").read_bytes())
     assert identity["identity_gap"] == report["identity_gap"] and identity["zero_leak_gap"] == 0.0
@@ -106,7 +107,7 @@ def test_an_independent_comparison_never_lands_in_the_official_file(run_repo):
     repo, _ = run_repo
     run = Run(repo, "run-503")
     pair = pairs_from(repo)
-    report = run_checks(run, [pair], [np.arange(80)], reference=independent_nli, reference_kind="independent")
+    report = run_checks(run, [pair], [np.arange(80)], reference=Reference.independent(independent_nli))
     assert report["impl_compare"] == "independent"
     assert (run.dir / "checks/impl-compare-independent.json").exists()
     assert not (run.dir / "checks/impl-compare.json").exists()
@@ -119,8 +120,7 @@ def test_the_official_comparison_is_what_satisfies_step3(run_repo):
     run = Run(repo, "run-504")
     pair = pairs_from(repo)
     assert not official_compare_done(run)
-    run_checks(run, [pair], [np.arange(80)], reference=independent_nli, reference_kind="official",
-               reference_path="an independent implementation standing in for the official one")
+    run_checks(run, [pair], [np.arange(80)], reference=Reference(independent_nli, "official", "a stand-in path"))
     assert official_compare_done(run)
 
 
@@ -162,3 +162,53 @@ def _issued():
     from roadleak.types import _ISSUED
 
     return _ISSUED
+
+
+def test_a_plain_callable_cannot_pose_as_a_reference(run_repo):
+    """The kind belongs to the object `load_reference` returns, not to a string the caller types."""
+    repo, _ = run_repo
+    with pytest.raises(CheckFailed, match="must come from load_reference"):
+        run_checks(Run(repo, "run-511"), [pairs_from(repo)], [np.arange(40)], reference=lambda i, x: i)
+
+
+def test_the_official_adapter_uses_the_official_mask_convention(tmp_path):
+    """The official imputer takes (H,W) with 0 on the erased pixels. A test double checks the adapter, not the maths."""
+    fake = tmp_path / "reference" / "road"
+    fake.mkdir(parents=True)
+    (fake / "__init__.py").write_text("")
+    (fake / "imputations.py").write_text(
+        "import numpy as np\n"
+        "class NoisyLinearImputer:\n"
+        "    def __init__(self, noise=0.0):\n"
+        "        self.noise = noise\n"
+        "    def __call__(self, image, mask):\n"
+        "        m = mask.detach().cpu().numpy().reshape(image.shape[-2:])\n"
+        "        out = image.clone()\n"
+        "        filled = out[0].numpy().copy()\n"
+        "        filled[:, m == 0] = 0.5\n"
+        "        return __import__('torch').as_tensor(filled).unsqueeze(0)\n"
+    )
+    reference = load_reference(str(tmp_path / "reference"))
+    assert isinstance(reference, Reference) and reference.kind == "official"
+    image = np.random.default_rng(0).random((3, 8, 8))
+    filled = reference(image, np.array([0, 1, 2]))
+    assert filled.shape == image.shape
+    assert np.allclose(filled[:, 0, 0], 0.5) and np.allclose(filled[:, 7, 7], image[:, 7, 7])
+
+
+def test_a_reference_above_tolerance_is_recorded_as_failed(run_repo):
+    repo, _ = run_repo
+    run = Run(repo, "run-512")
+    pair = pairs_from(repo)
+
+    def wrong(image, idx):
+        out = image.copy()
+        out.reshape(out.shape[0], -1)[:, np.asarray(idx)] += 1.0
+        return out
+
+    with pytest.raises(CheckFailed):
+        run_checks(run, [pair], [np.arange(40)], reference=Reference.independent(wrong))
+    body = json.loads((run.dir / "checks/impl-compare-independent.json").read_bytes())
+    identity = json.loads((run.dir / "checks/identity.json").read_bytes())
+    assert body["reference"] == "independent" and body["reference_gap"] > 1e-6
+    assert "above tolerance" in str(identity["impl_compare"])

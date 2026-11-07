@@ -26,6 +26,8 @@ Preconditions: `doctor.sh`가 `DOCTOR OK`. 합성 이미지 한 장.
 
 ## Gotchas
 
-- 공식 참조는 저장소에 커밋하지 않습니다. 네트워크가 필요한 CI에서 조용히 통과하는 것처럼 보이지 않게 `SKIP`을 따로 표시합니다.
+- 공식 참조는 저장소에 커밋하지 않습니다. 네트워크가 필요한 CI에서 조용히 통과하는 것처럼 보이지 않게 `SKIP`을 따로 표시하고, `ROAD_REFERENCE`를 줬는데 읽지 못하면 `SKIP`이 아니라 `FAIL`입니다.
+- 공식 비교는 `checks/impl-compare.json`, 독립 구현 비교는 `checks/impl-compare-independent.json`에 씁니다. Step 3의 시작 조건은 공식 파일만 인정합니다(`official_compare_done`).
+- 공식 어댑터는 공식 imputer의 mask 규약(0이 지운 칸, `(H,W)`)을 따릅니다. 이 프로젝트의 Python 3.12에서는 공식 저장소의 `road` 패키지가 import되지 않아(`import imp`), 모듈을 단독으로 로드합니다.
 - 독립 풀이는 정의를 그대로 옮긴 것이고, Quantus와 같은 경계 처리를 씁니다. 경계 처리를 빼면 가장자리 픽셀에서 0.53까지 벌어집니다(실제로 겪었습니다). 그래서 항등식만으로는 부족하고 이 비교가 필요합니다.
 - float32에서는 1e-9가 성립하지 않습니다(약 6e-8). 이 검사는 float64 전용입니다.

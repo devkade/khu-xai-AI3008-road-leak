@@ -37,43 +37,67 @@ def zero_leak_gap_for(pair: ImagePair, descriptor: ShortcutDescriptor, height: i
     return zero_leak_gap(pair, np.flatnonzero(shortcut_area(descriptor, height, width)))
 
 
+class Reference:
+    """An implementation to compare against, and how it got here.
+
+    `kind` is a property of this object, not an argument a caller can type: only `load_reference` makes an
+    `official` one, so the official comparison cannot be claimed by passing a string.
+    """
+
+    def __init__(self, solve: Solve, kind: str, path: str | None = None, commit: str | None = None):
+        if kind not in ("official", "independent"):
+            raise CheckFailed(f"a reference is official or independent, not {kind!r}")
+        self.solve, self.kind, self.path, self.commit = solve, kind, path, commit
+
+    @classmethod
+    def independent(cls, solve: Solve, path: str | None = None) -> Reference:
+        return cls(solve, "independent", path)
+
+    def __call__(self, image: np.ndarray, idx: np.ndarray) -> np.ndarray:
+        return self.solve(image, idx)
+
+
 def run_checks(
     run: Run,
     pairs: Sequence[ImagePair],
     regions: Sequence[np.ndarray],
     *,
-    reference: Solve | None = None,
-    reference_kind: str = "independent",
-    reference_path: str | None = None,
+    reference: Reference | None = None,
     identity_tolerance: float = 1e-9,
     reference_tolerance: float = 1e-6,
 ) -> dict[str, object]:
-    """Write checks/identity.json and, when a reference is given, checks/impl-compare*.json. Return the numbers.
+    """Write checks/identity.json, and either checks/impl-compare.json (official) or -independent.json.
 
-    Step 1's pass condition is a comparison with the **official** implementation. A comparison against an
-    independent implementation is useful and is kept, but it lands in `impl-compare-independent.json` so that
-    Step 3 cannot mistake it for the official check.
+    An independent comparison is kept because it is useful, but it lands in its own file: Step 1's pass condition and
+    Step 3's start condition are about the **official** implementation, and a run that compares against a second
+    opinion must not look like it did the official check.
     """
+    if reference is not None and not isinstance(reference, Reference):
+        raise CheckFailed("a reference must come from load_reference() or Reference.independent()")
     identity = max(identity_gap(p, idx) for p, idx in zip(pairs, regions, strict=True))
     zero = max(zero_leak_gap_for(p, p.descriptor) for p in pairs)
-    report: dict[str, object] = {"identity_gap": identity, "zero_leak_gap": zero, "n_pairs": len(pairs)}
     if identity >= identity_tolerance:
         raise CheckFailed(f"identity gap {identity:.2e} is not below {identity_tolerance:.0e}")
     if zero != 0.0:
         raise CheckFailed(f"the no-leak case is not bitwise equal: max gap {zero:.2e}")
-    place = paths.IMPL_COMPARE if reference_kind == "official" else paths.IMPL_COMPARE_INDEPENDENT
-    report["impl_compare"] = "skipped" if reference is None else reference_kind
+
+    report: dict[str, object] = {"identity_gap": identity, "zero_leak_gap": zero, "n_pairs": len(pairs),
+                                 "impl_compare": "skipped" if reference is None else reference.kind}
+    if reference is None:
+        run.write_once(paths.IDENTITY, (json.dumps(report, indent=2, sort_keys=True) + "\n").encode())
+        return report
+
+    gap = max(reference_gap(p, idx, reference) for p, idx in zip(pairs, regions, strict=True))
+    place = paths.IMPL_COMPARE if reference.kind == "official" else paths.IMPL_COMPARE_INDEPENDENT
+    body = {"reference": reference.kind, "reference_path": reference.path, "reference_commit": reference.commit,
+            "reference_gap": gap}
+    report["reference_gap"] = gap
+    run.write_once(place, (json.dumps(body, indent=2, sort_keys=True) + "\n").encode())
+    if gap >= reference_tolerance:
+        report["impl_compare"] = f"{reference.kind} but above tolerance"
+        run.write_once(paths.IDENTITY, (json.dumps(report, indent=2, sort_keys=True) + "\n").encode())
+        raise CheckFailed(f"the reference differs by {gap:.2e}, not below {reference_tolerance:.0e}")
     run.write_once(paths.IDENTITY, (json.dumps(report, indent=2, sort_keys=True) + "\n").encode())
-    if reference is not None:
-        if reference_kind not in ("official", "independent"):
-            raise CheckFailed(f"reference_kind must be official or independent, got {reference_kind!r}")
-        gap = max(reference_gap(p, idx, reference) for p, idx in zip(pairs, regions, strict=True))
-        body = {"reference": reference_kind, "reference_path": reference_path, "reference_gap": gap}
-        report["reference_gap"] = gap
-        if gap >= reference_tolerance:
-            run.write_once(place, (json.dumps(body, indent=2, sort_keys=True) + "\n").encode())
-            raise CheckFailed(f"the reference differs by {gap:.2e}, not below {reference_tolerance:.0e}")
-        run.write_once(place, (json.dumps(body, indent=2, sort_keys=True) + "\n").encode())
     return report
 
 
@@ -85,12 +109,14 @@ def official_compare_done(run: Run) -> bool:
     return body.get("reference") == "official" and float(body.get("reference_gap", 1.0)) < 1e-6
 
 
-def load_reference(path: str) -> Solve:
+def load_reference(path: str) -> Reference:
     """Adapter for a checkout of tleemann/road_evaluation on disk.
 
     That repository provides `road/imputations.py` with a `NoisyLinearImputer` class whose `__call__` takes a torch
     image and a torch mask, not flat indices. This wraps it into the `Solve` shape the checks use, with noise=0.
     Nothing is committed and CI does not have the checkout, so a caller without it must say so, not pretend.
+    The official module imports its own package (`road.gisp...`) and that package does not load under Python 3.12,
+    so the module is loaded on its own; a missing `road` import is reported, not swallowed.
     """
     import importlib.util
     from pathlib import Path
@@ -108,15 +134,16 @@ def load_reference(path: str) -> Solve:
                     imputer = module.NoisyLinearImputer(noise=0.0)
 
                     def solve(image: np.ndarray, idx: np.ndarray, _imputer=imputer) -> np.ndarray:
+                        _c, h, w = image.shape
                         x = torch.as_tensor(np.asarray(image, dtype=np.float64)).float().unsqueeze(0)
-                        mask = torch.zeros(image.shape[1] * image.shape[2], dtype=torch.bool)
-                        mask[np.asarray(idx)] = True
+                        mask = torch.ones(h, w, dtype=torch.float64)  # the official convention: 0 is erased
+                        mask.view(-1)[np.asarray(idx)] = 0.0
                         with torch.no_grad():
-                            out = _imputer(x.clone(), mask.unsqueeze(0))
+                            out = _imputer(x.clone(), mask)
                         return np.asarray(out.squeeze(0), dtype=np.float64)
 
-                    return solve
+                    return Reference(solve, "official", str(file))
                 for name in ("noisy_linear_imputation", "noisy_linear_imputation_"):
                     if hasattr(module, name):
-                        return getattr(module, name)
+                        return Reference(getattr(module, name), "official", str(file))
     raise CheckFailed(f"no NoisyLinearImputer or noisy_linear_imputation in {path}")

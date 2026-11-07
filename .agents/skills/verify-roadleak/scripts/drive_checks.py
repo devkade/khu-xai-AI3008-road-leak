@@ -15,7 +15,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from common import Report, make_pairs, parse, scratch_repo
 
-from roadleak.checks.step1 import load_reference, reference_gap, run_checks
+from roadleak.checks.step1 import Reference, load_reference, reference_gap, run_checks
 from roadleak.imputation import identity_gap
 from roadleak.provenance.run import Run
 from roadleak.types import erased_region
@@ -79,7 +79,7 @@ def main() -> int:
 
     repo, _ = scratch_repo(out, n=3, seed=0)
     run = Run(repo, "run-601")
-    report = run_checks(run, [pair], [np.arange(80)], reference=definition_nli, reference_kind="independent")
+    report = run_checks(run, [pair], [np.arange(80)], reference=Reference.independent(definition_nli))
     written = sorted(p.name for p in (run.dir / "checks").glob("*.json"))
     r.check("an independent comparison lands in its own file, not in the official one",
             written == ["identity.json", "impl-compare-independent.json"], ", ".join(written))
