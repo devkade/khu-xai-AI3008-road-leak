@@ -35,5 +35,5 @@ Preconditions: 합성 이미지 3장(`load_image_pairs`로 발급), 예측기(�
 
 - SC6은 `RoadSpec.digest`가 `ks`, `sigma`, `tie_seed`, 이미지 쌍 id만 해시하기 때문입니다. 실험 중 같은 `model_id`로 모델을 다시 학습해 점수를 다시 내면 **조용히 틀린 점수가 남습니다.** 이 결함이 `KNOWN`인 동안은 모델이나 map을 바꾼 뒤 반드시 새 `out_dir`을 씁니다.
 - 샤드 파일은 `out/` 아래 쓰면 `.gitignore`(`out/**`, json·csv·md만 예외)에 걸려 git에 안 올라갑니다. 증거 확인은 파일 시스템에서 읽습니다.
-- `batch`는 점수에 영향을 주지 않아야 합니다(`tests/test_road.py`가 고정). 이 drive는 batch=2로 고정합니다.
+- `batch`는 점수에 영향을 주지 않아야 합니다(`tests/test_scoring.py`가 고정). 이 drive는 batch=2로 고정합니다.
 - 합성 예측기의 확률은 의미가 없습니다. 숫자를 근거로 모델 성능을 말하지 않습니다.

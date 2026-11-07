@@ -26,10 +26,19 @@ def test_the_area_is_the_bottom_right_square():
 
 
 def test_the_ring_touches_the_area_and_excludes_it():
-    area = shortcut_area(ShortcutDescriptor(size=12, alpha=0.5))
-    ring = shortcut_neighbor_ring(ShortcutDescriptor(size=12, alpha=0.5))
+    area = shortcut_area(ShortcutDescriptor(size=12, alpha=0.5)).reshape(32, 32)
+    ring = shortcut_neighbor_ring(ShortcutDescriptor(size=12, alpha=0.5)).reshape(32, 32)
     assert not (ring & area).any()
-    assert ring.sum() == 2 * 12 * 2 + 4  # the L-shaped border around a 12x12 corner square
+    assert ring.sum() == 25  # the L-shaped border of a corner square: 12 rows + 13 columns
+    touching = np.zeros_like(area)
+    for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+        shifted = np.zeros_like(area)
+        rows = slice(max(0, -dr), 32 - max(0, dr))
+        cols = slice(max(0, -dc), 32 - max(0, dc))
+        target = slice(max(0, dr), 32 - max(0, -dr)), slice(max(0, dc), 32 - max(0, -dc))
+        shifted[target] = area[rows, cols]
+        touching |= shifted
+    assert set(zip(*np.nonzero(ring), strict=True)) <= set(zip(*np.nonzero(touching), strict=True))
 
 
 @pytest.mark.parametrize(("size", "expected"), [(8, 6), (12, 14), (16, 24)])
@@ -65,7 +74,9 @@ def test_coverage_is_the_covered_share_of_the_area():
 
 def test_the_neighbour_ring_erases_without_covering_the_area(pairs):
     descriptor = ShortcutDescriptor(size=12, alpha=0.5)
+    ring = shortcut_neighbor_ring(descriptor)
     attr = shortcut_neighbor_first_map(descriptor)
-    region = erased_region(attr, 2, 0, 0)  # 20 pixels, all from the ring
+    region = erased_region(attr, 2, 0, 0)  # 20 pixels, fewer than the 25 ring pixels
+    assert ring[region.idx].all(), "every erased pixel must be in the ring"
     assert coverage(region, descriptor) == 0.0
     assert leaked_part_size(pairs[0], region.idx) > 1e-6
