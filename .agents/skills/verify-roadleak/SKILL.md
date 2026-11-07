@@ -57,7 +57,7 @@ uv sync --locked                      # .venv와 고정 버전 설치
 |---|---|---|
 | `imputation` | counterfactual imputation, 항등식, leaked part의 크기 | `features/counterfactual-imputation.md` |
 | `scoring` | ROAD 루프, 샤드, 재개, 오래된 샤드 재사용 결함 | `features/road-scoring-resume.md` |
-| `lock` | delta-lock 검사와 Clearance 가드 | `features/delta-lock.md` |
+| `lock` | delta-lock 검사와 DeltaLockClearance 가드 | `features/delta-lock.md` |
 | `invariants` | 눈가림과 Quantus ROAD 금지를 어기는 코드를 일부러 넣어 검사가 잡는지 | `features/invariants.md` |
 
 기능마다 사용자 입장의 진입점, 정확한 명령, 관찰할 상태가 `features/`에 있습니다. 하나만 고쳤어도 기능 파일을 읽고 해당 drive를 돌립니다. 기능 목록(`features/README.md`)에 없는 경로를 돌렸다면 검증했다고 말하지 않습니다.
@@ -101,6 +101,6 @@ uv sync --locked                      # .venv와 고정 버전 설치
 
 ## 고칠 때
 
-- 이 skill이 가리키는 이름(`roadleak.road.score_model`, `roadleak.step7.lock.verify_delta_lock`, `roadleak.clearance.Clearance` 등)은 구조 이식 때 바뀝니다. 이름이 바뀌면 drive가 `ImportError`로 실패하고 `FAIL`이 아니라 환경 오류로 보입니다. 그때는 `features/`와 drive를 새 이름으로 고칩니다.
+- 이 skill이 가리키는 이름(`roadleak.road.score_model`, `roadleak.step7.lock.verify_delta_lock`, `roadleak.clearance.DeltaLockClearance` 등)은 구조 이식 때 바뀝니다. 이름이 바뀌면 drive가 `ImportError`로 실패하고 `FAIL`이 아니라 환경 오류로 보입니다. 그때는 `features/`와 drive를 새 이름으로 고칩니다.
 - 알려진 결함이 고쳐지면 해당 drive의 `known(...)`이 `FIXED`를 내므로 그 줄을 `check(...)`로 바꿉니다.
 - 새 기능을 추가하면 `features/`에 파일을 더하고 drive를 만듭니다. 기능 목록의 유지는 `/maintain-verification-skill`로 맡길 수 있습니다.

@@ -2,7 +2,7 @@ import subprocess
 
 import pytest
 
-from roadleak.clearance import Clearance
+from roadleak.clearance import DeltaLockClearance
 from roadleak.step7.lock import LockError, verify_delta_lock
 
 
@@ -29,7 +29,7 @@ def test_no_tag_fails(repo):
 def test_tagged_clean_matching_tree_issues_clearance(repo):
     git(repo, "tag", "delta-lock")
     c = verify_delta_lock("lock.json", repo=repo)
-    assert isinstance(c, Clearance) and c.tag == "delta-lock"
+    assert isinstance(c, DeltaLockClearance) and c.tag == "delta-lock"
 
 
 def test_changed_lock_file_fails(repo):

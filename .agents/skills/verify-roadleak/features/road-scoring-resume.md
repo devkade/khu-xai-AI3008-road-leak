@@ -18,7 +18,7 @@
 
 ## Driving it with scripts/drive_scoring.py
 
-Preconditions: 합성 이미지 3장, 예측기(고정 난수 가중치), ranking 2개, `Spec(ks=(10,50), sigma=0.01, tie_seed=0, batch=2)`, noise seed 1과 2.
+Preconditions: 합성 이미지 3장, 예측기(고정 난수 가중치), ranking 2개, `RoadSpec(ks=(10,50), sigma=0.01, tie_seed=0, batch=2)`, noise seed 1과 2.
 
 - **SC1.** `score_model`을 처음 호출. 출력 `PASS first run computes 4 cells`와 `PASS rows = cells x ks x pairs 24 rows`.
 - **SC2.** 같은 호출을 다시. 출력 `PASS a finished run is skipped on re-run`.
@@ -31,7 +31,7 @@ Preconditions: 합성 이미지 3장, 예측기(고정 난수 가중치), rankin
 
 ## Gotchas
 
-- SC6은 `Spec.digest`가 `ks`, `sigma`, `tie_seed`, 이미지 쌍 id만 해시하기 때문입니다. 실험 중 같은 `model_id`로 모델을 다시 학습해 점수를 다시 내면 **조용히 틀린 점수가 남습니다.** 이 결함이 `KNOWN`인 동안은 모델이나 map을 바꾼 뒤 반드시 새 `out_dir`을 씁니다.
+- SC6은 `RoadSpec.digest`가 `ks`, `sigma`, `tie_seed`, 이미지 쌍 id만 해시하기 때문입니다. 실험 중 같은 `model_id`로 모델을 다시 학습해 점수를 다시 내면 **조용히 틀린 점수가 남습니다.** 이 결함이 `KNOWN`인 동안은 모델이나 map을 바꾼 뒤 반드시 새 `out_dir`을 씁니다.
 - 샤드 파일은 `out/` 아래 쓰면 `.gitignore`(`out/**`, json·csv·md만 예외)에 걸려 git에 안 올라갑니다. 증거 확인은 파일 시스템에서 읽습니다.
 - `batch`는 점수에 영향을 주지 않아야 합니다(`tests/test_road.py`가 고정). 이 drive는 batch=2로 고정합니다.
 - 합성 예측기의 확률은 의미가 없습니다. 숫자를 근거로 모델 성능을 말하지 않습니다.

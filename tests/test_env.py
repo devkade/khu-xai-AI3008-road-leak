@@ -45,9 +45,9 @@ def test_nli_is_noise_free_solve_plus_seeded_noise():
     np.random.seed(7)
     quantus_fill = nli(x, idx, noise=SIGMA)
     np.random.seed(7)
-    eps = np.random.randn(3, len(idx))
+    noise = np.random.randn(3, len(idx))
     ours = nli(x, idx, noise=0.0).reshape(3, -1)
-    ours[:, idx] += SIGMA * eps
+    ours[:, idx] += SIGMA * noise
     assert np.abs(quantus_fill.reshape(3, -1) - ours).max() < 1e-12
 
 
@@ -58,7 +58,7 @@ def test_nli_keeps_unmasked_pixels():
 
 
 def test_leak_identity_float64():
-    """Fill policy (docs §2): fills are computed and stored in float64, where L(x') - L(x) == L(delta)."""
+    """Imputation policy (docs §2): imputations are computed and stored in float64, where L(x') - L(x) == L(delta)."""
     x, delta, idx = _toy(np.float64)
     gap = _removed(nli(x + delta, idx, noise=0.0), idx) - _removed(
         nli(x, idx, noise=0.0), idx
