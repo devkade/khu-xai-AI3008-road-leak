@@ -6,25 +6,37 @@ ROAD 평가가 지운 픽셀의 정보를 정말 없애는지, 그리고 그것�
 
 ### 이미지와 칸
 
+**image pair**:
+한 장의 clean image와 그 shortcut image, 정답 class, id를 묶은 것. 점수 행 하나가 image pair 하나에 대응합니다.
+_Avoid_: photo, sample (이 실험에서)
+
+**shortcut**:
+모델이 정답 대신 쓰도록 사진에 심는 표시나 변형. 주 조건(pc=100%)은 단색 watermark 하나이고, 다른 shortcut은 확장에서 다룹니다.
+_Avoid_: 표시, 패치
+
 **watermark**:
 우리가 사진에 심은 표시. 알파 블렌딩으로 넣고 위치가 고정되어 있습니다. 모델이 정답 대신 쓰도록 학습시키는 shortcut입니다.
 _Avoid_: patch, 무늬 영역, 무늬
 
 **clean image**:
-watermark를 넣지 않은 원본 사진.
+shortcut을 넣지 않은 원본 사진.
 _Avoid_: 원본 x, 깨끗한 사진
 
-**watermarked image**:
-watermark를 넣은 사진. 모델이 실제로 보는 입력입니다.
-_Avoid_: 무늬 사진, x′
+**shortcut image**:
+clean image에 shortcut을 넣은 사진. 모델이 실제로 보는 입력입니다. 주 조건에서는 shortcut이 단색 watermark 하나이므로 watermark를 넣은 사진과 같습니다.
+_Avoid_: watermarked image (구 이름), 무늬 사진, x′
 
 **erased region**:
 ROAD가 지우는 칸의 집합. ranking의 앞쪽 k%이고 method와 k에 따라 달라집니다. watermark와는 다른 개념입니다.
 _Avoid_: mask, 지울 자리
 
 **kept region**:
-erased region 밖에서 지워지지 않고 남은 칸. 두 채움 모두 이 칸은 watermarked image 그대로입니다.
+erased region 밖에서 지워지지 않고 남은 칸. 두 채움 모두 이 칸은 shortcut image 그대로입니다.
 _Avoid_: 남긴 칸, 남은 픽셀
+
+**attribution map**:
+모델과 attribution method가 칸마다 준 중요도 배열. ranking의 원천입니다.
+_Avoid_: 히트맵, saliency map
 
 **ranking**:
 attribution map을 중요한 칸부터 나열한 순서. method들 사이의 순서가 아닙니다(그것은 method order).
@@ -37,11 +49,15 @@ noisy linear imputation. 지운 칸을 8개 이웃의 가중 평균으로 채우
 _Avoid_: 선형 채움
 
 **actual imputation**:
-기존 ROAD가 하는 채움. watermarked image의 kept region을 읽어서 erased region을 채웁니다.
+shortcut image의 kept region을 읽어서 erased region을 채운 채움. leaked part가 scale만큼 들어 있고, scale 1이 기존 ROAD가 하는 채움입니다. scale 0.5도 이 계열입니다.
 _Avoid_: baseline imputation, 보통 채움, z′
 
+**stored noise**:
+NLI가 더하는 noise 중 seed로 뽑아 저장한 값. counterfactual imputation과 actual imputation이 같은 값을 씁니다.
+_Avoid_: ε (코드 이름으로)
+
 **counterfactual imputation**:
-watermark가 없었다면의 채움. clean image의 kept region을 읽어서 erased region을 채우고, kept region은 watermarked image 그대로 둡니다.
+shortcut이 없었다면의 채움. clean image의 kept region을 읽어서 erased region을 채우고, kept region은 shortcut image 그대로 둡니다.
 _Avoid_: leak-free imputation, 깨끗한 채움, z
 
 **leaked part**:
@@ -88,6 +104,10 @@ _Avoid_: 차등, 차이 효과
 attribution method의 충실도 점수. erased region을 k마다 채워 모델이 정답을 맞히는 비율을 재고 summary range에서 평균한 값입니다. 낮을수록 충실합니다.
 _Avoid_: ROAD score (한국어 문장 안에서)
 
+**road row**:
+image pair 한 장, k 하나, 채움 하나에 대해 저장하는 정답 class 확률과 정답 여부. 채움 배열은 저장하지 않습니다.
+_Avoid_: 점수 행, score row
+
 **method order**:
 점수로 정한 attribution method들의 순서. ROAD 점수로 정한 것과 coverage로 정한 것(reference order)이 있습니다.
 _Avoid_: 순위 (method에 대해), method ranking
@@ -100,12 +120,16 @@ _Avoid_: 정답 순서, ground truth ranking
 같은 method 쌍에서 actual imputation의 점수 차이에 counterfactual imputation의 순서 방향 부호를 맞춘 값. 0보다 작으면 두 method의 순서가 뒤집힌 것입니다. counterfactual imputation에서 점수 차이의 95% 구간이 0을 포함하는 쌍은 순서가 불확실하다고 보고 반전 판정에서 뺍니다.
 _Avoid_: 순위 여유
 
+**order-certain pair**:
+counterfactual imputation에서 점수 차이의 95% 구간이 0을 포함하지 않는 method 쌍. 반전 판정의 대상이고 `pairs.json`에 목록이 있습니다.
+_Avoid_: 확실한 쌍, certain pair
+
 **summary range**:
 ROAD 점수를 평균할 k의 범위. exposure인 k 중 counterfactual imputation의 정답 class 확률이 0.1과 0.9 사이인 k가 절반 이상의 method에서 나오는 k이고, Step 3의 파일럿에서 정해 `prereg-v2`에서 잠급니다.
 _Avoid_: 요약 구간, W*
 
 **gate**:
-watermark를 제거(watermarked image → clean image)했을 때 모델 예측이 바뀌는 비율. 모델이 watermark를 보는지 확인합니다.
+watermark를 제거(shortcut image → clean image)했을 때 모델 예측이 바뀌는 비율. 모델이 watermark를 보는지 확인합니다.
 _Avoid_: 무늬 의존 검사
 
 **equivalence bound (Δ)**:
@@ -126,6 +150,14 @@ _Avoid_: 블라인드, blinding
 판정에 쓰는 값(summary range, equivalence bound 등)을 actual imputation 점수를 보기 전에 잠그는 시점. 그때 붙이는 git 태그의 이름이기도 합니다.
 _Avoid_: 잠금 태그
 
+**delta-lock clearance**:
+`delta-lock` 태그, blob, 작업 트리 검사를 통과했다는 증표. actual imputation을 만들거나 actual 점수 폴더를 여는 데 필요합니다.
+_Avoid_: 통행증, 통과 토큰
+
+**run**:
+한 번의 실행 결과를 모은 폴더 `out/run-NNN/`. 커밋된 run은 고치지 않고 새 run으로 다시 냅니다.
+_Avoid_: 실행 폴더
+
 **pilot model**:
 watermark 크기, α, summary range를 정하려고 본 학습 전에 학습하는 모델. 본 분석에서 뺍니다. 문서에서는 "파일럿"이라고 줄여 씁니다.
 _Avoid_: 연습 모델, 버림 모델
@@ -134,12 +166,63 @@ _Avoid_: 연습 모델, 버림 모델
 결론이 한정되는 조건. watermark와 정답의 상관이 100%(pc=100%)이고 gate를 통과한 모델로 하는 실험입니다.
 _Avoid_: 기본 조건, main condition
 
+**verdict**:
+4절 판정표로 내는 판정 0~5. 판정 불가도 하나의 verdict입니다.
+_Avoid_: 결론
+
 ### 대조
 
 **negative control model**:
-watermark 없이 학습한 모델. watermark와 무관하게 효과가 나오는지 확인합니다.
+watermark를 학습 사진에 넣지 않고(pc=0%) 주 조건 모델과 같은 구조, 학습법, 증강으로 학습한 모델. 평가에서는 주 조건 모델과 같은 shortcut image와 같은 지운 칸을 씁니다. watermark와 무관하게 효과가 나오는지 확인합니다.
 _Avoid_: 음성 대조군, 대조 모델
 
 **random ranking**:
 모든 칸에 무작위 중요도를 준 ranking. method가 아니라 대조군이고, coverage가 대략 k%입니다.
 _Avoid_: 랜덤 지도, random method
+
+**shortcut-first ranking**:
+shortcut이 있는 칸을 가장 먼저 지우는 ranking. 주 조건에서는 watermark 칸입니다. attribution method가 아니라 모델과 무관한 평가용 ranking입니다.
+_Avoid_: watermark 우선 ranking
+
+**shortcut-neighbor-first ranking**:
+shortcut 바로 바깥 칸을 가장 먼저 지우는 ranking. watermark를 지우지 않고 옆만 지운 경우의 exposure를 재는 데 씁니다.
+
+**shortcut descriptor**:
+shortcut image를 만든 설정. 크기, 섞는 세기(alpha), 색, 위치입니다. 출처 검사와 점수 셀 키가 이 값을 기록합니다.
+_Avoid_: 마커 스펙, watermark 설정값
+
+**dataset record**:
+데이터셋이 준 clean image 한 장과 그 label. 로더의 입력 한 줄입니다.
+_Avoid_: 원본 샘플
+
+**dataset manifest**:
+id마다 clean image의 sha256을 적은 파일. shortcut image가 clean image인 척하지 못하게 하는 기준이고, `prereg-v1` 태그가 이 파일의 sha256을 함께 기록합니다.
+_Avoid_: 데이터 목록, 해시 표
+
+**cell**:
+(모델, noise seed, ranking, imputation) 하나. 점수를 저장하고 이어 하기를 판단하는 단위입니다.
+_Avoid_: 점수 칸
+
+**cell key**:
+cell의 입력 전부를 덮는 sha256. 같은 키의 shard가 있으면 건너뛰고, 다르면 새 run을 요구합니다.
+_Avoid_: 다이제스트
+
+**shard**:
+cell 하나의 점수 행을 담은 parquet 파일. git이 무시하는 큰 산출물입니다.
+_Avoid_: 결과 조각
+
+**shard manifest**:
+shard마다 sha256을 적은 파일. git이 보지 못하는 산출물의 무결성 기준입니다.
+_Avoid_: 체크섬 파일
+
+**locked path**:
+`lock.json`이 git 해시를 적는 코드 경로. 잠금 뒤에 바뀌면 검사가 실패합니다.
+_Avoid_: 잠금 대상 파일
+
+**leaked imputation**:
+leaked part scale이 0이 아닌 imputation 전부. actual imputation과 placebo imputation의 상위 개념입니다.
+_Avoid_: 누출 채움
+
+**code salt**:
+점수 루프나 풀이의 뜻이 바뀔 때 사람이 올리는 문자열. cell key에 코드가 들어가지 않는다는 사실을 드러냅니다.
+_Avoid_: 버전 문자열

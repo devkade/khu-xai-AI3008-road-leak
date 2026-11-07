@@ -10,6 +10,8 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest -q
+      - name: delta-lock (verifier from the tag, before Step 7)
+        run: uv run python scripts/verify_delta_lock_from_tag.py
       - name: out/ immutability
         if: github.event_name == 'pull_request'
         run: scripts/check_out_immutable.sh "origin/${{ github.base_ref }}"

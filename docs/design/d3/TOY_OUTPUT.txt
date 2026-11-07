@@ -1,0 +1,29 @@
+repo under test: /tmp/rd/design-D3/scratch-repo/toy   (.gitignore copied from /Users/devkade/src/lab/khu-xai-AI3008-road-leak)
+[Step 0] run directory out/run-001
+[Step 0] 20 image pairs issued against dataset manifest 7854c1e2b58c (anchored in tag prereg-v1); descriptor {'size': 12, 'alpha': 0.3, 'color': [255, 0, 255], 'corner': 'br'}
+[Step 1] identity gap (float64) = 0.000e+00  (< 1e-9 required)
+[Step 2] k= 5 leaked_part_size / noise for 5 pairs: [12.7, 15.2, 13.9, 14.9, 14.7]
+[Step 2] k=10 leaked_part_size / noise for 5 pairs: [13.0, 14.7, 12.5, 14.6, 14.3]
+[Step 2] k=20 leaked_part_size / noise for 5 pairs: [0.0, 0.0, 0.0, 0.0, 0.0]  (watermark fully erased -> 0)
+[Step 3] summary range read from tag prereg-v2: (20, 40)
+[Step 3] N is undecided, as the document leaves it: 'order_certain_min_n' is undecided; it is decided at Step 3 (docs/experiment.md 5)
+[Step 4] models/gate.json written once (3 models, all pass by rule)
+[Step 5] counterfactual cells computed: 12 (shards are parquet, git-ignored)
+[Step 5] resume with the same inputs recomputes: 0 cells
+[Step 5] pairs.json written: 1 order-certain pair, 1 uncertain pair kept with certain=false
+[Step 5] git status after committing the json files: '' (parquet ignored)
+[Step 6] lock.json fields: ['counterfactual_manifest_sha256', 'direction_prediction', 'equivalence_bound', 'gate_passed_models', 'locked_paths', 'pairs_sha256', 'placebo_size_rule', 'run', 'schema_version', 'summary_range_sha256']
+[Step 6] locked_paths: {"src/roadleak_d/analysis/verdict.py": "fdd3e9728b32eb065df25efca8a803da9b8c23f1", "src/roadleak_d/imputation": "2c41323a4ced7470d3dde1145634977e23e03b7f", "src/roadleak_d/scoring": "dd86e3c01242d4d44018b1fb1b9ae06e86f43775", "src/roadleak_d/step7": "d28913b25e98e5ddb15df5ba352085c8cd0889cd"}
+[Step 7] self check vs real Quantus: {'rows_checked': 100, 'max_gap': 4.440892098500626e-16, 'tolerance': 1e-09, 'worst_at': 'pair=10 ranking=random k=40 seed=3', 'lock_commit': 'bd05a5b26507ada14b1b8b22fbeb1d38b8b658f1'}
+[Step 7] INTERRUPTED after 4 cells (interrupted=True)
+[Step 7] git status mid-run: '' (shards are ignored, so the tree is clean)
+[Step 7] resumed: verify passed again and 32 further cells were computed
+[Step 7] manifest.json committed; shards in it: 36
+[Step 8] collect: 1440 actual rows = 3*2*2*2*20*3
+[Step 8] mean p_correct counterfactual=0.5032, actual s1=0.5053, placebo=0.4984
+[Step 8] locked values: bound=0.03, summary range=(20, 40) (from prereg-v2), order-certain pairs=1, uncertain=1
+[Step 8] changed_since_lock: ()
+[stale] blocked: 2-shortcut_first-counterfactual.parquet: inputs changed ['model.checkpoint_sha256']; start a new run
+[new run] run-002: 4 cells computed with the new checkpoint
+
+TOY RUN OK

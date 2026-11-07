@@ -1,0 +1,349 @@
+req_id,module,mechanism,notes,skeleton_backed
+R001,provenance/run.py,type,Run -> Preregistered; functions after prereg-v1 take Preregistered (typecheck T4),yes
+R002,provenance/prereg.py,human,a person decides or does this,no
+R003,provenance/prereg.py,human,a person decides or does this,no
+R004,provenance/prereg.py,human,a person decides or does this,no
+R005,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R006,imputation/__init__.py,runtime,counterfactual_imputation writes L_M(clean)+sigma*eps on the erased region only,yes
+R007,step7/imputations.py,runtime,ActualImputation adds scale*L_M(delta) to z_cf,yes
+R008,step7/selfcheck.py,runtime,"compares with real Quantus NLI of the shortcut image, 1e-9",yes
+R009,step7/imputations.py,runtime,scale is a constructor argument of ActualImputation,yes
+R010,imputation/_nli.py,runtime,solve() calls noisy_linear_imputation with noise=0,yes
+R011,imputation/__init__.py,human,a person decides or does this,no
+R012,imputation/_nli.py,import,the only quantus import besides selfcheck (audit B3),yes
+R013,imputation/_nli.py,runtime,noise=0.0 is hard-wired in solve(),yes
+R014,types.py,runtime,draw_stored_noise uses our SeedSequence; _nli restores the global RNG state,yes
+R015,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R016,scoring/cells.py,runtime,a non float64 imputation output raises,yes
+R017,scoring/cells.py,runtime,"one astype(float32) line, audit B4 keeps it there",yes
+R018,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R019,tests/test_boundary.py,import,audit B3 refuses any quantus import outside two files and any .ROAD,yes
+R020,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R021,scoring/cells.py,runtime,_score_cell is the loop; rows are per image pair,yes
+R022,types.py,runtime,erased_count = int(n_pix*k/100),yes
+R023,types.py,runtime,erased_region breaks ties with a per-pair seed,yes
+R024,"imputation/_nli.py, scoring/cells.py",human,a person decides or does this,no
+R025,"imputation/_nli.py, scoring/cells.py",human,a person decides or does this,no
+R026,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R027,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R028,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R029,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R030,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R031,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R032,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R033,"imputation/_nli.py, scoring/cells.py",test,"not built in the skeleton; it belongs in imputation/_nli.py, scoring/cells.py and a test would check it",no
+R034,"imputation/_nli.py, scoring/cells.py",human,the document leaves this open: 어떤 기준으로 정확하다고 볼지 문서에 없음(6절 Guided Backprop 정확성 테스트 언급만),no
+R035,scoring/cells.py,runtime,_guard decides which imputation may be scored in which phase,yes
+R036,open question,none,the document does not define the minimum reportable result of a step,no
+R037,"paths.py, provenance/run.py",human,a person decides or does this,no
+R038,provenance/run.py,runtime,Run.new takes the next free run-NNN,yes
+R039,paths.py,runtime,"all output names in one module, by content",yes
+R040,provenance/prereg.py,runtime,Prereg is the only reader of configs/prereg.yaml,yes
+R041,provenance/prereg.py,test,not built in the skeleton; it belongs in provenance/prereg.py and a test would check it,no
+R042,provenance/prereg.py,test,not built in the skeleton; it belongs in provenance/prereg.py and a test would check it,no
+R043,provenance/prereg.py,test,not built in the skeleton; it belongs in provenance/prereg.py and a test would check it,no
+R044,provenance/prereg.py,human,a person decides or does this,no
+R045,provenance/prereg.py,human,a person decides or does this,no
+R046,provenance/prereg.py,test,not built in the skeleton; it belongs in provenance/prereg.py and a test would check it,no
+R047,provenance/prereg.py,human,a person decides or does this,no
+R048,imputation/__init__.py,runtime,"identity_gap, float64 only",yes
+R049,types.py,runtime,erased_count,yes
+R050,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R051,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R052,paths.py,runtime,checks/identity.json and checks/impl-compare.json are named here,yes
+R053,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R054,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R055,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R056,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R057,provenance/run.py,test,Step 1 success is not a precondition type in D; a Step 3 entry test would check it,no
+R058,imputation/__init__.py,human,a person decides or does this,no
+R059,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R060,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R061,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R062,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R063,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R064,imputation/__init__.py,runtime,leaked_part_size returns a scalar; the array never leaves,yes
+R065,imputation/__init__.py,human,the document leaves this open: '크기 규칙'은 5절에서 미정이며 exposure 기준(6절)도 미정,no
+R066,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R067,paths.py,runtime,checks/exposure.json,yes
+R068,imputation/__init__.py,test,not built in the skeleton; it belongs in imputation/__init__.py and a test would check it,no
+R069,imputation/__init__.py,human,a person decides or does this,no
+R070,imputation/__init__.py,human,a person decides or does this,no
+R071,imputation/__init__.py,human,a person decides or does this,no
+R072,imputation/__init__.py,human,the document leaves this open: 재시도 1회 제한을 코드가 셀지 사람이 셀지 정해져 있지 않음,no
+R073,imputation/__init__.py,human,a person decides or does this,no
+R074,imputation/__init__.py,human,the document leaves this open: Step 2가 모델 없이 쓰는 α 값이 정의되지 않음,no
+R075,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R076,"models/ (stub), attribution/ (stub)",human,a person decides or does this,no
+R077,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R078,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R079,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R080,"models/ (stub), attribution/ (stub)",human,a person decides or does this,no
+R081,"models/ (stub), attribution/ (stub)",human,a person decides or does this,no
+R082,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R083,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R084,scoring/cells.py,type,score_cells overloads: a leaked imputation needs a clearance (typecheck T2),yes
+R085,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R086,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R087,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R088,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R089,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R090,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R091,"models/ (stub), attribution/ (stub)",human,a person decides or does this,no
+R092,"models/ (stub), attribution/ (stub)",human,the document leaves this open: 재시도 1회 제한의 강제 주체 불명,no
+R093,"models/ (stub), attribution/ (stub)",human,a person decides or does this,no
+R094,"models/ (stub), attribution/ (stub)",human,a person decides or does this,no
+R095,"models/ (stub), attribution/ (stub)",test,"not built in the skeleton; it belongs in models/ (stub), attribution/ (stub) and a test would check it",no
+R096,models/ (stub),test,not built in the skeleton; it belongs in models/ (stub) and a test would check it,no
+R097,models/ (stub),test,not built in the skeleton; it belongs in models/ (stub) and a test would check it,no
+R098,models/ (stub),test,not built in the skeleton; it belongs in models/ (stub) and a test would check it,no
+R099,models/ (stub),test,not built in the skeleton; it belongs in models/ (stub) and a test would check it,no
+R100,paths.py,runtime,models/gate.json,yes
+R101,models/ (stub),test,not built in the skeleton; it belongs in models/ (stub) and a test would check it,no
+R102,models/ (stub),test,not built in the skeleton; it belongs in models/ (stub) and a test would check it,no
+R103,provenance/lock/write.py,runtime,select_gate_passed derives the list by rule; no subset argument,yes
+R104,models/ (stub),test,not built in the skeleton; it belongs in models/ (stub) and a test would check it,no
+R105,provenance/lock/write.py,runtime,same; write_lock has no model parameter,yes
+R106,models/ (stub),human,a person decides or does this,no
+R107,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R108,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R109,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R110,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R111,scoring/cells.py,runtime,pre-lock the only scorable imputation is CounterfactualImputation,yes
+R112,types.py,runtime,RoadRow has no array column; nothing writes a fill,yes
+R113,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R114,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R115,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R116,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R117,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R118,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R119,paths.py,runtime,"scores/counterfactual, pairs.json",yes
+R120,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R121,scoring/collect.py,runtime,collect checks every expected cell and its row count,yes
+R122,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R123,"scoring/, analysis/pairs.py",human,a person decides or does this,no
+R124,scoring/collect.py,runtime,a missing cell raises RowCountError instead of shrinking the mean,yes
+R125,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R126,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R127,"scoring/, analysis/pairs.py",test,"not built in the skeleton; it belongs in scoring/, analysis/pairs.py and a test would check it",no
+R128,provenance/lock/schema.py,runtime,summary_range_sha256 only,yes
+R129,provenance/lock/schema.py,runtime,equivalence_bound,yes
+R130,provenance/lock/schema.py,runtime,gate_passed_models with a checkpoint sha256 each,yes
+R131,provenance/lock/schema.py,runtime,"pairs_sha256, checked against the tag blob",yes
+R132,provenance/lock/schema.py,runtime,direction_prediction,yes
+R133,provenance/lock/schema.py,runtime,placebo_size_rule,yes
+R134,provenance/lock/,human,a person decides or does this,no
+R135,provenance/lock/write.py,runtime,write_once(out/<run>/lock.json),yes
+R136,provenance/lock/verify.py,runtime,require_push compares the local and remote tag,yes
+R137,provenance/lock/verify.py,runtime,tag blob vs working tree for lock.json and pairs.json,yes
+R138,provenance/lock/write.py,runtime,gate shortfall raises and sends you back to Step 4,yes
+R139,provenance/lock/schema.py,runtime,"locked_paths covers imputation, scoring, step7, analysis/verdict.py (D2)",yes
+R140,run_step7.py,runtime,verify_delta_lock is the first call,yes
+R141,run_step7.py,runtime,scales argument builds ActualImputation 0.5 and 1,yes
+R142,step7/imputations.py,runtime,"PlaceboImputation, same erased region and epsilon",yes
+R143,run_step7.py,runtime,models includes the negative control role from the locked list,yes
+R144,run_step7.py,runtime,noise seeds and sigma come from the caller's prereg values,yes
+R145,scoring/cells.py,runtime,scale 0 rows stay the Step 5 counterfactual shards,yes
+R146,paths.py,runtime,scores/actual,yes
+R147,scoring/collect.py,runtime,collect over the three imputations and both roles,yes
+R148,step7/selfcheck.py,runtime,"100 random rows against real Quantus, tolerance 1e-9 (D4)",yes
+R149,step7/selfcheck.py,runtime,SelfCheckError stops run_step7 before any scoring,yes
+R150,"step7/, run_step7.py",human,a person decides or does this,no
+R151,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R152,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R153,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R154,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R155,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R156,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R157,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R158,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R159,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R160,open question,none,a human can always retype a number into prose; only a report generator would help,no
+R161,analysis/verdict.py (stub),test,not built in the skeleton; it belongs in analysis/verdict.py (stub) and a test would check it,no
+R162,analysis/verdict.py (stub),human,a person decides or does this,no
+R163,analysis/verdict.py (stub),test,not built in the skeleton; it belongs in analysis/verdict.py (stub) and a test would check it,no
+R164,analysis/verdict.py,test,stub; the verdict table is a locked path but not implemented,no
+R165,provenance/run.py,human,a person decides or does this,no
+R166,provenance/run.py,human,a person decides or does this,no
+R167,provenance/run.py,human,a person decides or does this,no
+R168,provenance/run.py,test,not built in the skeleton; it belongs in provenance/run.py and a test would check it,no
+R169,step7/__init__.py,import,the package raises ImportError for any importer but run_step7,yes
+R170,scoring/cells.py,runtime,Step 5 cannot build a leaked imputation at all,yes
+R171,step7/imputations.py,type,LeakedImputation.__init__ needs a clearance and the subclass must live in step7 (T1),yes
+R172,"step7/, provenance/lock/verify.py",human,a person decides or does this,no
+R173,provenance/lock/verify.py,runtime,tag_commit raises when the tag is missing,yes
+R174,provenance/lock/verify.py,runtime,tag blob vs working tree,yes
+R175,provenance/lock/verify.py,runtime,git status --porcelain must be empty,yes
+R176,provenance/lock/verify.py,runtime,every check raises LockError,yes
+R177,provenance/lock/read.py,runtime,DeltaLockValues reads those four from the delta-lock blob,yes
+R178,provenance/lock/read.py,runtime,summary range from the prereg-v2 blob; SOURCE_TAG is the table,yes
+R179,"step7/, provenance/lock/verify.py",human,a person decides or does this,no
+R180,scoring/cells.py,runtime,only the counterfactual path exists before the lock,yes
+R181,step7/imputations.py,runtime,both leaked imputations live in step7 and need a clearance,yes
+R182,types.py,runtime,an imputation receives only its own pair; the kept-region check refuses a foreign leak,yes
+R183,open question,none,"the document itself admits this cannot be blocked; D narrows it (attacks I1, hand-made imputation)",no
+R184,"step7/, provenance/lock/verify.py",test,"not built in the skeleton; it belongs in step7/, provenance/lock/verify.py and a test would check it",no
+R185,docs only,human,a person decides or does this,no
+R186,types.py,runtime,"RoadRow stores p_correct, the probability",yes
+R187,docs only,test,not built in the skeleton; it belongs in docs only and a test would check it,no
+R188,docs only,test,not built in the skeleton; it belongs in docs only and a test would check it,no
+R189,docs only,test,not built in the skeleton; it belongs in docs only and a test would check it,no
+R190,docs only,test,not built in the skeleton; it belongs in docs only and a test would check it,no
+R191,docs only,test,not built in the skeleton; it belongs in docs only and a test would check it,no
+R192,docs only,test,not built in the skeleton; it belongs in docs only and a test would check it,no
+R193,docs only,human,a person decides or does this,no
+R194,docs only,test,not built in the skeleton; it belongs in docs only and a test would check it,no
+R195,docs only,human,a person decides or does this,no
+R196,docs only,test,not built in the skeleton; it belongs in docs only and a test would check it,no
+R197,docs only,test,not built in the skeleton; it belongs in docs only and a test would check it,no
+R198,docs only,human,a person decides or does this,no
+R199,scoring/cells.py,runtime,no fill is written; shards hold RoadRow columns only,yes
+R200,open question,none,"a performance suggestion, not a rule, and the shape of the batched solve is not fixed",no
+R201,docs only,human,a person decides or does this,no
+R202,docs only,human,a person decides or does this,no
+R203,docs only,human,a person decides or does this,no
+R204,docs only,human,a person decides or does this,no
+R205,docs only,human,a person decides or does this,no
+R206,docs only,human,a person decides or does this,no
+R207,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R208,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R209,analysis/ (stub),human,a person decides or does this,no
+R210,analysis/ (stub),human,the document leaves this open: 전체 크기와 칸당 크기 중 어느 것인지 미정(5절 미정),no
+R211,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R212,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R213,scoring/cells.py,runtime,the loop owns the erased region and the epsilon and hands z_cf over,yes
+R214,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R215,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R216,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R217,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R218,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R219,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R220,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R221,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R222,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R223,analysis/pairs.py,runtime,pairs.json is written in Step 5 from counterfactual scores only,yes
+R224,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R225,provenance/lock/schema.py,runtime,n_certain and n_uncertain are fields of pairs.json,yes
+R226,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R227,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R228,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R229,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R230,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R231,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R232,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R233,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R234,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R235,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R236,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R237,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R238,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R239,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R240,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R241,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R242,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R243,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R244,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R245,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R246,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R247,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R248,analysis/ (stub),human,a person decides or does this,no
+R249,analysis/ (stub),human,the document leaves this open: '6쌍 모두'와 '불확실한 쌍은 반전 판정에서 빠짐'이 충돌. 판정 4의 분모를 인간이 정해야 함,no
+R250,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R251,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R252,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R253,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R254,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R255,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R256,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R257,analysis/ (stub),human,"the document leaves this open: 판정 1 세 조건의 적용 단위(method별인지, 어느 method인지)가 문서에 없음",no
+R258,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R259,analysis/ (stub),human,a person decides or does this,no
+R260,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R261,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R262,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R263,analysis/ (stub),human,a person decides or does this,no
+R264,analysis/ (stub),human,a person decides or does this,no
+R265,analysis/ (stub),human,a person decides or does this,no
+R266,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R267,analysis/ (stub),human,a person decides or does this,no
+R268,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R269,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R270,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R271,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R272,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R273,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R274,analysis/ (stub),test,not built in the skeleton; it belongs in analysis/ (stub) and a test would check it,no
+R275,configs/prereg.yaml,human,a person decides or does this,no
+R276,provenance/prereg.py,runtime,SOURCE_TAG maps each value to its owning tag,yes
+R277,configs/prereg.yaml,human,a person decides or does this,no
+R278,configs/prereg.yaml,test,not built in the skeleton; it belongs in configs/prereg.yaml and a test would check it,no
+R279,configs/prereg.yaml,test,not built in the skeleton; it belongs in configs/prereg.yaml and a test would check it,no
+R280,configs/prereg.yaml,human,a person decides or does this,no
+R281,configs/prereg.yaml,human,a person decides or does this,no
+R282,configs/prereg.yaml,test,not built in the skeleton; it belongs in configs/prereg.yaml and a test would check it,no
+R283,configs/prereg.yaml,test,not built in the skeleton; it belongs in configs/prereg.yaml and a test would check it,no
+R284,configs/prereg.yaml,human,a person decides or does this,no
+R285,configs/prereg.yaml,human,a person decides or does this,no
+R286,configs/prereg.yaml,human,a person decides or does this,no
+R287,types.py,runtime,"apply_shortcut with WATERMARK_COLOR, bottom right, alpha blending",yes
+R288,configs/prereg.yaml,human,the document leaves this open: 선택 규칙 미정(5절 미정 표시),no
+R289,configs/prereg.yaml,human,the document leaves this open: '가장 작은 값을 쓰는 안도 있음'이라 미정. 비교 기준인 negative control model 하락 정의 모호,no
+R290,types.py,human,pc is a dataset decision; the descriptor only records the watermark,no
+R291,configs/prereg.yaml,test,not built in the skeleton; it belongs in configs/prereg.yaml and a test would check it,no
+R292,configs/prereg.yaml,human,the document leaves this open: gate 측정 사진 집합(검증/test) 미정,no
+R293,configs/prereg.yaml,human,a person decides or does this,no
+R294,configs/prereg.yaml,human,a person decides or does this,no
+R295,configs/prereg.yaml,test,not built in the skeleton; it belongs in configs/prereg.yaml and a test would check it,no
+R296,configs/prereg.yaml,test,not built in the skeleton; it belongs in configs/prereg.yaml and a test would check it,no
+R297,configs/prereg.yaml,human,a person decides or does this,no
+R298,types.py,runtime,erased_count and the per-pair tie seed,yes
+R299,configs/prereg.yaml,human,a person decides or does this,no
+R300,types.py,runtime,"draw_stored_noise is called once per (seed, pair, k) by the loop",yes
+R301,scoring/cells.py,runtime,"float64 everywhere, one float32 cast at the model input",yes
+R302,imputation/_nli.py,runtime,the weights are Quantus's own,yes
+R303,configs/prereg.yaml,human,"the document leaves this open: 전체 vs 칸당, 기준값 모두 미정(5절 미정)",no
+R304,configs/prereg.yaml,human,a person decides or does this,no
+R305,configs/prereg.yaml,test,not built in the skeleton; it belongs in configs/prereg.yaml and a test would check it,no
+R306,configs/prereg.yaml,test,not built in the skeleton; it belongs in configs/prereg.yaml and a test would check it,no
+R307,configs/prereg.yaml,human,a person decides or does this,no
+R308,configs/prereg.yaml,human,the document leaves this open: N 값과 정하는 규칙이 미정(5절 미정),no
+R309,configs/prereg.yaml,human,a person decides or does this,no
+R310,step7/imputations.py,runtime,implemented for measure=l2_total_on_erased; any other rule raises,yes
+R311,provenance/lock/write.py,runtime,placebo_size_rule is locked and read back from the tag,yes
+R312,configs/prereg.yaml,human,the document leaves this open: 임시값 0.03의 단위(확률인지)·근거 미정. 6절에서 임의값이라 인정,no
+R313,configs/prereg.yaml,test,not built in the skeleton; it belongs in configs/prereg.yaml and a test would check it,no
+R314,configs/prereg.yaml,human,a person decides or does this,no
+R315,open question,human,a person decides or does this,no
+R316,open question,human,a person decides or does this,no
+R317,open question,human,a person decides or does this,no
+R318,open question,test,not built in the skeleton; it belongs in open question and a test would check it,no
+R319,open question,human,the document leaves this open: 기준값 없음,no
+R320,open question,human,the document leaves this open: bound를 어느 사진/모델에서 정하는지 미정(가/나/다 후보),no
+R321,open question,human,a person decides or does this,no
+R322,open question,human,a person decides or does this,no
+R323,open question,human,the document leaves this open: 정의 자체가 문서에 없음,no
+R324,open question,human,a person decides or does this,no
+R325,tests/test_boundary.py,import,audit B1/B2: _nli and step7 are reachable only from imputation and step7,yes
+R326,open question,human,the document leaves this open: 필요하다고만 적혀 있고 결정은 없음,no
+R327,open question,human,a person decides or does this,no
+R328,open question,test,not built in the skeleton; it belongs in open question and a test would check it,no
+R329,open question,test,not built in the skeleton; it belongs in open question and a test would check it,no
+R330,open question,test,not built in the skeleton; it belongs in open question and a test would check it,no
+R331,open question,human,a person decides or does this,no
+R332,open question,test,not built in the skeleton; it belongs in open question and a test would check it,no
+R333,open question,human,a person decides or does this,no
+R334,step7/__init__.py,import,the physical seal plus the clearance,yes
+R335,provenance/lock/verify.py,runtime,tag and blob checks,yes
+R336,imputation/__init__.py,runtime,"pre-lock code can get the size of the leaked part, never the array",yes
+R337,imputation/__init__.py,runtime,counterfactual_imputation = solve(noise=0) + stored epsilon,yes
+R338,scoring/cells.py,runtime,float64 check in the loop,yes
+R339,scoring/cells.py,runtime,"one StoredNoise per (seed, pair, k) for every imputation",yes
+R340,scoring/cells.py,import,own loop; audit B3 refuses quantus.ROAD,yes
+R341,provenance/prereg.py,runtime,"Prereg, Undecided, SOURCE_TAG",yes
+R342,open question,none,no module owns a commit message; the prereg-change skill and the reviewer do,no
+R343,provenance/run.py,runtime,write_once refuses an existing or committed path,yes
+R344,open question,none,same as R160 for notes,no
+R345,provenance/lock/write.py,runtime,"the locked list is derived, and run_step7 demands exactly it",yes
+R346,AGENTS.md,test,not built in the skeleton; it belongs in AGENTS.md and a test would check it,no
+R347,AGENTS.md,human,a person decides or does this,no
+R348,AGENTS.md,human,a person decides or does this,no
