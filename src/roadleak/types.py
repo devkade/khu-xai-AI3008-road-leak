@@ -88,8 +88,10 @@ _ISSUED = object()
 class ImagePair:
     """clean image, shortcut image, label, id. float64 (C,H,W). Built by `load_image_pairs` only.
 
-    The constructor demands a private token, so `dataclasses.replace` cannot copy one into an existing pair: the
-    forgery `replace(pair, clean=pair.shortcut)` fails before it can reach a scorer (docs/experiment.md 3.2).
+    The constructor demands a private token, so `dataclasses.replace` cannot copy one into an existing pair, and both
+    arrays are made read-only, so `pair.clean[...] = pair.shortcut` fails too. The remaining check, re-deriving the
+    pixels against the committed dataset manifest, is what the scorer calls before it scores anything
+    (docs/experiment.md 3.2).
     """
 
     id: int
@@ -109,6 +111,8 @@ class ImagePair:
                 raise TypeError(f"ImagePair.{name} must be a float64 (C,H,W) array")
         if clean.shape != shortcut.shape:
             raise ValueError("clean and shortcut must have the same shape")
+        for a in (clean, shortcut):
+            a.setflags(write=False)  # a pair is frozen all the way down, not just its attributes
         for name, value in (("id", id), ("label", label), ("clean", clean), ("shortcut", shortcut),
                             ("clean_record_sha256", clean_record_sha256), ("manifest_sha256", manifest_sha256),
                             ("descriptor", descriptor)):

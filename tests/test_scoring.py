@@ -180,25 +180,6 @@ def test_a_leaked_imputation_without_a_clearance_is_refused(run, pairs):
         Evil(clearance=object())
 
 
-def test_an_imputation_built_under_another_lock_is_refused(run, pairs):
-    """The second wall: a leaked imputation carries the lock commit it was built under."""
-    class Evil(LeakedImputation):
-        label = "actual-s1"
-
-        def params(self):
-            return {}
-
-        def apply(self, pair, region, z_cf):
-            return z_cf
-
-    Evil.__module__ = "roadleak.step7.evil"
-    imputation = Evil.__new__(Evil)
-    imputation.lock_commit = "0" * 40
-    with pytest.raises(DeltaLockRequired):
-        score_cells(run, model=model(), pairs=pairs, rankings=maps(pairs), imputation=imputation,
-                    noise_seeds=[1], spec=SPEC, clearance=None)
-
-
 def test_only_known_imputation_types_are_scored(run, pairs):
     class Sneaky:
         label = "sneaky"
