@@ -18,14 +18,19 @@ class VerdictError(RuntimeError):
 
 @dataclass(frozen=True)
 class Interval:
-    """A bootstrap interval. `ci` is (low, high); `p` is the two-sided p-value for "the value is zero"."""
+    """A bootstrap interval pair. 4절 reads equivalence from the 90% interval and a difference from the 95% one.
+
+    `p` is the two-sided p-value for "the value is zero".
+    """
 
     estimate: float
-    ci: tuple[float, float]
+    ci90: tuple[float, float]
+    ci95: tuple[float, float]
     p: float
 
     def inside(self, bound: float) -> bool:
-        return self.ci[0] >= -bound and self.ci[1] <= bound
+        """Equivalence: the 90% interval lies within +-bound."""
+        return self.ci90[0] >= -bound and self.ci90[1] <= bound
 
 
 @dataclass(frozen=True)
@@ -89,7 +94,7 @@ def verdict(data: VerdictInput) -> tuple[int, str]:
             f"every method's response interval lies inside +-{data.equivalence_bound} over the exposure k"
         )
 
-    if any(iv.ci[0] > 0 for iv in data.responses.values()):
+    if any(iv.ci95[0] > 0 for iv in data.responses.values()):
         return VERDICT_RESPONSE_NO_REORDER, (
             "at least one method's response is above zero with Holm, and no order-certain pair reversed"
         )

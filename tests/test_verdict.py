@@ -6,7 +6,7 @@ from roadleak.analysis.verdict import Interval, VerdictError, VerdictInput, verd
 
 
 def iv(estimate, lo, hi, p=0.01):
-    return Interval(estimate, (lo, hi), p)
+    return Interval(estimate, (lo, hi), (lo, hi), p)
 
 
 def base(**over):
@@ -84,3 +84,11 @@ def test_the_verdict_is_a_pure_function_of_its_input():
 
     with pytest.raises(FrozenInstanceError):
         data.equivalence_bound = 0.5  # frozen, so a caller cannot rewrite the rules
+
+
+def test_equivalence_reads_the_90_interval_and_a_difference_reads_the_95_interval():
+    """Same response: the 90% interval is inside the bound (equivalence), the 95% lower end is above zero."""
+    both = Interval(0.02, (0.005, 0.028), (-0.001, 0.035), 0.04)
+    assert verdict(base(responses={"ig": both}))[0] == 3
+    above = Interval(0.02, (0.005, 0.035), (0.002, 0.038), 0.04)
+    assert verdict(base(responses={"ig": above}))[0] == 4

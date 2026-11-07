@@ -34,8 +34,7 @@ def synthetic_scores(deltas, ks=(10, 12), photos=12):
 
 
 def make_interval(draws):
-    lo, hi = interval(draws)
-    return Interval(float(np.mean(draws)), (lo, hi), sign_p_value(draws))
+    return Interval(float(np.mean(draws)), interval(draws, 0.10), interval(draws), sign_p_value(draws))
 
 
 def main() -> int:
@@ -66,7 +65,7 @@ def main() -> int:
     flat = make_interval(np.zeros(200))
     up = make_interval(np.full(200, 0.05))
     # outside the bound on the low side but with a lower end below zero: not row 3, not row 4
-    pivot = Interval(-0.02, (-0.05, 0.01), 0.5)
+    pivot = Interval(-0.02, (-0.05, 0.01), (-0.05, 0.01), 0.5)
     base = {"summary_range_ks": list(range(10)), "min_summary_range_ks": 8, "gate_ok": True, "n_certain_pairs": 3,
                 "min_certain_pairs": 2, "equivalence_bound": 0.03, "order_margins": {"a|b": flat}, "reversed_pairs": [],
                 "monotone": True, "placebo_flat": True, "negative_control_flat": True}
@@ -79,7 +78,7 @@ def main() -> int:
     got["5"] = verdict(VerdictInput(**{**base, "responses": {"a": pivot}}))[0]
     r.check("rows 0 to 5 are reachable in order", got == {"0": 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5}, str(got))
     r.check("an interval exactly on the bound counts as inside",
-            verdict(VerdictInput(**{**base, "responses": {"a": Interval(0.03, (-0.03, 0.03), 0.5)}}))[0] == 3)
+            verdict(VerdictInput(**{**base, "responses": {"a": Interval(0.03, (-0.03, 0.03), (-0.03, 0.03), 0.5)}}))[0] == 3)
     (out / "verdict_rows.json").write_text(json.dumps(got, indent=2, sort_keys=True))
     return r.finish()
 
