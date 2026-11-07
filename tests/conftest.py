@@ -4,8 +4,9 @@ import subprocess
 import numpy as np
 import pytest
 
+from roadleak.paths import PREREG_V1_TAG
 from roadleak.provenance.run import Run
-from roadleak.types import ShortcutDescriptor, load_image_pairs, sha_array
+from roadleak.types import ShortcutDescriptor, load_image_pairs, sha_array, sha_bytes
 
 
 @pytest.fixture(autouse=True)
@@ -27,7 +28,10 @@ def dataset_records(n=3, seed=0):
 
 @pytest.fixture(scope="session")
 def run_repo(tmp_path_factory):
-    """A throwaway git repository with out/run-001/dataset-manifest.json committed, as Step 0 writes it."""
+    """A throwaway git repository with what Step 0 commits: out/run-001/dataset-manifest.json and configs/prereg.yaml.
+
+    The prereg-v1 tag records the manifest's sha256, so `Preregistered.dataset_manifest()` can anchor to it.
+    """
     repo = tmp_path_factory.mktemp("runrepo")
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "test@example.invalid")
@@ -35,9 +39,17 @@ def run_repo(tmp_path_factory):
     records = dataset_records()
     d = repo / "out" / "run-001"
     d.mkdir(parents=True)
-    (d / "dataset-manifest.json").write_text(json.dumps({str(i): sha_array(c) for i, (_, c) in records.items()}))
+    manifest = json.dumps({str(i): sha_array(c) for i, (_, c) in records.items()})
+    (d / "dataset-manifest.json").write_text(manifest)
+    cfg = repo / "configs"
+    cfg.mkdir()
+    (cfg / "prereg.yaml").write_text(
+        f"dataset_manifest_sha256: {{value: {sha_bytes(manifest.encode())}, status: proposal, step: 0}}\n"
+        "model_count: {value: 3, status: proposal, step: 0}\n"
+    )
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "dataset manifest")
+    _git(repo, "tag", PREREG_V1_TAG)
     return repo, records
 
 
