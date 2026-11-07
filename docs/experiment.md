@@ -84,13 +84,9 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 4. WP7(Step 7 실행)과 WP8(Step 6 잠금)은 다른 사람이 맡습니다.
 5. **허용되는 모델 입력.** Step 3과 Step 5는 shortcut image, clean image, counterfactual imputation만 모델에 넣습니다. leaked part scale이 0이 아닌 채움과 placebo leaked part를 더한 채움은 actual imputation 계열이므로 Step 7 코드 안에서만 만듭니다. 다른 사진의 leaked part를 더해 response를 미리 보는 일도 하지 않습니다. 사실상 actual imputation이기 때문입니다.
 
-<<<<<<< HEAD
 **잠금이 덮는 코드.** `lock.json`이 경로 목록과 각 경로의 git 해시를 적고, Step 7 시작 검사가 HEAD에서 다시 계산해 비교합니다. 지금 목록은 `imputation/`, `scoring/`, `step7/`, `analysis/verdict.py`입니다. 판정표를 잠그는 이유는 규칙이 결과를 보기 전에 정해져야 하기 때문이고, `provenance/`는 넣지 않습니다. 검사기가 자기 자신을 잠글 수 없어서, 그 약화는 구조가 아니라 과정으로 막습니다. Step 6과 7은 다른 사람이 맡고, CI가 `delta-lock` 태그가 있을 때 태그 안 코드로 검사를 다시 돌리고(`scripts/verify_delta_lock_from_tag.py`), 태그 뒤 `provenance/`, `scripts/`, `.github/`의 변경은 리뷰에서 봅니다. 그 세 경로는 잠금 대상이 아니라서 코드가 막지 못하고, 리뷰가 유일한 방어입니다. 이 목록 밖의 파일을 태그 뒤에 고치면 검사는 통과하지만 `changed_since_lock`이 바뀐 파일을 보고합니다. **(제안)**
-||||||| 56386b0
 **잠금이 덮는 코드.** `lock.json`이 경로 목록과 각 경로의 git 해시를 적고, Step 7 시작 검사가 HEAD에서 다시 계산해 비교합니다. 지금 목록은 `imputation/`, `scoring/`, `step7/`, `analysis/verdict.py`입니다. 판정표를 잠그는 이유는 규칙이 결과를 보기 전에 정해져야 하기 때문이고, `provenance/`는 넣지 않습니다. 검사기가 자기 자신을 잠글 수 없어서, 그 약화는 구조가 아니라 과정(Step 6과 7 작성자 분리, CI의 태그 검사, 태그 뒤 diff 리뷰)으로 막습니다. 이 목록 밖의 파일을 태그 뒤에 고치면 검사는 통과하지만 `changed_since_lock`이 바뀐 파일을 보고합니다. **(제안)**
-=======
 **잠금이 덮는 코드.** `lock.json`이 경로 목록과 각 경로의 git 해시를 적고, Step 7 시작 검사가 HEAD에서 다시 계산해 비교합니다. 지금 목록은 `types.py`(지운 칸과 stored noise를 정함), `imputation/`, `scoring/`, `step7/`, `analysis/verdict.py`, `run_step7.py`(어떤 모델을 어떤 값으로 돌릴지 정함)입니다. 판정표를 잠그는 이유는 규칙이 결과를 보기 전에 정해져야 하기 때문이고, `provenance/`는 넣지 않습니다. 검사기가 자기 자신을 잠글 수 없어서, 그 약화는 구조가 아니라 과정(Step 6과 7 작성자 분리, CI의 태그 검사, 태그 뒤 diff 리뷰)으로 막습니다. 이 목록 밖의 파일을 태그 뒤에 고치면 검사는 통과하지만 `changed_since_lock`이 바뀐 파일을 보고합니다. **(제안)**
->>>>>>> pr/4-lock-step7
 
 남는 구멍. Step 5 코드가 leaked part를 다시 계산할 수 있으므로, counterfactual imputation에 leaked part를 더해 actual imputation을 손으로 만들어 모델에 넣는 것은 막을 수 없습니다. 이 부분은 `AGENTS.md`의 규칙으로 지킵니다. 그리고 response의 크기는 `delta-lock` 전에 알 수 없습니다. 귀무 결과가 나오면 "측정했고 작다"고 말할 수 있도록 summary range가 k 8개 이상이라는 조건(Step 3)을 판정 0에 걸어 두었습니다.
 

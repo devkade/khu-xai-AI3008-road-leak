@@ -244,12 +244,8 @@ def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True) -
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "Step 6: lock")
     git(repo, "tag", "delta-lock")
-<<<<<<< HEAD
     git(repo, "push", "-q", "origin", "main", "--tags", check=False)
-||||||| 56386b0
-=======
     git(repo, "push", "-q", "origin", "main", "--tags")  # Step 6's pass condition: the tag is pushed
->>>>>>> pr/4-lock-step7
     clearance = verify_delta_lock(reg, require_push=False)
     if step7:
         import sys
