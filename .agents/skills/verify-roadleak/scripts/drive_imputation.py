@@ -39,8 +39,8 @@ def main() -> int:
     z = CounterfactualImputation(0.01)(pair, idx, noise)
     keep = np.ones(1024, bool)
     keep[idx] = False
-    r.check("fill keeps the shortcut image on the kept region", np.array_equal(z.reshape(3, -1)[:, keep], pair.shortcut.reshape(3, -1)[:, keep]))
-    r.check("fill is float64", z.dtype == np.float64)
+    r.check("imputation keeps the shortcut image on the kept region", np.array_equal(z.reshape(3, -1)[:, keep], pair.shortcut.reshape(3, -1)[:, keep]))
+    r.check("imputation is float64", z.dtype == np.float64)
     r.check("stored noise is deterministic for (seed, pair, k)", np.array_equal(noise, draw_stored_noise(1, pair.id, 20, 3, len(idx))))
     z0 = CounterfactualImputation(0.0)(pair, idx, noise)
     r.check("sigma scales exactly the stored noise", np.allclose((z - z0).reshape(3, -1)[:, idx], 0.01 * noise, atol=1e-12))

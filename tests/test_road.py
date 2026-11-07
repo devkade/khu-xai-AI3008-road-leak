@@ -73,7 +73,7 @@ class _OtherFill:
         return pair.shortcut.copy()
 
 
-def test_non_counterfactual_fill_needs_clearance(pairs, predict, tmp_path):
+def test_non_counterfactual_imputation_needs_clearance(pairs, predict, tmp_path):
     with pytest.raises(road.DeltaLockRequired):
         road.score_model(model_id="m0", predict=predict, pairs=pairs, rankings=rankings(pairs),
                          imputations=[_OtherFill()], noise_seeds=[1], spec=SPEC, out_dir=tmp_path)
@@ -81,7 +81,7 @@ def test_non_counterfactual_fill_needs_clearance(pairs, predict, tmp_path):
         DeltaLockClearance(object(), "t", "s")  # cannot be forged by hand
 
 
-def test_fill_that_changes_kept_region_is_rejected(pairs, predict, tmp_path):
+def test_imputation_that_changes_the_kept_region_is_rejected(pairs, predict, tmp_path):
     class Bad(_OtherFill):
         def __call__(self, pair, idx, noise):
             return pair.shortcut + 1.0

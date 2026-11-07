@@ -4,7 +4,7 @@ import pytest
 from roadleak import watermark
 
 
-def test_apply_blends_only_the_patch():
+def test_apply_blends_only_the_watermark_area():
     x = np.full((3, 32, 32), 0.5)
     y = watermark.apply(x, 12, 0.5)
     assert np.array_equal(y[:, :20], x[:, :20]) and np.array_equal(y[:, :, :20], x[:, :, :20])

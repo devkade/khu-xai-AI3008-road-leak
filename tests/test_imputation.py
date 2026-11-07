@@ -33,7 +33,7 @@ def test_erased_indices_follow_attribution_order():
     assert list(erased_indices(attr, 1, 0, 0)) == list(range(1023, 1013, -1))
 
 
-def test_draw_eps_is_deterministic_and_float64():
+def test_stored_noise_is_deterministic_and_float64():
     e = draw_stored_noise(1, 5, 10, 3, 50)
     assert e.dtype == np.float64 and e.shape == (3, 50)
     assert np.array_equal(e, draw_stored_noise(1, 5, 10, 3, 50))
@@ -48,7 +48,7 @@ def test_solve_rejects_float32_and_keeps_global_rng(pairs):
     assert np.array_equal(before, np.random.get_state()[1])
 
 
-def test_counterfactual_fill_keeps_kept_region_and_adds_eps(pairs):
+def test_counterfactual_imputation_keeps_the_kept_region(pairs):
     p = pairs[0]
     idx = erased_indices(np.zeros(1024), 30, 0, p.id)
     noise = draw_stored_noise(1, p.id, 30, 3, len(idx))
