@@ -113,7 +113,6 @@ def tag_prereg_v2(repo: Path, *, summary_range=(20, 40), min_n=None, alpha=0.3, 
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "Step 3: fix the summary range in prereg-v2")
     git(repo, "tag", "prereg-v2")
-    git(repo, "push", "-q", "origin", "main", "--tags", check=False)
 
 
 def toy_records(n: int = 20, size: int = 12, alpha: float = 0.3, seed: int = 0):
