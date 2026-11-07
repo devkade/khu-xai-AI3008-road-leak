@@ -47,8 +47,8 @@ def test_a_weakened_working_tree_verifier_does_not_hide_a_locked_path_change(wor
     world.git("commit", "-qam", "weaken verify.py and edit a locked path")
     try:
         result = run_script(world.repo)
-        assert result.returncode != 0
-        assert "locked path src/roadleak/scoring" in result.stderr
+        assert result.returncode != 0, "a locked-path change must fail the tagged verifier"
+        assert "LockError" in result.stderr  # the cause, without pinning the exact sentence
     finally:
         verify.write_text(original_verify)
         key.write_text(original_key)

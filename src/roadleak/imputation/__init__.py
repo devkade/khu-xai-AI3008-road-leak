@@ -56,7 +56,7 @@ class CounterfactualImputation:
 
 
 class LeakedImputation(ABC):
-    """Actual imputation and placebo imputation. Step 7 code only, and only with a clearance."""
+    """Contract for every imputation whose leaked-part scale is not zero. Step 7 code only, and only with a clearance."""
 
     label: str
 

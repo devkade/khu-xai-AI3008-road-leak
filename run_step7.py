@@ -42,6 +42,13 @@ def run_step7(
 ) -> dict[str, Any]:
     """`stop_after` exists so a test can interrupt the run in the middle and resume it."""
     clearance = verify_delta_lock(reg, require_push=require_push)
+    expected = reg.prereg_at(paths.PREREG_V1_TAG)
+    if float(expected["sigma"]) != float(spec.sigma):
+        raise RuntimeError(f"sigma {spec.sigma} is not the prereg value {expected['sigma']}")
+    if sorted(noise_seeds) != sorted(expected["noise_seeds_measure"]):
+        raise RuntimeError(f"noise seeds {list(noise_seeds)} are not the prereg value {expected['noise_seeds_measure']}")
+    if sorted(scales) != sorted(expected["leaked_part_scales"]):
+        raise RuntimeError(f"scales {list(scales)} are not the prereg value {expected['leaked_part_scales']}")
     values = DeltaLockValues(clearance)
     locked_ids = values.gate_passed_models.ids()
     if sorted(m.id for m in models) != sorted(locked_ids):

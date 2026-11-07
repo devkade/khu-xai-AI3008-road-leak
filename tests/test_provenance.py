@@ -30,6 +30,31 @@ def test_image_pair_cannot_be_constructed_directly(run_repo):
         ImagePair(0, label, clean, clean.copy(), sha_array(clean), "x" * 64, ShortcutDescriptor(size=12, alpha=0.5))
 
 
+def test_a_replaced_pair_is_refused(pairs):
+    """`dataclasses.replace` cannot smuggle a shortcut image in as the clean image."""
+    import dataclasses
+
+    with pytest.raises(ProvenanceError, match="load_image_pairs"):
+        dataclasses.replace(pairs[0], clean=pairs[0].shortcut)
+
+
+def test_the_manifest_must_equal_the_one_in_head(run_repo):
+    """Anchor 1 of Step 0: the committed manifest is the one the run uses. Editing it in the working copy is refused."""
+    from roadleak.provenance.run import Immutable
+
+    repo, _ = run_repo
+    run = Run(repo, "run-001")
+    assert run.preregistered().dataset_manifest().sha256
+    manifest = run.dir / "dataset-manifest.json"
+    original = manifest.read_bytes()
+    manifest.write_bytes(original.replace(b'"', b' "', 1))
+    try:
+        with pytest.raises(Immutable, match="differs from HEAD"):
+            Run(repo, "run-001").dataset_manifest()
+    finally:
+        manifest.write_bytes(original)
+
+
 def test_dataset_manifest_cannot_be_constructed_directly():
     with pytest.raises(ProvenanceError, match="Run.dataset_manifest"):
         DatasetManifest({}, "x" * 64)
@@ -60,25 +85,31 @@ def test_editing_the_committed_manifest_is_refused(run_repo):
     d.write_text(json.dumps({str(i): sha_array(c) for i, (_, c) in records.items()}))
 
 
+def _repo(path):
+    path.mkdir()
+    for args in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"]):
+        subprocess.run(["git", *args], cwd=path, check=True, capture_output=True)
+    (path / "README").write_text("x")
+    subprocess.run(["git", "add", "-A"], cwd=path, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=path, check=True, capture_output=True)
+    return path
+
+
 def test_write_once_refuses_a_second_write(tmp_path):
-    repo = tmp_path / "r"
-    repo.mkdir()
-    for a in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"]):
-        subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True)
-    run = Run(repo, "run-001")
+    run = Run(_repo(tmp_path / "r"), "run-001")
     run.write_once("checks/identity.json", b"{}")
     with pytest.raises(Immutable, match="already exists"):
         run.write_once("checks/identity.json", b"{}")
 
 
 def test_write_once_refuses_a_path_outside_the_run(tmp_path):
-    run = Run(tmp_path, "run-001")
+    run = Run(_repo(tmp_path / "r"), "run-001")
     with pytest.raises(Immutable, match="outside"):
         run.write_once("../escape.json", b"{}")
 
 
 def test_steps_3_and_later_need_the_prereg_v1_tag(tmp_path):
-    run = Run(tmp_path, "run-001")
+    run = Run(_repo(tmp_path / "r"), "run-001")
     with pytest.raises(PhaseError, match=PREREG_V1_TAG):
         run.preregistered()
 
@@ -90,6 +121,16 @@ def test_undecided_value_raises_with_its_step(tmp_path):
     assert cfg["sigma"] == 0.01
     with pytest.raises(Undecided, match="Step 3"):
         cfg["model_count"]
+
+
+def test_the_step0_proposal_is_refused_without_the_lock_writer_token(tmp_path):
+    from roadleak.provenance.prereg import load_for_lock_write
+
+    f = tmp_path / "p.yaml"
+    f.write_text("equivalence_bound: {value: 0.03, status: proposal, step: 0}\n")
+    with pytest.raises(DeltaLockRequired, match="lock.write"):
+        load(f).proposal("equivalence_bound")
+    assert load_for_lock_write(f).proposal("equivalence_bound") == 0.03
 
 
 def test_a_lock_owned_value_cannot_be_read_from_the_working_copy(tmp_path):
