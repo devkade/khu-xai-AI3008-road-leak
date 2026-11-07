@@ -105,7 +105,8 @@ def main() -> int:
     world.git("commit", "-qam", "weaken verify.py and edit a locked path")
     ci = _tag_verifier(repo)
     r.check("a weakened working-tree verifier does not hide a locked-path change in CI",
-            ci.returncode != 0 and "LockError" in ci.stderr, (ci.stderr.strip().splitlines() or [""])[-1][:70])
+            ci.returncode != 0 and "LockError" in ci.stderr and "locked path" in ci.stderr,
+            (ci.stderr.strip().splitlines() or [""])[-1][:70])
     return r.finish()
 
 
