@@ -221,7 +221,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 | 채움 dtype | float64로 계산·저장, 모델 입력만 float32 | Step 0 | 제안 (2절의 dtype 동작 때문) |
 | NLI 이웃 가중치 | 직접 이웃 1/6, 대각 1/12 | Quantus | 출처(Quantus 코드) |
 | exposure 기준 | leaked part **전체 노름 ÷ noise 노름 ≥ `exposure_min_ratio`** (watermark를 덮은 정도는 조건에 넣지 않음). 값은 `configs/prereg.yaml`에서 읽음. σ=0.01에서 1.0이고, σ=0.01의 측정 비율이 5~13배라 배수를 1~3으로 바꿔도 exposure인 k가 같음. σ=0.1은 같은 배수에서 k가 13/14로 거의 줄지 않으므로 확장에서 따로 정함 | Step 0 (팀 결정, #21). σ별 값은 확장 전에 | **확인됨** (합성 사진 측정). σ=0.1의 기준은 **미정** |
-| summary range | exposure인 k 중 counterfactual imputation의 정답 class 확률이 0.1과 0.9 사이인 k가, random ranking을 뺀 4 method 중 2개 이상에서 나오는 k. k 8개 이상 | 조건은 Step 0, 확률 임계값과 k 목록은 Step 3(파일럿에서 고정) | 제안. 0.1과 0.9는 어림이라 Step 3 결과를 보고 `prereg-v2`에 확정 |
+| summary range | exposure인 k 중 counterfactual imputation의 정답 class 확률이 `probability_window`(0.1~0.9) 안인 k가, random ranking을 뺀 4 method 중 `min_methods`(2)개 이상에서 나오는 k. k 8개 이상 | 조건은 Step 0, 확률 창과 k 목록은 Step 3(`pilot.py`, `prereg-v2`에 고정) | **확인됨** (규칙). 값은 Step 3. k가 8개 미만이면 `PilotError`로 Step 3 실패 |
 | 순서가 확실한 쌍의 최소 개수 N | 미정 | 조건은 Step 0, 값은 Step 3(파일럿의 counterfactual 점수 차이를 보고 `prereg-v2`에 고정) | **미정** (파일럿은 모델 1개라 구간이 거침. 6쌍 중 몇 쌍이 남는지 보고 정함. 처음에는 낮은 값으로 시작하는 편이 안전해 보임) |
 | leaked part scale | 0, 0.5, 1 | Step 0 | 제안 |
 | placebo leaked part | 초록 (0, 255, 0) watermark, 같은 크기와 위치. 각 (사진, method, k)에서 크기를 leaked part와 맞춤 | Step 0 (맞추는 규칙은 Step 6에서 잠금) | 제안 |
