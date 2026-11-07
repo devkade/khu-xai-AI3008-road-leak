@@ -6,9 +6,9 @@
 
 - **GT1.** shortcut을 무시하는 모델의 gate는 0.
 - **GT2.** shortcut만 읽는 모델의 gate는 1.
-- **GT3.** 검증 사진 중 대상 class만 씀. train(모델이 본 사진)도 test(측정 사진)도 쓰지 않음.
-- **GT4.** 임계값은 prereg의 `gate_main_min`(0.8)과 `gate_negative_control_max`(0.1). 코드에 상수로 두지 않음.
-- **GT5.** `models/gate.json`은 한 번만 쓰고, 행 키는 `id`, `role`, `gate`, `checkpoint_sha256`(잠금이 읽는 그 키).
+- **GT3.** 검증 사진 중 대상 class만 씀. `validation_ids`를 주면 그 밖의 id는 거부. train(모델이 본 사진)도 test(측정 사진)도 쓰지 않음.
+- **GT4.** 임계값은 prereg의 `gate_main_min`(0.8)과 `gate_negative_control_max`(0.1). 코드에 상수로 두지 않음. 파일럿 역할은 기준이 없어 `GateError`.
+- **GT5.** `models/gate.json`은 한 번만 쓰고, 행 키는 `id`, `role`, `gate`, `checkpoint_sha256`(잠금이 읽는 그 키). 중복 id, 빈 목록, sha256 형식이 아니면 거부.
 
 ## How to get to it (user POV)
 
