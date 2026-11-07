@@ -71,23 +71,23 @@ uv sync --locked                      # .venv와 고정 버전 설치
 
 ## 이 skill이 기술하는 코드
 
-| drive | 기술하는 코드 | 마지막 확인 커밋 |
-|---|---|---|
-| `imputation` | `imputation/__init__.py`, `types.py`(`erased_region`, `draw_stored_noise`) | `b4d8ce5` |
-| `scoring` | `scoring/{cells,collect,key}.py`, `provenance/run.py`(`write_once`) | `11b9bb3` |
-| `lock` | `provenance/lock/*`, `step7/*`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `5ea8b86` |
-| `exposure` | `attribution/model_free.py`, `exposure.py`, `imputation.leaked_part_size` | `b4d8ce5` |
-| `attribution` | `attribution/methods.py` | `f379135` |
-| `data` | `data.py`, `types.load_image_pairs`/`require` | `a703774` |
-| `gate` | `models/gate.py`, `models/alpha.py` | `f0bfc5a` |
-| `checks` | `checks/step1.py` | `5423754` |
-| `pilot` | `pilot.py` | `a66f4d3` |
-| `pairs` | `analysis/pairs.py` | `ae7c952` |
-| `verdict` | `analysis/stats.py`, `analysis/verdict.py` | `11b9bb3` |
-| `end_to_end` | 위 모듈 전체의 배선 | 이 PR |
-| `invariants` | `tests/test_invariants.py` | `3ae7e44` |
+| drive | 기술하는 코드 | 마지막 코드 변경 | 마지막 확인 |
+|---|---|---|---|
+| `imputation` | `imputation/__init__.py`, `types.py`(`erased_region`/`draw_stored_noise`/`ImagePair`) | `b4d8ce5` | `441d10f` |
+| `scoring` | `scoring/{cells,collect,key}.py`, `provenance/run.py`(`write_once`) | `25a08a0` | `441d10f` |
+| `lock` | `provenance/lock/*`, `step7/*`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `a049619` | `441d10f` |
+| `exposure` | `attribution/model_free.py`, `exposure.py`, `imputation.leaked_part_size` | `b4d8ce5` | `441d10f` |
+| `attribution` | `attribution/methods.py` | `f379135` | `441d10f` |
+| `data` | `data.py`, `types.load_image_pairs`/`DatasetManifest.require` | `a703774` | `441d10f` |
+| `gate` | `models/gate.py`, `models/alpha.py` | `f0bfc5a` | `441d10f` |
+| `checks` | `checks/step1.py` | `5423754` | `441d10f` |
+| `pilot` | `pilot.py` | `a66f4d3` | `441d10f` |
+| `pairs` | `analysis/pairs.py` | `ae7c952` | `441d10f` |
+| `verdict` | `analysis/stats.py`, `analysis/verdict.py` | `441d10f` | `441d10f` |
+| `end_to_end` | 위 모듈 전체의 배선 | `441d10f` | `441d10f` |
+| `invariants` | `tests/test_invariants.py` | `11b9bb3` | `441d10f` |
 
-**덮지 않는 것.** 실제 학습(Step 4·PR8b), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행. `analysis/verdict.py`는 이제 잠금 대상이고 판정 규칙이 코드로 있습니다.
+**덮지 않는 것.** 실제 학습(Step 4·PR8b, #22), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `441d10f`는 열세 drive를 모두 한 번에 돌려 확인한 커밋입니다.
 
 
 **덮지 않는 것.** `analysis/verdict.py`는 아직 스텁입니다. Step 3·4·5·8·9의 파이프라인(학습, 파일럿, 쌍, 판정)은 코드가 생기면 drive를 추가해야 합니다. 실제 CIFAR-10 다운로드 경로, 실제 ResNet-18, GitHub Actions 러너 위에서의 실행은 이 skill이 확인하지 않습니다.
