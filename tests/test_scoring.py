@@ -8,6 +8,7 @@ import pytest
 
 from roadleak.imputation import CounterfactualImputation, LeakedImputation
 from roadleak.provenance.prereg import DeltaLockRequired
+from roadleak.provenance.run import Run
 from roadleak.scoring.cells import CorruptCell, StaleCell, score_cells
 from roadleak.scoring.collect import (
     ManifestError,
@@ -83,11 +84,26 @@ def test_collect_refuses_a_deleted_shard(run, pairs):
                 noise_seeds=[1, 2], spec=SPEC)
 
 
-def test_rows_do_not_depend_on_batch_size(run, pairs):
+def test_rows_do_not_depend_on_batch_size(tmp_path, pairs, run_repo):
+    """The one promise the cell key cannot keep: `batch` is not in it, so a changed batch must not change a number."""
+    import shutil
+
+
+    repo, _ = run_repo
+    second = tmp_path / "repo-two"
+    shutil.copytree(repo, second)  # a copy keeps its own out/run-001 and the same committed manifest
+    runs = [Run(repo, "run-001").preregistered(), Run(second, "run-001").preregistered()]
+    for run_dir in runs:
+        for stale in (run_dir.dir / "scores").glob("**/*.parquet") if (run_dir.dir / "scores").exists() else []:
+            stale.unlink()
     m = model()
-    score(run, pairs, m, spec=RoadSpec(ks=SPEC.ks, sigma=SPEC.sigma, tie_seed=0, batch=256))
-    a = pd.read_parquet(run.dir / "scores/counterfactual/m0/1-r1-counterfactual.parquet")
-    assert len(a) == len(SPEC.ks) * len(pairs)
+    for run_dir, batch in zip(runs, (2, 256), strict=True):
+        score_cells(run_dir, model=m, pairs=pairs, rankings=maps(pairs), imputation=CounterfactualImputation(),
+                    noise_seeds=[1], spec=RoadSpec(ks=SPEC.ks, sigma=0.01, tie_seed=0, batch=batch))
+    rel = "scores/counterfactual/m0/1-r1-counterfactual.parquet"
+    a = pd.read_parquet(runs[0].dir / rel)
+    b = pd.read_parquet(runs[1].dir / rel)
+    pd.testing.assert_frame_equal(a.reset_index(drop=True), b.reset_index(drop=True))
 
 
 def test_the_same_inputs_produce_the_same_key(pairs):
@@ -157,8 +173,30 @@ def test_a_leaked_imputation_without_a_clearance_is_refused(run, pairs):
         def apply(self, pair, region, z_cf):
             return z_cf
 
-    with pytest.raises(DeltaLockRequired, match="step7"):
-        Evil.__init__(Evil.__new__(Evil), clearance=None)
+    Evil.__module__ = "roadleak.step7.evil"  # pass the module check so the clearance check is the one under test
+    with pytest.raises(DeltaLockRequired, match="DeltaLockClearance"):
+        Evil(clearance=None)
+    with pytest.raises(DeltaLockRequired, match="DeltaLockClearance"):
+        Evil(clearance=object())
+
+
+def test_an_imputation_built_under_another_lock_is_refused(run, pairs):
+    """The second wall: a leaked imputation carries the lock commit it was built under."""
+    class Evil(LeakedImputation):
+        label = "actual-s1"
+
+        def params(self):
+            return {}
+
+        def apply(self, pair, region, z_cf):
+            return z_cf
+
+    Evil.__module__ = "roadleak.step7.evil"
+    imputation = Evil.__new__(Evil)
+    imputation.lock_commit = "0" * 40
+    with pytest.raises(DeltaLockRequired):
+        score_cells(run, model=model(), pairs=pairs, rankings=maps(pairs), imputation=imputation,
+                    noise_seeds=[1], spec=SPEC, clearance=None)
 
 
 def test_only_known_imputation_types_are_scored(run, pairs):

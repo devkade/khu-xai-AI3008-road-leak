@@ -16,6 +16,8 @@ import yaml
 
 from roadleak.paths import DELTA_LOCK_TAG, PREREG_V1_TAG, PREREG_V2_TAG
 
+_LOCK_WRITER = object()
+
 
 class PreregError(RuntimeError):
     pass
@@ -48,9 +50,10 @@ SOURCE_TAG: dict[str, str] = {
 
 
 class Prereg:
-    def __init__(self, entries: dict[str, dict[str, Any]], source: str):
+    def __init__(self, entries: dict[str, dict[str, Any]], source: str, *, _writer_token: object = None):
         self._entries = entries
         self.source = source
+        self._writer_token = _writer_token
 
     @classmethod
     def from_bytes(cls, data: bytes, source: str) -> Prereg:
@@ -75,7 +78,15 @@ class Prereg:
         return entry["value"]
 
     def proposal(self, name: str) -> Any:
-        """The Step 0 proposal for a lock-owned value. Only `lock.write` may use it; everything else reads the tag."""
+        """The Step 0 proposal for a lock-owned value. Refused unless the caller holds the lock-writer token.
+
+        Everything else reads these values from the `delta-lock` tag through `DeltaLockValues`; this method exists so
+        that `lock.write` can build `lock.json` from the team's Step 0 proposal.
+        """
+        if getattr(self, "_writer_token", None) is not _LOCK_WRITER:
+            raise DeltaLockRequired(
+                f"'{name}' is a lock-owned value: only lock.write may read the proposal, everything else reads the tag"
+            )
         if SOURCE_TAG.get(name) != DELTA_LOCK_TAG:
             raise WrongSourceTag(f"'{name}' is not a lock-owned value; read it with Prereg[...]")
         return self._value(name)
@@ -87,3 +98,8 @@ class Prereg:
 def load(path: str | Path) -> Prereg:
     """Working-copy prereg, for Steps 0-2 only (before the prereg-v1 tag exists)."""
     return Prereg.from_bytes(Path(path).read_bytes(), "working copy")
+
+
+def load_for_lock_write(path: str | Path) -> Prereg:
+    """The only way to hold the token that `Prereg.proposal` demands. Called by `lock.write` alone."""
+    return Prereg(yaml.safe_load(Path(path).read_bytes()), "working copy", _writer_token=_LOCK_WRITER)

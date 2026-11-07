@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 """Step 7: the only package that builds an imputation with a leaked part (docs/experiment.md 3.2 item 1).
 
 The seal is physical. Importing this package from anywhere except `run_step7` or `roadleak.step7` itself raises
@@ -25,3 +26,8 @@ if _by not in ALLOWED_IMPORTERS and not _by.startswith(__name__):
     raise ImportError(
         f"{__name__} is Step 7 code; {_by} may not import it. Only {ALLOWED_IMPORTERS} may (docs/experiment.md 3.2)"
     )
+||||||| 15e9f28
+"""Everything that may touch the delta-lock lives here. Actual-imputation fills are added to this package only."""
+=======
+"""Everything that may touch the delta-lock lives here. Actual imputations are added to this package only."""
+>>>>>>> pr/3-scoring
