@@ -24,17 +24,34 @@ def shortcut_area(descriptor: ShortcutDescriptor, height: int = 32, width: int =
 
 
 def shortcut_neighbor_ring(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
-    """Pixels outside the area that touch it by 8-connectivity. They are the area's NLI neighbours."""
+    """Pixels outside the area that touch it by 8-connectivity. They are the area's NLI neighbours.
+
+    The shift is done with slices, not `np.roll`: rolling wraps the far edge onto the first row and column, which
+    would put pixels that never touch the area into the ring (and into every exposure number that uses it).
+    """
     area = shortcut_area(descriptor, height, width).reshape(height, width)
-    grown = np.zeros_like(area)
-    for dr in (-1, 0, 1):
-        for dc in (-1, 0, 1):
-            grown |= np.roll(np.roll(area, dr, axis=0), dc, axis=1)
+    grown = area.copy()
+    grown[1:, :] |= area[:-1, :]
+    grown[:-1, :] |= area[1:, :]
+    grown[:, 1:] |= area[:, :-1]
+    grown[:, :-1] |= area[:, 1:]
+    for dr, dc in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        shifted = np.zeros_like(area)
+        src_r = slice(max(0, -dr), height - max(0, dr))
+        dst_r = slice(max(0, dr), height - max(0, -dr))
+        src_c = slice(max(0, -dc), width - max(0, dc))
+        dst_c = slice(max(0, dc), width - max(0, -dc))
+        shifted[dst_r, dst_c] = area[src_r, src_c]
+        grown |= shifted
     return (grown & ~area).ravel()
 
 
 def _ordered_map(first: np.ndarray, height: int = 32, width: int = 32) -> np.ndarray:
-    """Importance 0 everywhere except `first`, where it decreases in reading order so the order is deterministic."""
+    """Importance 0 everywhere except `first`, where it decreases in reading order so the order is deterministic.
+
+    Every pixel outside `first` keeps 0, so those are ties and `erased_region` breaks them with its per-pair seed.
+    The ranking fixes which pixels come first, not the order of everything after them.
+    """
     n_first = int(first.sum())
     if n_first == 0:
         raise ValueError("the ranking has no pixel to rank first")

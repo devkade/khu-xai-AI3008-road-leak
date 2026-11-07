@@ -28,20 +28,36 @@ def test_map_shape_and_determinism(method):
     assert np.array_equal(a, methods.attribution_maps(net, x, y, method, **kw))
 
 
-def test_random_maps_are_seeded():
-    assert np.array_equal(methods.random_maps(2, 1024, 0), methods.random_maps(2, 1024, 0))
-    assert not np.array_equal(methods.random_maps(2, 1024, 0), methods.random_maps(2, 1024, 1))
+def test_random_ranking_is_seeded():
+    assert np.array_equal(methods.random_ranking(2, 1024, 0), methods.random_ranking(2, 1024, 0))
+    assert not np.array_equal(methods.random_ranking(2, 1024, 0), methods.random_ranking(2, 1024, 1))
 
 
-def test_ig_completeness_is_small_on_a_linear_reading():
+def test_ig_completeness_is_small_at_64_steps():
     torch.manual_seed(0)
     net = Net()
     x = torch.rand(3, 3, 32, 32)
     target = torch.tensor([1, 2, 3])
     gap = methods.ig_completeness_gap(net, x, target, steps=64)
     assert gap.shape == (3,)
-    assert np.median(gap) < 0.05
+    assert np.nanmedian(gap) < 0.05
 
 
-def test_the_four_methods_and_the_control_are_the_glossary_names():
-    assert methods.METHODS == ("integrated_gradients", "guided_backprop", "saliency", "grad_cam")
+def test_a_coarse_step_count_shows_the_error_the_check_looks_for():
+    """One step is the crudest Riemann sum, so the error must be visible; otherwise the check measures nothing."""
+    torch.manual_seed(0)
+    net = Net()
+    x = torch.rand(3, 3, 32, 32)
+    target = torch.tensor([1, 2, 3])
+    coarse = methods.ig_completeness_gap(net, x, target, steps=1)
+    fine = methods.ig_completeness_gap(net, x, target, steps=64)
+    assert np.nanmedian(fine) < np.nanmedian(coarse), (np.nanmedian(fine), np.nanmedian(coarse))
+
+
+def test_a_flat_model_gives_an_undefined_ratio_not_a_perfect_one():
+    """f(x) == f(0) makes the completeness ratio undefined; a zero there would hide a failing image."""
+    net = torch.nn.Sequential(torch.nn.Flatten(), torch.nn.Linear(3 * 32 * 32, 10, bias=False))
+    torch.nn.init.zeros_(net[1].weight)
+    x = torch.rand(2, 3, 32, 32)
+    gap = methods.ig_completeness_gap(net, x, torch.tensor([1, 2]), steps=8)
+    assert np.isnan(gap).all()

@@ -19,6 +19,7 @@ from roadleak.provenance.lock.schema import (
     LockFile,
     OrderCertainPairs,
 )
+from roadleak.provenance.prereg import as_lock_writer
 from roadleak.provenance.run import Preregistered
 from roadleak.types import sha_bytes
 
@@ -58,7 +59,7 @@ def write_lock(reg: Preregistered) -> Path:
     OrderCertainPairs.from_bytes(pairs_blob)  # schema check before anything is locked
     manifest_blob = _committed(reg, paths.COUNTERFACTUAL_MANIFEST)
     v2 = reg.prereg_at(paths.PREREG_V2_TAG)
-    proposal = reg.prereg_at(paths.PREREG_V1_TAG)  # the team's Step 0 proposal for the lock-owned values
+    proposal = as_lock_writer(reg.prereg_at(paths.PREREG_V1_TAG))  # the team's Step 0 proposal
     lock = LockFile(
         schema_version=SCHEMA_VERSION,
         run=reg.name,
