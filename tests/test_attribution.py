@@ -51,6 +51,7 @@ def test_a_coarse_step_count_shows_the_error_the_check_looks_for():
     target = torch.tensor([1, 2, 3])
     coarse = methods.ig_completeness_gap(net, x, target, steps=1)
     fine = methods.ig_completeness_gap(net, x, target, steps=64)
+    assert np.nanmedian(coarse) > 0.05, np.nanmedian(coarse)  # the check would ask for 128 steps here
     assert np.nanmedian(fine) < np.nanmedian(coarse), (np.nanmedian(fine), np.nanmedian(coarse))
 
 
