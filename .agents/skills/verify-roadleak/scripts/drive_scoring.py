@@ -18,7 +18,7 @@ def main() -> int:
     args = parse()
     out = Path(args.out)
     r = Report("scoring", out)
-    pairs = make_pairs(3)
+    pairs = make_pairs(out, 3)
     rankings = {k: np.random.default_rng(i).random((3, 1024)) for i, k in enumerate(("r1", "r2"))}
     shards = out / "scratch" / "shards"
 

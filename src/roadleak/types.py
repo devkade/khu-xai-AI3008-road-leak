@@ -1,0 +1,234 @@
+"""Core types. Names come from GLOSSARY.md.
+
+`ImagePair` is the one data type the whole experiment reads, so it carries its own provenance:
+the sha256 of the clean image as the dataset manifest records it, the sha256 of that manifest file,
+and the `ShortcutDescriptor` that produced the shortcut image. Its constructor is private; only
+`load_image_pairs` issues one, and only against a `DatasetManifest`, which in turn is issued only by
+`Run.dataset_manifest()` from the committed file anchored in the prereg-v1 tag.
+
+The scorer does not take the manifest from its caller. It fetches the committed one itself and calls
+`DatasetManifest.require(pair)`, so `ImagePair(clean=shortcut, shortcut=shortcut)` cannot be smuggled
+through the counterfactual path to produce an actual imputation (docs/experiment.md 3.2).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal
+
+import numpy as np
+
+WATERMARK_COLOR = (255, 0, 255)  # magenta (docs/experiment.md 5)
+
+
+class ProvenanceError(RuntimeError):
+    pass
+
+
+def sha_bytes(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def sha_array(a: np.ndarray) -> str:
+    c = np.ascontiguousarray(a)
+    return sha_bytes(f"{c.dtype.str}{c.shape}".encode() + c.tobytes())
+
+
+@dataclass(frozen=True)
+class ShortcutDescriptor:
+    """How the shortcut image was made from the clean image (주 조건 pc=100%: one watermark)."""
+
+    size: int
+    alpha: float
+    color: tuple[int, int, int] = WATERMARK_COLOR
+    corner: Literal["br"] = "br"
+
+    def as_json(self) -> dict[str, Any]:
+        return {"size": self.size, "alpha": self.alpha, "color": list(self.color), "corner": self.corner}
+
+
+def apply_shortcut(clean: np.ndarray, d: ShortcutDescriptor) -> np.ndarray:
+    """(1 - alpha) clean + alpha color on a square watermark area (docs/experiment.md 1, 5). float64 in and out."""
+    if clean.dtype != np.float64 or clean.ndim != 3:
+        raise TypeError("apply_shortcut needs a float64 (C,H,W) clean image")
+    c, h, w = clean.shape
+    p = np.asarray(d.color, dtype=np.float64).reshape(c, 1, 1) / 255.0
+    out = clean.copy()
+    out[:, h - d.size :, w - d.size :] = (1 - d.alpha) * clean[:, h - d.size :, w - d.size :] + d.alpha * p
+    return out
+
+
+_ISSUED = object()
+
+
+@dataclass(frozen=True, init=False)
+class ImagePair:
+    """clean image, shortcut image, label, id. float64 (C,H,W). Built by `load_image_pairs` only.
+
+    The constructor demands a private token, so `dataclasses.replace` cannot copy one into an existing pair, and both
+    arrays are marked read-only, which stops an accidental `pair.clean[...] = ...` (Python cannot stop a caller who
+    calls `setflags(write=True)` on purpose). The real check is re-deriving the pixels against the committed dataset
+    manifest: `DatasetManifest.require`, which the scoring loop (PR3) calls before it scores anything
+    (docs/experiment.md 3.2).
+    """
+
+    id: int
+    label: int
+    clean: np.ndarray
+    shortcut: np.ndarray
+    clean_record_sha256: str
+    manifest_sha256: str
+    descriptor: ShortcutDescriptor
+
+    def __init__(self, id, label, clean, shortcut, clean_record_sha256, manifest_sha256, descriptor, *, _token=None):
+        if _token is not _ISSUED:
+            raise ProvenanceError("ImagePair is issued by types.load_image_pairs only (provenance, docs/experiment.md 3.2)")
+        for name in ("clean", "shortcut"):
+            a = clean if name == "clean" else shortcut
+            if a.dtype != np.float64 or a.ndim != 3:
+                raise TypeError(f"ImagePair.{name} must be a float64 (C,H,W) array")
+        if clean.shape != shortcut.shape:
+            raise ValueError("clean and shortcut must have the same shape")
+        for a in (clean, shortcut):
+            a.setflags(write=False)  # stops an accidental in-place write; the real check is `DatasetManifest.require`
+        for name, value in (("id", id), ("label", label), ("clean", clean), ("shortcut", shortcut),
+                            ("clean_record_sha256", clean_record_sha256), ("manifest_sha256", manifest_sha256),
+                            ("descriptor", descriptor)):
+            object.__setattr__(self, name, value)
+
+
+@dataclass(frozen=True, init=False)
+class DatasetManifest:
+    """id -> sha256 of the clean image, from the committed out/<run>/dataset-manifest.json.
+
+    Issued by `Run.dataset_manifest()` alone. A caller cannot hand the loader a manifest of its own making,
+    and the scorer never accepts one as an argument; it fetches this object itself (docs/experiment.md 3.2).
+    """
+
+    entries: Mapping[int, str]
+    sha256: str
+
+    def __init__(self, entries: Mapping[int, str], sha256: str, *, _token=None):
+        if _token is not _ISSUED:
+            raise ProvenanceError("DatasetManifest is issued by Run.dataset_manifest() only")
+        object.__setattr__(self, "entries", entries)
+        object.__setattr__(self, "sha256", sha256)
+
+    def __getitem__(self, pair_id: int) -> str:
+        return self.entries[pair_id]
+
+    def require(self, pair: ImagePair) -> None:
+        """The scorer's check. Every claim in the pair is re-derived from this manifest and the pixels."""
+        if pair.manifest_sha256 != self.sha256:
+            raise ProvenanceError(
+                f"pair {pair.id} was issued against dataset manifest {pair.manifest_sha256[:12]}, "
+                f"the committed one is {self.sha256[:12]}"
+            )
+        want = self.entries.get(pair.id)
+        if want is None:
+            raise ProvenanceError(f"pair {pair.id} is not in the committed dataset manifest")
+        got = sha_array(pair.clean)
+        if want != got:
+            raise ProvenanceError(
+                f"pair {pair.id}: clean image sha256 {got[:12]} is not the committed manifest's {want[:12]}"
+            )
+        if pair.clean_record_sha256 != got:
+            raise ProvenanceError(f"pair {pair.id}: the recorded clean sha256 does not match the pixels")
+        if not np.array_equal(apply_shortcut(pair.clean, pair.descriptor), pair.shortcut):
+            raise ProvenanceError(f"pair {pair.id}: shortcut image is not apply_shortcut(descriptor, clean)")
+
+
+def load_image_pairs(
+    records: Mapping[int, tuple[int, np.ndarray]],
+    manifest: DatasetManifest,
+    descriptor: ShortcutDescriptor,
+) -> tuple[ImagePair, ...]:
+    """The only issuer of ImagePair.
+
+    `records` is id -> (label, clean image) from the dataset, `manifest` is the committed dataset manifest that
+    `Run.dataset_manifest()` issued. A clean image that is not in it is refused, so a shortcut image cannot be
+    passed off as a clean image, and a caller cannot bring its own manifest.
+    """
+    if not isinstance(manifest, DatasetManifest):
+        raise ProvenanceError("load_image_pairs needs the DatasetManifest from Run.dataset_manifest()")
+    pairs = []
+    for pid, (label, clean) in sorted(records.items()):
+        if clean.dtype != np.float64:
+            raise TypeError(f"pair {pid}: the dataset record must be float64")
+        want = manifest.entries.get(pid)
+        got = sha_array(clean)
+        if want is None:
+            raise ProvenanceError(f"pair {pid} is not in the dataset manifest")
+        if want != got:
+            raise ProvenanceError(f"pair {pid}: clean image sha256 {got[:12]} is not the manifest's {want[:12]}")
+        pairs.append(
+            ImagePair(pid, label, clean, apply_shortcut(clean, descriptor), got, manifest.sha256, descriptor, _token=_ISSUED)
+        )
+    return tuple(pairs)
+
+
+def image_pairs_sha256(pairs: Sequence[ImagePair]) -> str:
+    """Content hash of the image pairs, including provenance. Part of the scoring cell key."""
+    parts = [
+        f"{p.id}:{p.label}:{p.clean_record_sha256}:{p.manifest_sha256}:{sha_array(p.shortcut)}:{p.descriptor.as_json()}"
+        for p in pairs
+    ]
+    return sha_bytes("|".join(parts).encode())
+
+
+@dataclass(frozen=True)
+class ErasedRegion:
+    """The pixels ROAD erases for one (image pair, ranking, k). `idx` is flat over H*W."""
+
+    pair_id: int
+    k: int
+    idx: np.ndarray
+
+
+@dataclass(frozen=True)
+class StoredNoise:
+    """The epsilon drawn from our seed and shared by every imputation of the same (seed, pair, k)."""
+
+    noise_seed: int
+    pair_id: int
+    k: int
+    values: np.ndarray  # (C, m) float64
+
+
+@dataclass(frozen=True)
+class RoadSpec:
+    ks: tuple[int, ...]
+    sigma: float
+    tie_seed: int
+    batch: int = 256  # not in the cell key: it must not change a number
+
+    def as_json(self) -> dict[str, Any]:
+        return {"ks": list(self.ks), "sigma": self.sigma, "tie_seed": self.tie_seed}
+
+    def digest(self, pairs: Sequence[ImagePair]) -> str:
+        """Known defect (PR3 fixes it): covers only the spec and the pair ids, so new weights reuse old shards."""
+        body = json.dumps({"ks": self.ks, "sigma": self.sigma, "tie_seed": self.tie_seed, "pairs": [p.id for p in pairs]})
+        return hashlib.sha256(body.encode()).hexdigest()[:16]
+
+
+def erased_count(k: int, n_pix: int) -> int:
+    """Quantus rule int(n_pix * k / 100), rounded down (docs/experiment.md 2, 5)."""
+    return int(n_pix * k / 100)
+
+
+def erased_region(attr: np.ndarray, k: int, tie_seed: int, pair_id: int) -> ErasedRegion:
+    a = np.asarray(attr, dtype=np.float64).ravel()
+    if not np.isfinite(a).all():
+        raise ValueError("attribution map contains non-finite values")
+    tie = np.random.default_rng([tie_seed, pair_id]).random(a.size)
+    idx = np.lexsort((tie, -a))[: erased_count(k, a.size)]
+    return ErasedRegion(pair_id, k, idx)
+
+
+def draw_stored_noise(noise_seed: int, pair_id: int, k: int, channels: int, m: int) -> StoredNoise:
+    """Drawn once per (seed, pair, k) by the scoring loop. Both imputations receive this one object."""
+    rng = np.random.default_rng(np.random.SeedSequence([noise_seed, pair_id, k]))
+    return StoredNoise(noise_seed, pair_id, k, rng.standard_normal((channels, m)))

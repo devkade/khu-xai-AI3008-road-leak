@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from roadleak import watermark
-from roadleak.imputation import ImagePair
+from roadleak.provenance.run import Run
+from roadleak.types import ShortcutDescriptor, load_image_pairs, sha_array
 
 
 def parse() -> argparse.Namespace:
@@ -18,13 +18,23 @@ def parse() -> argparse.Namespace:
     return p.parse_args()
 
 
-def make_pairs(n: int = 3, size: int = 12, alpha: float = 0.5, seed: int = 0) -> list[ImagePair]:
+def make_pairs(out: Path, n: int = 3, size: int = 12, alpha: float = 0.5, seed: int = 0):
+    """Issue image pairs the only way the code allows: against a committed dataset manifest in a scratch repository."""
+    repo = out / "scratch" / "datarepo"
     rng = np.random.default_rng(seed)
-    pairs = []
-    for i in range(n):
-        x = rng.random((3, 32, 32)) * 0.6 + 0.2
-        pairs.append(ImagePair(id=i, label=3, clean=x, shortcut=watermark.apply(x, size, alpha)))
-    return pairs
+    records = {i: (3, rng.random((3, 32, 32)) * 0.6 + 0.2) for i in range(n)}
+    if not repo.exists():
+        repo.mkdir(parents=True)
+        git(repo, "init", "-q")
+        git(repo, "config", "user.email", "verify@example.invalid")
+        git(repo, "config", "user.name", "verify")
+        d = repo / "out" / "run-001"
+        d.mkdir(parents=True)
+        (d / "dataset-manifest.json").write_text(json.dumps({str(i): sha_array(c) for i, (_, c) in records.items()}))
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", "dataset manifest")
+    manifest = Run(repo, "run-001").dataset_manifest()
+    return list(load_image_pairs(records, manifest, ShortcutDescriptor(size=size, alpha=alpha)))
 
 
 def predictor(seed: int = 1):

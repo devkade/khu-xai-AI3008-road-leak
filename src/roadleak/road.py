@@ -4,11 +4,8 @@
 crashed run is repaired by calling it again. `collect` checks the row count of every expected cell before anything is averaged.
 """
 
-import hashlib
-import json
 import os
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -17,19 +14,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from roadleak.clearance import DeltaLockClearance
-from roadleak.imputation import (
-    COUNTERFACTUAL,
-    ImagePair,
-    Imputation,
-    draw_stored_noise,
-    erased_indices,
-)
+from roadleak.imputation import COUNTERFACTUAL, Imputation
+from roadleak.provenance.prereg import DeltaLockRequired
+from roadleak.types import ImagePair, RoadSpec, draw_stored_noise, erased_region
 
 Predictor = Callable[[np.ndarray], np.ndarray]  # float32 (B,C,H,W) -> probabilities (B,K)
-
-
-class DeltaLockRequired(RuntimeError):
-    pass
 
 
 class SpecMismatch(RuntimeError):
@@ -38,20 +27,6 @@ class SpecMismatch(RuntimeError):
 
 class RowCountError(RuntimeError):
     pass
-
-
-@dataclass(frozen=True)
-class RoadSpec:
-    ks: tuple[int, ...]
-    sigma: float
-    tie_seed: int
-    batch: int = 256
-
-    def digest(self, pairs: Sequence[ImagePair]) -> str:
-        body = json.dumps(
-            {"ks": self.ks, "sigma": self.sigma, "tie_seed": self.tie_seed, "pairs": [p.id for p in pairs]}
-        )
-        return hashlib.sha256(body.encode()).hexdigest()[:16]
 
 
 def _shard_path(out_dir: Path, model_id: str, seed: int, ranking: str, imputation: str) -> Path:
@@ -76,9 +51,10 @@ def _score_cell(predict, pairs, attrs, imputation, seed, spec, model_id, ranking
     for k in spec.ks:
         zs, meta = [], []
         for pair, attr in zip(pairs, attrs, strict=True):
-            idx = erased_indices(attr, k, spec.tie_seed, pair.id)
+            region = erased_region(attr, k, spec.tie_seed, pair.id)
+            idx = region.idx
             noise = draw_stored_noise(seed, pair.id, k, pair.clean.shape[0], len(idx))
-            z = imputation(pair, idx, noise)
+            z = imputation(pair, region, noise)
             keep = np.ones(pair.clean.shape[1] * pair.clean.shape[2], bool)
             keep[idx] = False
             if z.dtype != np.float64 or not np.array_equal(

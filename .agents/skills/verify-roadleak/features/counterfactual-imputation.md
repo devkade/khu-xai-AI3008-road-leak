@@ -13,18 +13,18 @@ watermark가 없었다면의 이웃으로 지운 칸을 채운 값(counterfactua
 
 ## How to get to it (user POV)
 
-- 라이브러리 함수 `roadleak.imputation.CounterfactualImputation`, `identity_gap`, `leaked_part_size`, `draw_stored_noise`, `erased_indices`.
+- 라이브러리 함수 `roadleak.imputation.CounterfactualImputation`, `identity_gap`, `leaked_part_size`와 `roadleak.types`의 `erased_region`, `draw_stored_noise`.
 - 사용 Step. Step 1(항등식), Step 2(leaked part의 크기), Step 5(점수).
 
 ## Driving it with scripts/drive_imputation.py
 
-Preconditions: `doctor.sh`가 `DOCTOR OK`. 합성 이미지 한 장(마젠타 12×12, α 0.5)을 씁니다.
+Preconditions: `doctor.sh`가 `DOCTOR OK`. 합성 이미지 한 장(마젠타 12×12, α 0.5)을 씁니다. 이미지 쌍은 `ImagePair` 생성자가 아니라 `load_image_pairs`로만 만들 수 있으므로, drive가 `scratch/datarepo`에 커밋된 dataset manifest를 만들고 그 manifest로 발급합니다.
 
 - **ID1.** 지운 칸 10, 100, 400개로 `identity_gap`을 잼. 출력 `PASS identity gap below 1e-9 in float64 max 2.78e-16`.
 - **ID2.** 오른쪽 아래 12×12를 전부 지운 `leaked_part_size`. 출력 `PASS ... exactly 0 when the whole watermark is erased`.
 - **ID3.** watermark 절반만 지움. 출력 `PASS ... positive when half the watermark is erased`.
 - **ID4.** watermark 바로 위 두 줄만 지움. 출력 `PASS ... only the neighbours are erased 1.110e+00`.
-- **ID5, ID6.** `CounterfactualImputation(0.01)(pair, idx, noise)`의 dtype, kept region, σ 배율을 확인.
+- **ID5, ID6.** `CounterfactualImputation(0.01)(pair, region, noise)`의 dtype, kept region, σ 배율을 확인. `region`은 `ErasedRegion`, `noise`는 `StoredNoise`입니다.
 
 한 줄 명령은 `.agents/skills/verify-roadleak/scripts/run_all.sh imputation`입니다. 증거는 `<run>/evidence/imputation/imputation.json`입니다.
 

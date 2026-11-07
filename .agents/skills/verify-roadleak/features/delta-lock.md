@@ -18,7 +18,7 @@ Step 7 전에 잠금을 확인합니다. 태그 `delta-lock`이 있고, 태그�
 
 ## Driving it with scripts/drive_lock.py
 
-Preconditions: 임시 디렉터리에 `git init`한 저장소와 커밋된 `lock.json`. 실제 저장소는 쓰지 않습니다.
+Preconditions: 임시 디렉터리에 `git init`한 저장소와 커밋된 `lock.json`, 그리고 `load_image_pairs`로 발급한 이미지 쌍. 실제 저장소는 쓰지 않습니다.
 
 - **DL1.** 태그 전에 호출. 출력 `PASS no tag fails fatal: Needed a single revision`.
 - **DL2.** `git tag delta-lock` 후 호출. 출력 `PASS tagged clean matching tree issues a DeltaLockClearance sha <10자>`.

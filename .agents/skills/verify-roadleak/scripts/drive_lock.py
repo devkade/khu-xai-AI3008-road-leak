@@ -66,7 +66,7 @@ def main() -> int:
     msg = raises(lambda: verify_delta_lock("lock.json", repo=repo))
     r.check("a lock.json that differs from the tag fails", msg is not None and "differs" in msg, msg or "")
 
-    pairs = make_pairs(2)
+    pairs = make_pairs(out, 2)
     with pytest.raises(road.DeltaLockRequired) as e:
         road.score_model(model_id="m0", predict=predictor(), pairs=pairs, rankings={"r": np.random.default_rng(0).random((2, 1024))},
                          imputations=[FakeFill()], noise_seeds=[1], spec=road.RoadSpec(ks=(10,), sigma=0.01, tie_seed=0),

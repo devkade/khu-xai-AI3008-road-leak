@@ -1,18 +1,17 @@
-"""Watermark insertion: x' = (1 - alpha) x + alpha p on a square area (docs/experiment.md 1, 5)."""
+"""Watermark insertion, kept for the tests that predate `types.apply_shortcut`.
+
+The formula lives in one place (`types.apply_shortcut`); this module delegates so the training-side and scoring-side
+images cannot drift apart (docs/experiment.md 1절).
+"""
 
 import numpy as np
 
-WATERMARK_COLOR = (255, 0, 255)
+from roadleak.types import WATERMARK_COLOR, ShortcutDescriptor, apply_shortcut
 
 
-def apply(x: np.ndarray, size: int, alpha: float, color: tuple[int, int, int] = WATERMARK_COLOR, corner: str = "br") -> np.ndarray:
+def apply(x: np.ndarray, size: int, alpha: float, color: tuple[int, int, int] = WATERMARK_COLOR,
+          corner: str = "br") -> np.ndarray:
     """Blend a `size`x`size` area of `color` into x (C,H,W) float64 in [0,1]. Returns x' (float64)."""
-    if x.dtype != np.float64:
-        raise TypeError("float64 required")
-    c, h, w = x.shape
     if corner != "br":
         raise ValueError("only the bottom-right corner is defined (docs/experiment.md 5)")
-    p = np.asarray(color, dtype=np.float64).reshape(c, 1, 1) / 255.0
-    out = x.copy()
-    out[:, h - size :, w - size :] = (1 - alpha) * x[:, h - size :, w - size :] + alpha * p
-    return out
+    return apply_shortcut(x, ShortcutDescriptor(size=size, alpha=alpha, color=color))

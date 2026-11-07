@@ -18,7 +18,7 @@
 
 ## Driving it with scripts/drive_scoring.py
 
-Preconditions: 합성 이미지 3장, 예측기(고정 난수 가중치), ranking 2개, `RoadSpec(ks=(10,50), sigma=0.01, tie_seed=0, batch=2)`, noise seed 1과 2.
+Preconditions: 합성 이미지 3장(`load_image_pairs`로 발급), 예측기(고정 난수 가중치), ranking 2개, `RoadSpec(ks=(10,50), sigma=0.01, tie_seed=0, batch=2)`, noise seed 1과 2.
 
 - **SC1.** `score_model`을 처음 호출. 출력 `PASS first run computes 4 cells`와 `PASS rows = cells x ks x pairs 24 rows`.
 - **SC2.** 같은 호출을 다시. 출력 `PASS a finished run is skipped on re-run`.
