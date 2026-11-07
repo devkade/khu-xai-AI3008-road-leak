@@ -29,7 +29,12 @@ def bootstrap(
     seed: int = 0,
     clusters: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Draw `n_boot` means, resampling rows (and clusters, such as models, independently) with replacement."""
+    """Draw `n_boot` means. `values` holds one number per photo (per model, when `clusters` labels the models).
+
+    Without `clusters` the photos are drawn again. With `clusters` the models are drawn again, and then the photos
+    inside each drawn model, so both sources of variation are in the interval (docs/experiment.md 4절). Average the k
+    of one photo first (`per_photo`): several k of one photo are not independent samples.
+    """
     values = np.asarray(values, dtype=np.float64)
     if values.size == 0:
         raise StatsError("bootstrap needs at least one value")
@@ -44,11 +49,12 @@ def bootstrap(
     names = np.unique(clusters)
     if names.size < 2:
         raise StatsError("a cluster bootstrap needs at least two clusters")
+    members = [values[clusters == name] for name in names]
     draws = np.empty(n_boot)
     for b in range(n_boot):
-        picked = rng.choice(names, size=names.size, replace=True)
-        rows = np.concatenate([np.flatnonzero(clusters == name) for name in picked])
-        draws[b] = values[rows].mean()
+        picked = rng.integers(0, names.size, size=names.size)
+        parts = [members[m][rng.integers(0, members[m].size, size=members[m].size)] for m in picked]
+        draws[b] = np.concatenate(parts).mean()
     return draws
 
 
@@ -86,24 +92,57 @@ def holm(p_values: Mapping[str, float], *, n_tests: int | None = None, alpha: fl
     return rejected
 
 
+KEY_COLUMNS = ["model_id", "noise_seed", "pair_id", "k"]
+SCORE_COLUMNS = {"model_id", "model_role", "noise_seed", "pair_id", "ranking", "imputation", "k", "p_correct"}
+
+
+def _check_columns(scores: pd.DataFrame) -> None:
+    missing = SCORE_COLUMNS - set(scores.columns)
+    if missing:
+        raise StatsError(f"scores is missing {sorted(missing)}")
+
+
+def _role_rows(scores: pd.DataFrame, model_role: str) -> pd.DataFrame:
+    rows = scores[scores["model_role"] == model_role]
+    if rows.empty:
+        raise StatsError(f"no scores for model role '{model_role}'")
+    return rows
+
+
+def _wide(rows: pd.DataFrame, columns: Sequence[str]) -> pd.DataFrame:
+    """One row per (model, noise seed, photo, k). A second row for the same key is an error, never an average."""
+    if rows.duplicated(KEY_COLUMNS + list(columns)).any():
+        raise StatsError("two score rows share a model, noise seed, photo, k and imputation")
+    return rows.set_index(KEY_COLUMNS + list(columns))["p_correct"].unstack(list(columns))
+
+
+def per_photo(frame: pd.DataFrame, column: str) -> tuple[np.ndarray, np.ndarray]:
+    """One value per (model, photo): the mean over k and noise seed. Returns (values, model labels)."""
+    grouped = frame.groupby(["model_id", "pair_id"], sort=True)[column].mean().reset_index()
+    return grouped[column].to_numpy(dtype=np.float64), grouped["model_id"].to_numpy()
+
+
 def response_by_method(
     scores: pd.DataFrame,
     *,
     methods: Sequence[str],
     summary_ks: Sequence[int],
     exposure: Mapping[str, Sequence[int]],
-) -> dict[str, np.ndarray]:
-    """Per method, the per-photo response (actual minus counterfactual) over the summary range's exposure k.
+    actual_label: str = "actual",
+    model_role: str = "main",
+) -> dict[str, pd.DataFrame]:
+    """Per method, the response (actual minus counterfactual) per model, noise seed, photo and exposure k.
 
-    `scores` has one row per (pair_id, ranking, imputation, k) with `p_correct`. Pairing is per photo and k, so the
-    same erased region and the same stored noise are compared.
+    `scores` has one row per (model, noise seed, pair_id, ranking, imputation, k) with `p_correct`. Only models of
+    `model_role` count, so a negative control model never enters the main response; call again with
+    `model_role="negative_control"` for its own response. Pairing is per model, seed, photo and k: the same erased
+    region and the same stored noise are compared. A (model, seed) that has no actual rows (the pilot seed) is
+    left out of the pairing. The frame has the key columns and `response`; `per_photo` turns it into bootstrap input.
     """
-    needed = {"pair_id", "ranking", "imputation", "k", "p_correct"}
-    missing = needed - set(scores.columns)
-    if missing:
-        raise StatsError(f"scores is missing {sorted(missing)}")
+    _check_columns(scores)
+    scores = _role_rows(scores, model_role)
     ks = {int(k) for k in summary_ks}
-    out: dict[str, np.ndarray] = {}
+    out: dict[str, pd.DataFrame] = {}
     for method in methods:
         rows = scores[(scores["ranking"] == method) & (scores["k"].isin(ks))]
         if rows.empty:
@@ -112,11 +151,48 @@ def response_by_method(
         rows = rows[rows["k"].isin(allowed)]
         if rows.empty:
             raise StatsError(f"method '{method}' has no exposure k in the summary range")
-        pivot = rows.pivot_table(index=["pair_id", "k"], columns="imputation", values="p_correct")
-        for kind in ("counterfactual", "actual"):
-            if kind not in pivot.columns:
-                raise StatsError(f"method '{method}' has no {kind} rows")
-        out[method] = (pivot["actual"] - pivot["counterfactual"]).to_numpy(dtype=np.float64)
+        wide = _wide(rows, ["imputation"])
+        if "counterfactual" not in wide.columns:
+            raise StatsError(f"method '{method}' has no counterfactual rows")
+        if actual_label not in wide.columns:
+            raise StatsError(
+                f"method '{method}' has no imputation named exactly {actual_label!r}; "
+                "name the one actual imputation whose response is meant"
+            )
+        paired = wide[["counterfactual", actual_label]].dropna()
+        if paired.empty:
+            raise StatsError(f"method '{method}' has no counterfactual and actual row for the same model and seed")
+        response = (paired[actual_label] - paired["counterfactual"]).rename("response")
+        out[method] = response.reset_index()
+    return out
+
+
+def counterfactual_direction(
+    scores: pd.DataFrame,
+    *,
+    pairs: Sequence[tuple[str, str]],
+    summary_ks: Sequence[int],
+    model_role: str = "main",
+) -> dict[str, int]:
+    """Per pair, +1 when the first method is ahead in the counterfactual score on average, -1 when behind.
+
+    One sign for the whole pair (all models, photos and k), the order Step 5 locks. A tie has no direction.
+    """
+    _check_columns(scores)
+    rows = _role_rows(scores, model_role)
+    rows = rows[(rows["imputation"] == "counterfactual") & rows["k"].isin({int(k) for k in summary_ks})]
+    if rows.empty:
+        raise StatsError("no counterfactual scores in the summary range")
+    table = rows.groupby("ranking")["p_correct"].mean()
+    out: dict[str, int] = {}
+    for a, b in pairs:
+        for method in (a, b):
+            if method not in table.index:
+                raise StatsError(f"no scores for method '{method}'")
+        diff = float(table[a] - table[b])
+        if diff == 0:
+            raise StatsError(f"the counterfactual order of {a} and {b} is a tie")
+        out[f"{a}|{b}"] = 1 if diff > 0 else -1
     return out
 
 
@@ -125,27 +201,31 @@ def order_margin_by_pair(
     *,
     pairs: Sequence[tuple[str, str]],
     summary_ks: Sequence[int],
-) -> dict[str, np.ndarray]:
-    """Per pair, the order margin per photo: actual difference with the counterfactual order's sign.
+    signs: Mapping[str, int],
+    model_role: str = "main",
+) -> dict[str, pd.DataFrame]:
+    """Per pair, the order margin: the actual difference times the pair's counterfactual sign (`signs`, +1 or -1).
 
-    A positive margin keeps the counterfactual order; a negative one reverses it.
+    The sign belongs to the pair (`counterfactual_direction`, or the direction locked in `pairs.json`), never to one
+    photo: a per-photo sign would turn a reversal of the whole pair into noise around zero. A positive margin keeps
+    the counterfactual order; a negative one reverses it. The frame has the key columns and `margin`.
     """
-    rows = scores[scores["k"].isin({int(k) for k in summary_ks})]
+    _check_columns(scores)
+    rows = _role_rows(scores, model_role)
+    rows = rows[rows["k"].isin({int(k) for k in summary_ks})]
     if rows.empty:
         raise StatsError("no scores in the summary range")
-    table = rows.pivot_table(index=["pair_id", "k"], columns=["ranking", "imputation"], values="p_correct")
-    out: dict[str, np.ndarray] = {}
+    wide = _wide(rows, ["ranking", "imputation"])
+    out: dict[str, pd.DataFrame] = {}
     for a, b in pairs:
+        name = f"{a}|{b}"
+        if signs.get(name) not in (1, -1):
+            raise StatsError(f"pair {name} needs a counterfactual sign of +1 or -1, got {signs.get(name)!r}")
         for method in (a, b):
-            if method not in table.columns.get_level_values("ranking"):
+            if method not in wide.columns.get_level_values("ranking"):
                 raise StatsError(f"no scores for method '{method}'")
-        cf = table.xs("counterfactual", axis=1, level="imputation")
-        actual = table.xs("actual", axis=1, level="imputation")
-        sign = np.sign((cf[a] - cf[b]).to_numpy(dtype=np.float64))
-        if (sign == 0).all():
-            raise StatsError(f"the counterfactual order of {a} and {b} is a tie for every photo")
-        margin = sign * (actual[a] - actual[b]).to_numpy(dtype=np.float64)
-        out[f"{a}|{b}"] = margin
+        diff = (wide[(a, "actual")] - wide[(b, "actual")]).dropna()
+        out[name] = (signs[name] * diff).rename("margin").reset_index()
     return out
 
 

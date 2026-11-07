@@ -17,6 +17,8 @@ def base(**over):
         "n_certain_pairs": 3,
         "min_certain_pairs": 2,
         "equivalence_bound": 0.03,
+        "methods": ["ig", "gb"],
+        "certain_pairs": ["ig|gb"],
         "responses": {"ig": iv(0.0, -0.01, 0.01), "gb": iv(0.0, -0.01, 0.01)},
         "order_margins": {"ig|gb": iv(0.02, -0.01, 0.05)},
         "reversed_pairs": [],
@@ -36,7 +38,7 @@ def test_row_0_short_circuits_on_each_design_shortfall():
 
 
 def test_row_1_needs_a_reversal_and_all_three_conditions():
-    data = base(reversed_pairs=["ig|gb"], responses={"ig": iv(0.05, 0.01, 0.09)})
+    data = base(reversed_pairs=["ig|gb"], responses={"ig": iv(0.05, 0.01, 0.09), "gb": iv(0.0, -0.01, 0.01)})
     row, reason = verdict(data)
     assert row == 1 and "cause is the leaked part" in reason
 
@@ -58,17 +60,17 @@ def test_row_3_requires_every_method_inside_the_bound():
 
 
 def test_row_4_is_a_response_without_a_reversal():
-    row, reason = verdict(base(responses={"ig": iv(0.05, 0.01, 0.09)}))
+    row, reason = verdict(base(responses={"ig": iv(0.05, 0.01, 0.09), "gb": iv(0.0, -0.01, 0.01)}))
     assert row == 4 and "above zero" in reason
 
 
 def test_a_response_whose_interval_straddles_zero_is_not_row_4():
-    row, _ = verdict(base(responses={"ig": iv(0.02, -0.01, 0.05)}))
+    row, _ = verdict(base(responses={"ig": iv(0.02, -0.01, 0.05), "gb": iv(0.0, -0.01, 0.01)}))
     assert row == 5
 
 
 def test_an_interval_exactly_on_the_bound_counts_as_inside():
-    assert verdict(base(responses={"ig": iv(0.03, -0.03, 0.03)}))[0] == 3
+    assert verdict(base(responses={"ig": iv(0.03, -0.03, 0.03), "gb": iv(0.0, -0.01, 0.01)}))[0] == 3
 
 
 def test_a_non_positive_bound_is_an_error_not_a_verdict():
@@ -89,6 +91,35 @@ def test_the_verdict_is_a_pure_function_of_its_input():
 def test_equivalence_reads_the_90_interval_and_a_difference_reads_the_95_interval():
     """Same response: the 90% interval is inside the bound (equivalence), the 95% lower end is above zero."""
     both = Interval(0.02, (0.005, 0.028), (-0.001, 0.035), 0.04)
-    assert verdict(base(responses={"ig": both}))[0] == 3
+    assert verdict(base(responses={"ig": both, "gb": iv(0.0, -0.01, 0.01)}))[0] == 3
     above = Interval(0.02, (0.005, 0.035), (0.002, 0.038), 0.04)
-    assert verdict(base(responses={"ig": above}))[0] == 4
+    assert verdict(base(responses={"ig": above, "gb": iv(0.0, -0.01, 0.01)}))[0] == 4
+
+
+def test_missing_or_unknown_methods_are_an_error_not_row_3():
+    for responses in ({}, {"ig": iv(0.0, -0.01, 0.01)}, {"ig": iv(0, -0.01, 0.01), "gb": iv(0, -0.01, 0.01), "x": iv(0, 0, 0)}):
+        with pytest.raises(VerdictError, match="responses cover"):
+            verdict(base(responses=responses))
+    with pytest.raises(VerdictError, match="method list is empty"):
+        verdict(base(methods=[], responses={}))
+
+
+def test_a_reversed_pair_must_be_an_order_certain_pair_with_a_margin():
+    with pytest.raises(VerdictError, match="not order-certain"):
+        verdict(base(reversed_pairs=["zz|yy"]))
+    with pytest.raises(VerdictError, match="not order-certain"):
+        verdict(base(reversed_pairs=["ig|gb"], certain_pairs=[]))
+    with pytest.raises(VerdictError, match="not order-certain"):
+        verdict(base(reversed_pairs=["ig|gb"], order_margins={}))
+
+
+def test_row_4_applies_holm_over_the_designed_method_count():
+    """Four designed methods: one response with p = 0.02 lower end above zero fails 0.05/4, so it is not row 4."""
+    up = Interval(0.05, (0.01, 0.09), (0.01, 0.09), 0.02)
+    flat = iv(0.0, -0.01, 0.01, p=0.9)
+    four = ["a", "b", "c", "d"]
+    weak = base(methods=four, certain_pairs=[], order_margins={}, responses={"a": up, "b": flat, "c": flat, "d": flat})
+    assert verdict(weak)[0] != 4
+    strong = Interval(0.05, (0.01, 0.09), (0.01, 0.09), 0.001)
+    assert verdict(base(methods=four, certain_pairs=[], order_margins={},
+                        responses={"a": strong, "b": flat, "c": flat, "d": flat}))[0] == 4

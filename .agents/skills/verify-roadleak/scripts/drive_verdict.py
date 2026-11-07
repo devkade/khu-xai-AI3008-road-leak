@@ -12,6 +12,7 @@ from common import Report, parse
 
 from roadleak.analysis.stats import (
     bootstrap,
+    counterfactual_direction,
     holm,
     interval,
     order_margin_by_pair,
@@ -26,10 +27,9 @@ def synthetic_scores(deltas, ks=(10, 12), photos=12):
     for method, delta in deltas.items():
         for k in ks:
             for photo in range(photos):
-                rows.append({"pair_id": photo, "ranking": method, "k": k, "imputation": "counterfactual",
-                             "p_correct": 0.5})
-                rows.append({"pair_id": photo, "ranking": method, "k": k, "imputation": "actual",
-                             "p_correct": 0.5 + delta})
+                for imputation, p in (("counterfactual", 0.5), ("actual", 0.5 + delta)):
+                    rows.append({"model_id": "m0", "model_role": "main", "noise_seed": 2, "pair_id": photo,
+                                 "ranking": method, "k": k, "imputation": imputation, "p_correct": p})
     return pd.DataFrame(rows)
 
 
@@ -52,22 +52,26 @@ def main() -> int:
 
     scores = synthetic_scores({"a": 0.05, "b": 0.0})
     resp = response_by_method(scores, methods=["a", "b"], summary_ks=[10, 12], exposure={"a": [10, 12], "b": [10, 12]})
-    r.check("response is actual minus counterfactual", np.allclose(resp["a"], 0.05) and np.allclose(resp["b"], 0.0))
+    r.check("response is actual minus counterfactual", np.allclose(resp["a"]["response"], 0.05) and np.allclose(resp["b"]["response"], 0.0))
 
     rows = []
     for photo in range(6):
         for method, cf, actual in (("a", 0.6, 0.5), ("b", 0.4, 0.55)):
-            rows.append({"pair_id": photo, "ranking": method, "k": 10, "imputation": "counterfactual", "p_correct": cf})
-            rows.append({"pair_id": photo, "ranking": method, "k": 10, "imputation": "actual", "p_correct": actual})
-    margins = order_margin_by_pair(pd.DataFrame(rows), pairs=[("a", "b")], summary_ks=[10])
-    r.check("a reversed pair has a negative order margin", bool((margins["a|b"] < 0).all()))
+            for imputation, p in (("counterfactual", cf), ("actual", actual)):
+                rows.append({"model_id": "m0", "model_role": "main", "noise_seed": 2, "pair_id": photo,
+                             "ranking": method, "k": 10, "imputation": imputation, "p_correct": p})
+    frame = pd.DataFrame(rows)
+    signs = counterfactual_direction(frame, pairs=[("a", "b")], summary_ks=[10])
+    margins = order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs=signs)
+    r.check("a reversed pair has a negative order margin", bool((margins["a|b"]["margin"] < 0).all()))
 
     flat = make_interval(np.zeros(200))
     up = make_interval(np.full(200, 0.05))
     # outside the bound on the low side but with a lower end below zero: not row 3, not row 4
     pivot = Interval(-0.02, (-0.05, 0.01), (-0.05, 0.01), 0.5)
     base = {"summary_range_ks": list(range(10)), "min_summary_range_ks": 8, "gate_ok": True, "n_certain_pairs": 3,
-                "min_certain_pairs": 2, "equivalence_bound": 0.03, "order_margins": {"a|b": flat}, "reversed_pairs": [],
+                "min_certain_pairs": 2, "equivalence_bound": 0.03, "methods": ["a"],
+                "certain_pairs": ["a|b"], "order_margins": {"a|b": flat}, "reversed_pairs": [],
                 "monotone": True, "placebo_flat": True, "negative_control_flat": True}
     got = {}
     got["0"] = verdict(VerdictInput(**{**base, "responses": {"a": flat}, "gate_ok": False}))[0]

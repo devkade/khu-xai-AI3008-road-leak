@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from roadleak.analysis.stats import holm
+
 BOUND_TOLERANCE = 1e-12
 
 
@@ -43,6 +45,8 @@ class VerdictInput:
     n_certain_pairs: int
     min_certain_pairs: int
     equivalence_bound: float
+    methods: Sequence[str]                     # the designed methods; `responses` must hold exactly these
+    certain_pairs: Sequence[str]               # "a|b" of every order-certain pair (pairs.json)
     responses: Mapping[str, Interval]          # method -> response over the summary range's exposure k
     order_margins: Mapping[str, Interval]      # "a|b" -> order margin
     reversed_pairs: Sequence[str]              # pairs whose Holm-adjusted margin rejects zero from below
@@ -57,6 +61,19 @@ VERDICT_ORDER_CHANGED = 2
 VERDICT_NO_RESPONSE = 3
 VERDICT_RESPONSE_NO_REORDER = 4
 VERDICT_UNDECIDABLE = 5
+
+
+def check_input(data: VerdictInput) -> None:
+    """A malformed input is an error, never a verdict: "not measured" must not read as "no response"."""
+    if not data.methods:
+        raise VerdictError("the designed method list is empty")
+    if set(data.responses) != set(data.methods):
+        raise VerdictError(
+            f"responses cover {sorted(data.responses)}, the design has {sorted(data.methods)}"
+        )
+    unknown = [p for p in data.reversed_pairs if p not in data.certain_pairs or p not in data.order_margins]
+    if unknown:
+        raise VerdictError(f"reversed pairs {unknown} are not order-certain pairs with a margin")
 
 
 def design_shortfall(data: VerdictInput) -> str | None:
@@ -74,6 +91,7 @@ def design_shortfall(data: VerdictInput) -> str | None:
 
 def verdict(data: VerdictInput) -> tuple[int, str]:
     """@returns (row, one line the report can quote). The first matching row wins, top to bottom."""
+    check_input(data)
     shortfall = design_shortfall(data)
     if shortfall is not None:
         return VERDICT_UNAVAILABLE_BY_DESIGN, shortfall
@@ -94,7 +112,9 @@ def verdict(data: VerdictInput) -> tuple[int, str]:
             f"every method's response interval lies inside +-{data.equivalence_bound} over the exposure k"
         )
 
-    if any(iv.ci95[0] > 0 for iv in data.responses.values()):
+    # Holm over the designed method count, then the 95% lower end: both must say "above zero"
+    passed = holm({m: iv.p for m, iv in data.responses.items()}, n_tests=len(data.methods))
+    if any(data.responses[m].ci95[0] > 0 for m in passed):
         return VERDICT_RESPONSE_NO_REORDER, (
             "at least one method's response is above zero with Holm, and no order-certain pair reversed"
         )

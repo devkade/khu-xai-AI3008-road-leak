@@ -7,9 +7,11 @@ import pytest
 from roadleak.analysis.stats import (
     StatsError,
     bootstrap,
+    counterfactual_direction,
     holm,
     interval,
     order_margin_by_pair,
+    per_photo,
     response_by_method,
     sign_p_value,
     summarise,
@@ -23,12 +25,21 @@ def test_bootstrap_is_seeded_and_centred_on_the_mean():
     assert abs(float(draws.mean()) - 0.25) < 0.05
 
 
-def test_a_cluster_bootstrap_resamples_models_not_just_rows():
-    values = np.array([0.1, 0.1, 0.9, 0.9])
+def test_a_cluster_bootstrap_resamples_models_and_then_photos_inside_them():
+    values = np.array([0.0, 1.0, 0.0, 1.0])
     clusters = np.array(["m0", "m0", "m1", "m1"])
-    draws = bootstrap(values, n_boot=200, seed=0, clusters=clusters)
-    # only whole models are drawn, so the mean is always 0.1 or 0.5 or 0.9
-    assert set(np.round(draws, 6)) <= {0.1, 0.5, 0.9}
+    draws = bootstrap(values, n_boot=400, seed=0, clusters=clusters)
+    # drawing models alone would give the single value 0.5 every time; the photos inside vary too
+    assert len(set(np.round(draws, 6))) > 1 and abs(float(draws.mean()) - 0.5) < 0.05
+
+
+def test_a_cluster_bootstrap_has_the_width_of_a_two_level_draw():
+    rng = np.random.default_rng(1)
+    values = np.concatenate([rng.normal(0.0, 1.0, 30), rng.normal(0.5, 1.0, 30)])
+    clusters = np.array(["m0"] * 30 + ["m1"] * 30)
+    two_level = np.std(bootstrap(values, n_boot=1000, seed=0, clusters=clusters))
+    photos_only = np.std(bootstrap(values, n_boot=1000, seed=0))
+    assert two_level > 1.5 * photos_only  # the model draw adds the between-model spread
 
 
 def test_bootstrap_refuses_degenerate_input():
@@ -69,21 +80,86 @@ def test_holm_refuses_a_count_smaller_than_the_tests():
         holm({"a": 0.01, "b": 0.02}, n_tests=1)
 
 
-def scores_frame(actual_minus_cf, methods=("m0", "m1"), ks=(10, 12), photos=3):
+def row(model, role, seed, photo, method, imputation, k, p):
+    return {"model_id": model, "model_role": role, "noise_seed": seed, "pair_id": photo, "ranking": method,
+            "imputation": imputation, "k": k, "p_correct": p}
+
+
+def scores_frame(actual_minus_cf, methods=("m0", "m1"), ks=(10, 12), photos=3, models=(("mA", "main"),), seeds=(2,)):
     rows = []
-    for method, delta in zip(methods, actual_minus_cf, strict=True):
-        for k in ks:
-            for photo in range(photos):
-                rows.append({"pair_id": photo, "ranking": method, "k": k, "imputation": "counterfactual", "p_correct": 0.5})
-                rows.append({"pair_id": photo, "ranking": method, "k": k, "imputation": "actual", "p_correct": 0.5 + delta})
+    for (model, role), seed in ((m, s_) for m in models for s_ in seeds):
+        for method, delta in zip(methods, actual_minus_cf, strict=True):
+            for k in ks:
+                for photo in range(photos):
+                    rows.append(row(model, role, seed, photo, method, "counterfactual", k, 0.5))
+                    rows.append(row(model, role, seed, photo, method, "actual", k, 0.5 + delta))
     return pd.DataFrame(rows)
 
 
 def test_response_is_actual_minus_counterfactual_per_photo():
     frame = scores_frame([0.1, -0.2])
     resp = response_by_method(frame, methods=["m0", "m1"], summary_ks=[10, 12], exposure={"m0": [10, 12], "m1": [10]})
-    assert resp["m0"].shape == (6,) and np.allclose(resp["m0"], 0.1)
-    assert resp["m1"].shape == (3,) and np.allclose(resp["m1"], -0.2)
+    assert len(resp["m0"]) == 6 and np.allclose(resp["m0"]["response"], 0.1)
+    assert len(resp["m1"]) == 3 and np.allclose(resp["m1"]["response"], -0.2)
+
+
+def test_the_main_response_never_contains_a_negative_control_model():
+    """Two main models (+0.30, +0.10) and a negative control (-0.20): main rows only, one per model, seed, photo, k."""
+    frame = pd.concat([
+        scores_frame([0.30], methods=("m0",), models=(("m-a", "main"),)),
+        scores_frame([0.10], methods=("m0",), models=(("m-b", "main"),)),
+        scores_frame([-0.20], methods=("m0",), models=(("neg", "negative_control"),)),
+    ])
+    kw = {"methods": ["m0"], "summary_ks": [10, 12], "exposure": {"m0": [10, 12]}}
+    main = response_by_method(frame, **kw)["m0"]
+    assert len(main) == 2 * 3 * 2 and set(main["model_id"]) == {"m-a", "m-b"}
+    assert sorted(set(np.round(main["response"], 6))) == [0.1, 0.3]
+    neg = response_by_method(frame, model_role="negative_control", **kw)["m0"]
+    assert set(neg["model_id"]) == {"neg"} and np.allclose(neg["response"], -0.2)
+
+
+def test_two_rows_for_one_cell_are_an_error_not_an_average():
+    frame = scores_frame([0.1], methods=("m0",))
+    with pytest.raises(StatsError, match="share a model"):
+        response_by_method(pd.concat([frame, frame]), methods=["m0"], summary_ks=[10], exposure={"m0": [10]})
+
+
+def test_the_pilot_seed_without_actual_rows_is_left_out_of_the_pairing():
+    frame = pd.concat([scores_frame([0.1], methods=("m0",), seeds=(2,)),
+                       scores_frame([0.1], methods=("m0",), seeds=(1,)).query("imputation == 'counterfactual'")])
+    resp = response_by_method(frame, methods=["m0"], summary_ks=[10], exposure={"m0": [10]})["m0"]
+    assert set(resp["noise_seed"]) == {2}
+
+
+def test_per_photo_averages_over_k_and_seed_before_the_bootstrap():
+    frame = scores_frame([0.1], methods=("m0",), ks=(10, 12), photos=3, seeds=(2, 3))
+    resp = response_by_method(frame, methods=["m0"], summary_ks=[10, 12], exposure={"m0": [10, 12]})["m0"]
+    values, models = per_photo(resp, "response")
+    assert values.shape == (3,) and set(models) == {"mA"}  # 3 photos, not 3 x 2 k x 2 seeds
+
+
+def test_the_actual_label_selects_one_leaked_imputation():
+    """Step 7 stores actual-s0.5, actual-s1 and placebo; the verdict reads exactly one of them."""
+    rows = [row("mA", "main", 2, 0, "m0", imputation, 10, value)
+            for imputation, value in (("counterfactual", 0.5), ("actual-s0.5", 0.55), ("actual-s1", 0.70), ("placebo", 0.51))]
+    frame = pd.DataFrame(rows)
+    kw = {"methods": ["m0"], "summary_ks": [10], "exposure": {"m0": [10]}}
+    assert np.allclose(response_by_method(frame, actual_label="actual-s1", **kw)["m0"]["response"], 0.20)
+    with pytest.raises(StatsError, match="named exactly"):
+        response_by_method(frame, actual_label="actual", **kw)
+
+
+def test_a_missing_counterfactual_is_refused():
+    frame = pd.DataFrame([row("mA", "main", 2, 0, "m0", "actual-s1", 10, 0.7)])
+    with pytest.raises(StatsError, match="no counterfactual"):
+        response_by_method(frame, methods=["m0"], summary_ks=[10], exposure={"m0": [10]}, actual_label="actual-s1")
+
+
+def test_a_longer_label_is_not_a_prefix_match():
+    rows = [row("mA", "main", 2, 0, "m0", i, 10, v) for i, v in (("counterfactual", 0.5), ("actual-s1.5", 0.9))]
+    with pytest.raises(StatsError, match="named exactly"):
+        response_by_method(pd.DataFrame(rows), methods=["m0"], summary_ks=[10], exposure={"m0": [10]},
+                           actual_label="actual-s1")
 
 
 def test_a_method_without_exposure_k_in_the_range_is_refused():
@@ -92,24 +168,48 @@ def test_a_method_without_exposure_k_in_the_range_is_refused():
         response_by_method(frame, methods=["m0"], summary_ks=[10], exposure={"m0": [99]})
 
 
+def margin_frame(cf_diffs, actual_diffs):
+    """Photos with their own counterfactual a-b difference and actual a-b difference (b stays at 0.5)."""
+    rows = []
+    for photo, (cf, actual) in enumerate(zip(cf_diffs, actual_diffs, strict=True)):
+        for method, c, a in (("a", 0.5 + cf, 0.5 + actual), ("b", 0.5, 0.5)):
+            rows.append(row("mA", "main", 2, photo, method, "counterfactual", 10, c))
+            rows.append(row("mA", "main", 2, photo, method, "actual", 10, a))
+    return pd.DataFrame(rows)
+
+
 def test_the_order_margin_carries_the_counterfactual_sign():
-    rows = []
-    for photo in range(3):
-        for method, cf, actual in (("a", 0.6, 0.5), ("b", 0.4, 0.55)):
-            rows.append({"pair_id": photo, "ranking": method, "k": 10, "imputation": "counterfactual", "p_correct": cf})
-            rows.append({"pair_id": photo, "ranking": method, "k": 10, "imputation": "actual", "p_correct": actual})
-    margins = order_margin_by_pair(pd.DataFrame(rows), pairs=[("a", "b")], summary_ks=[10])
-    assert np.allclose(margins["a|b"], 0.5 - 0.55)  # a was ahead in counterfactual and is behind in actual
-    assert np.all(margins["a|b"] < 0)
+    frame = margin_frame([0.1] * 3, [-0.05] * 3)  # a was ahead in counterfactual and is behind in actual
+    signs = counterfactual_direction(frame, pairs=[("a", "b")], summary_ks=[10])
+    margins = order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs=signs)
+    assert signs == {"a|b": 1} and np.allclose(margins["a|b"]["margin"], -0.05)
 
 
-def test_a_counterfactual_tie_cannot_produce_a_margin():
-    rows = []
-    for method in ("a", "b"):
-        rows.append({"pair_id": 0, "ranking": method, "k": 10, "imputation": "counterfactual", "p_correct": 0.5})
-        rows.append({"pair_id": 0, "ranking": method, "k": 10, "imputation": "actual", "p_correct": 0.6})
-    with pytest.raises(StatsError, match="tie for every photo"):
-        order_margin_by_pair(pd.DataFrame(rows), pairs=[("a", "b")], summary_ks=[10])
+def test_a_pair_sign_of_minus_one_flips_the_margin():
+    frame = margin_frame([-0.1] * 3, [-0.05] * 3)  # b was ahead; a|b actual difference is still negative: order kept
+    signs = counterfactual_direction(frame, pairs=[("a", "b")], summary_ks=[10])
+    margins = order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs=signs)
+    assert signs == {"a|b": -1} and np.allclose(margins["a|b"]["margin"], 0.05)
+
+
+def test_a_reversal_of_the_whole_pair_is_not_hidden_by_photos_with_the_other_sign():
+    """cf a-b = [+.3,+.3,-.1,-.1] (a ahead on average), actual a-b = -0.1 for all: the pair reversed."""
+    frame = margin_frame([0.3, 0.3, -0.1, -0.1], [-0.1] * 4)
+    signs = counterfactual_direction(frame, pairs=[("a", "b")], summary_ks=[10])
+    margin = order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs=signs)["a|b"]["margin"]
+    assert signs == {"a|b": 1} and np.allclose(margin, -0.1) and margin.mean() < 0
+
+
+def test_the_margin_sign_must_be_given_for_every_pair():
+    frame = margin_frame([0.1], [0.1])
+    with pytest.raises(StatsError, match="sign of"):
+        order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs={})
+
+
+def test_a_counterfactual_tie_has_no_direction():
+    frame = margin_frame([0.0, 0.0], [0.1, 0.1])
+    with pytest.raises(StatsError, match="is a tie"):
+        counterfactual_direction(frame, pairs=[("a", "b")], summary_ks=[10])
 
 
 def test_the_summary_reports_estimate_interval_and_p():
