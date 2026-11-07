@@ -113,7 +113,6 @@ def tag_prereg_v2(repo: Path, *, summary_range=(20, 40), min_n=None, alpha=0.3, 
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "Step 3: fix the summary range in prereg-v2")
     git(repo, "tag", "prereg-v2")
-    git(repo, "push", "-q", "origin", "main", "--tags", check=False)
 
 
 def toy_records(n: int = 20, size: int = 12, alpha: float = 0.3, seed: int = 0):
@@ -244,7 +243,6 @@ def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True) -
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "Step 6: lock")
     git(repo, "tag", "delta-lock")
-    git(repo, "push", "-q", "origin", "main", "--tags", check=False)
     git(repo, "push", "-q", "origin", "main", "--tags")  # Step 6's pass condition: the tag is pushed
     clearance = verify_delta_lock(reg, require_push=False)
     if step7:
