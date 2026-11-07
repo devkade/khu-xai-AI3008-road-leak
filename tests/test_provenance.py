@@ -8,6 +8,7 @@ import pytest
 from roadleak.paths import PREREG_V1_TAG
 from roadleak.provenance.prereg import (
     DeltaLockRequired,
+    PreregError,
     Undecided,
     WrongSourceTag,
     load,
@@ -129,9 +130,9 @@ def test_the_step0_proposal_is_refused_outside_the_lock_writer(tmp_path):
 
     f = tmp_path / "p.yaml"
     f.write_text("equivalence_bound: {value: 0.03, status: proposal, step: 0}\n")
-    with pytest.raises(DeltaLockRequired, match="lock.write"):
+    with pytest.raises(PreregError, match="lock.write"):
         load(f).proposal("equivalence_bound")
-    with pytest.raises(DeltaLockRequired, match="lock.write"):
+    with pytest.raises(PreregError, match="lock.write"):
         as_lock_writer(load(f))  # what `lock.write` calls, refused for every other caller
 
 
