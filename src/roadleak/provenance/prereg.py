@@ -85,7 +85,7 @@ class Prereg:
     def __getitem__(self, name: str) -> Any:
         owner = SOURCE_TAG.get(name)
         if owner == DELTA_LOCK_TAG:
-            raise WrongSourceTag(
+            raise DeltaLockRequired(
                 f"'{name}' is read from the {DELTA_LOCK_TAG} tag through DeltaLockValues, never from prereg.yaml"
             )
         if owner is not None and self.source != f"tag {owner}":

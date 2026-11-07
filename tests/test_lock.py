@@ -11,7 +11,7 @@ from roadleak import paths
 from roadleak.provenance.lock.read import DeltaLockValues, changed_since_lock
 from roadleak.provenance.lock.schema import LockError
 from roadleak.provenance.lock.verify import DeltaLockClearance, verify_delta_lock
-from roadleak.provenance.prereg import DeltaLockRequired, WrongSourceTag, load
+from roadleak.provenance.prereg import DeltaLockRequired, load
 from roadleak.types import sha_bytes
 
 
@@ -105,8 +105,10 @@ def test_values_come_from_their_own_tags(world):
 
 
 def test_a_lock_owned_value_cannot_be_read_from_the_working_copy(world):
+    from roadleak.provenance.prereg import PreregError
+
     cfg = load(world.repo / paths.PREREG_FILE)
-    with pytest.raises(WrongSourceTag, match="delta-lock"):
+    with pytest.raises(PreregError, match="delta-lock"):
         cfg["equivalence_bound"]
 
 

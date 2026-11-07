@@ -6,12 +6,7 @@ import subprocess
 import pytest
 
 from roadleak.paths import PREREG_V1_TAG
-from roadleak.provenance.prereg import (
-    DeltaLockRequired,
-    Undecided,
-    WrongSourceTag,
-    load,
-)
+from roadleak.provenance.prereg import PreregError, Undecided, WrongSourceTag, load
 from roadleak.provenance.run import Immutable, PhaseError, Run
 from roadleak.types import (
     DatasetManifest,
@@ -124,13 +119,13 @@ def test_undecided_value_raises_with_its_step(tmp_path):
 
 
 def test_the_step0_proposal_is_refused_outside_the_lock_writer(tmp_path):
-    from roadleak.provenance.prereg import load_for_lock_write
+    from roadleak.provenance.prereg import PreregError, load_for_lock_write
 
     f = tmp_path / "p.yaml"
     f.write_text("equivalence_bound: {value: 0.03, status: proposal, step: 0}\n")
-    with pytest.raises(DeltaLockRequired, match="lock.write"):
+    with pytest.raises(PreregError, match="lock.write"):
         load(f).proposal("equivalence_bound")
-    with pytest.raises(DeltaLockRequired, match="lock.write"):
+    with pytest.raises(PreregError, match="lock.write"):
         load_for_lock_write(f)  # a public function, but the caller check refuses this module
 
 
@@ -172,7 +167,7 @@ def test_a_prereg_hash_that_does_not_match_the_manifest_is_refused(run_repo, mon
 def test_a_lock_owned_value_cannot_be_read_from_the_working_copy(tmp_path):
     f = tmp_path / "p.yaml"
     f.write_text("equivalence_bound: {value: 0.03, status: proposal, step: 0}\n")
-    with pytest.raises(DeltaLockRequired, match="delta-lock"):
+    with pytest.raises(PreregError, match="delta-lock"):
         load(f)["equivalence_bound"]
 
 
