@@ -210,7 +210,8 @@ def write_pairs(reg, rows) -> None:
     reg.write_once(paths.PAIRS, OrderCertainPairs.from_rows(rows).to_bytes())
 
 
-def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True) -> World:
+def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True,
+                          ks: tuple[int, ...] = (20, 40)) -> World:
     """Steps 0-7 in one call. Returns a World holding the live objects."""
     from roadleak.imputation import CounterfactualImputation
     from roadleak.provenance.lock.verify import verify_delta_lock
@@ -227,7 +228,7 @@ def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True) -
     pairs = load_image_pairs(records, run.dataset_manifest(), descriptor)
     tag_prereg_v2(repo)
     reg = run.preregistered()
-    spec, seeds = RoadSpec(ks=(20, 40), sigma=0.01, tie_seed=7), (2, 3)
+    spec, seeds = RoadSpec(ks=ks, sigma=0.01, tie_seed=7), (2, 3)
     models = [build_model("main-0", ModelRole.MAIN, b"\x10a"), build_model("main-1", ModelRole.MAIN, b"\x40b"),
               build_model("neg-100", ModelRole.NEGATIVE_CONTROL, b"\x01c")]
     write_gate(reg, [{"id": "main-0", "role": "main", "gate": 0.9, "checkpoint_sha256": models[0].checkpoint_sha256},

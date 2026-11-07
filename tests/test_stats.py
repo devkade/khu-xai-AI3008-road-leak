@@ -177,8 +177,22 @@ def test_the_actual_label_selects_one_leaked_imputation():
     frame = pd.DataFrame(rows)
     scale_one = response_by_method(frame, methods=["m0"], summary_ks=[10], exposure={"m0": [10]}, actual_label="actual-s1")
     assert np.allclose(scale_one["m0"], 0.20)
-    with pytest.raises(StatsError, match="columns starting with"):
+    with pytest.raises(StatsError, match="named exactly"):
         response_by_method(frame, methods=["m0"], summary_ks=[10], exposure={"m0": [10]}, actual_label="actual")
+
+
+def test_a_missing_counterfactual_is_refused():
+    frame = pd.DataFrame([{"pair_id": 0, "ranking": "m0", "k": 10, "imputation": "actual-s1", "p_correct": 0.7}])
+    with pytest.raises(StatsError, match="no counterfactual"):
+        response_by_method(frame, methods=["m0"], summary_ks=[10], exposure={"m0": [10]}, actual_label="actual-s1")
+
+
+def test_a_longer_label_is_not_a_prefix_match():
+    rows = [{"pair_id": 0, "ranking": "m0", "k": 10, "imputation": i, "p_correct": v}
+            for i, v in (("counterfactual", 0.5), ("actual-s1.5", 0.9))]
+    with pytest.raises(StatsError, match="named exactly"):
+        response_by_method(pd.DataFrame(rows), methods=["m0"], summary_ks=[10], exposure={"m0": [10]},
+                           actual_label="actual-s1")
 
 
 def test_a_method_without_exposure_k_in_the_range_is_refused():
