@@ -214,3 +214,24 @@ def test_only_known_imputation_types_are_scored(run, pairs):
 
     with pytest.raises(DeltaLockRequired, match="unknown imputation type"):
         score(run, pairs, model(), imputation=Sneaky())
+
+
+def test_a_clearance_that_is_not_a_clearance_is_refused(run, pairs):
+    """`_guard` checks the type itself, before any attribute is read."""
+    from roadleak.imputation import LeakedImputation
+
+    class Evil(LeakedImputation):
+        label = "actual-s1"
+
+        def params(self):
+            return {}
+
+        def apply(self, pair, region, z_cf):
+            return z_cf
+
+    Evil.__module__ = "roadleak.step7.evil"
+    imputation = Evil.__new__(Evil)
+    imputation.lock_commit = "0" * 40
+    with pytest.raises(DeltaLockRequired, match="only with a DeltaLockClearance"):
+        score_cells(run, model=model(), pairs=pairs, rankings=maps(pairs), imputation=imputation,
+                    noise_seeds=[1], spec=SPEC, clearance=object())
