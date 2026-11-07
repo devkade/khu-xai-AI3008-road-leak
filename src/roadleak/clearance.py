@@ -1,6 +1,6 @@
 """Token that proves the delta-lock checks passed (docs/experiment.md 3.2).
 
-Only `roadleak.step7.lock.verify_delta_lock` issues one. `road.score_model` demands it for any fill other than the
+Only `roadleak.step7.lock.verify_delta_lock` issues one. `road.score_model` demands it for any imputation other than the
 counterfactual imputation, so a notebook cannot score an actual imputation by accident. This stops accidents, not intent.
 """
 
