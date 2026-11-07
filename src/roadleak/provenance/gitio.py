@@ -20,7 +20,22 @@ def git(repo: Path, *args: str, ok: bool = False) -> bytes:
 
 
 def git_ok(repo: Path, *args: str) -> bool:
-    return subprocess.run(["git", *args], cwd=repo, capture_output=True, check=False).returncode == 0
+    """True on exit 0, False on any other answer, and GitError when git cannot read this repository at all.
+
+    Git uses several exit codes for "no" (1 for an unmatched path, 128 for a path missing from a revision), so the
+    codes alone cannot tell "no" from "broken". Collapsing a broken repository to False would let the write-once
+    checks pass when git itself is unusable, so the repository is checked first.
+    """
+    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, check=False)
+    if r.returncode == 0:
+        return True
+    if not repository_works(repo):
+        raise GitError(r.stderr.decode().strip() or f"git {' '.join(args)} failed and {repo} is not a usable repository")
+    return False
+
+
+def repository_works(repo: Path) -> bool:
+    return subprocess.run(["git", "rev-parse", "--git-dir"], cwd=repo, capture_output=True, check=False).returncode == 0
 
 
 def show(repo: Path, rev: str, path: str) -> bytes:

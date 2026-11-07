@@ -15,6 +15,7 @@ from roadleak.attribution.model_free import (
     partially_covered_k,
     shortcut_first_map,
     shortcut_neighbor_first_map,
+    shortcut_neighbor_ring,
 )
 from roadleak.imputation import leaked_part_size
 from roadleak.types import ShortcutDescriptor, erased_count, erased_region
@@ -50,12 +51,13 @@ def main() -> int:
     first = shortcut_first_map(d)
     full = erased_region(first, 20, 0, pair.id)  # 204 erased, covers the whole area
     part = erased_region(first, 10, 0, pair.id)  # 102 erased, part of the area
-    ring = erased_region(shortcut_neighbor_first_map(d), 2, 0, pair.id)
+    ring = erased_region(shortcut_neighbor_first_map(d), 2, 0, pair.id)  # 20 pixels, fewer than the 25 ring pixels
     r.check("a fully covered area leaks nothing", erased_count(20, 1024) >= area and leaked_part_size(pair, full.idx) == 0.0)
     r.check("a partially covered area leaks", leaked_part_size(pair, part.idx) > 1e-6, f"{leaked_part_size(pair, part.idx):.3f}")
+    ring_pixels = shortcut_neighbor_ring(d)
     r.check("the neighbour ring leaks with zero coverage",
-            coverage(ring, d) == 0.0 and leaked_part_size(pair, ring.idx) > 1e-6,
-            f"coverage 0, leaked {leaked_part_size(pair, ring.idx):.3f}")
+            coverage(ring, d) == 0.0 and bool(ring_pixels[ring.idx].all()) and leaked_part_size(pair, ring.idx) > 1e-6,
+            f"coverage 0, leaked {leaked_part_size(pair, ring.idx):.3f}, ring {int(ring_pixels.sum())} pixels")
     r.check("coverage is monotone in k for shortcut_first",
             all(coverage(erased_region(first, a, 0, pair.id), d) <= coverage(erased_region(first, b, 0, pair.id), d)
                 for a, b in zip((1, 2, 3, 5, 10, 14, 16, 20), (2, 3, 5, 10, 14, 16, 20, 30), strict=True)))

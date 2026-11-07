@@ -1,6 +1,6 @@
 """Attribution maps: one (N, H*W) importance array per method (docs/experiment.md 2, 5). Captum does the maths.
 
-`random_maps` is the control ranking, not a method. `ig_completeness_gap` is the Step 3 acceptance check for
+`random_ranking` is the control ranking, not a method (GLOSSARY.md). `ig_completeness_gap` is the Step 3 acceptance check for
 Integrated Gradients: the summed attribution must add up to the output difference from the zero baseline, and
 docs/experiment.md 5절 says a median error above 5% means 128 steps instead of 64.
 """
@@ -18,7 +18,7 @@ from captum.attr import (
 METHODS = ("integrated_gradients", "guided_backprop", "saliency", "grad_cam")
 
 
-def random_maps(n: int, n_pix: int, seed: int) -> np.ndarray:
+def random_ranking(n: int, n_pix: int, seed: int) -> np.ndarray:
     return np.random.default_rng(seed).random((n, n_pix))
 
 
@@ -63,7 +63,9 @@ def ig_completeness_gap(
 ) -> np.ndarray:
     """Relative IG completeness error per image: |sum(attr) - (f(x) - f(0))| / |f(x) - f(0)|.
 
-    The baseline is the zero image, as in `attribution_maps`. Returns one value per image in `x`.
+    The baseline is the zero image, as in `attribution_maps`. Returns one value per image in `x`, and `nan` where
+    the output does not move between the image and the baseline: the ratio is undefined there and must not be
+    counted as a zero error, which would make a failing image look perfect (callers take `np.nanmedian`).
     """
     model.eval()
     rows = []
@@ -74,7 +76,7 @@ def ig_completeness_gap(
         with torch.no_grad():
             f_x = model(xi)[0, int(target[i])]
             f_0 = model(torch.zeros_like(xi))[0, int(target[i])]
-        gap = float(torch.abs(attr.sum() - (f_x - f_0)))
+        gap = float(torch.abs(attr.detach().sum() - (f_x - f_0)))
         scale = float(torch.abs(f_x - f_0))
-        rows.append(gap / scale if scale > 0 else 0.0)
+        rows.append(gap / scale if scale > 0 else float("nan"))
     return np.asarray(rows)

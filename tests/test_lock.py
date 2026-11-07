@@ -116,7 +116,8 @@ def test_the_step7_self_check_matched_quantus(world):
 
 def test_step7_wrote_a_manifest_of_its_shards(world):
     body = json.loads((world.reg.dir / paths.ACTUAL_MANIFEST).read_bytes())
-    assert body["kind"] == "actual" and len(body["shards"]) == 3 * 1 * 2 * 3
+    expected = len(world.models) * len(world.seeds) * len(world.rankings) * 3  # 3 leaked imputations: 0.5, 1, placebo
+    assert body["kind"] == "actual" and len(body["shards"]) == expected
     for rel, digest in body["shards"].items():
         assert sha_bytes((world.reg.dir / paths.ACTUAL_DIR / rel).read_bytes()) == digest
 
@@ -161,3 +162,78 @@ def test_a_clearance_cannot_be_forged():
 
     with pytest.raises(LockError, match="issued by"):
         DeltaLockClearance("run-001", None, "deadbeef", None, None, False)
+
+
+def test_the_push_check_runs_and_detects_a_moved_tag(world):
+    """Step 6's pass condition is "the tag is pushed", so `require_push=True` must be able to fail."""
+    assert isinstance(verify_delta_lock(world.reg, require_push=True), DeltaLockClearance)
+    world.git("push", "-q", "origin", ":refs/tags/delta-lock")  # the remote loses the tag
+    try:
+        assert "not pushed" in lock_error(lambda: verify_delta_lock(world.reg, require_push=True))
+    finally:
+        world.git("push", "-q", "origin", "refs/tags/delta-lock")
+
+
+def test_a_lock_that_drops_a_path_cannot_pass(world, monkeypatch):
+    """A lock.json whose locked_paths list is shorter than paths.LOCKED_PATHS must be refused."""
+    from roadleak import paths as paths_module
+
+    monkeypatch.setattr(paths_module, "LOCKED_PATHS", paths_module.LOCKED_PATHS + ("src/roadleak/data.py",))
+    message = lock_error(lambda: verify_delta_lock(world.reg, require_push=False))
+    assert "locked_paths does not match" in message and "src/roadleak/data.py" in message
+
+
+def test_step7_refuses_a_subset_of_the_locked_models(world):
+    from run_step7 import run_step7
+
+    with pytest.raises(RuntimeError, match="not the locked gate-passed list"):
+        run_step7(world.reg, models=[world.models[0]], pairs=world.pairs, rankings=world.rankings,
+                  noise_seeds=world.seeds, spec=world.spec, scales=(0.5, 1.0), require_push=False, selfcheck_rows=2)
+
+
+def test_step7_refuses_numbers_that_differ_from_the_prereg(world):
+    from run_step7 import run_step7
+
+    with pytest.raises(RuntimeError, match="scales"):
+        run_step7(world.reg, models=world.models, pairs=world.pairs, rankings=world.rankings,
+                  noise_seeds=world.seeds, spec=world.spec, scales=(1.0,), require_push=False, selfcheck_rows=2)
+
+
+def test_a_retrained_model_cannot_be_scored_under_the_lock(world):
+    from roadleak.imputation import LeakedImputation
+    from roadleak.scoring.cells import score_cells
+    from roadleak.scoring.key import Model
+
+    class Impl(LeakedImputation):
+        label = "actual-s1"
+
+        def params(self):
+            return {}
+
+        def apply(self, pair, region, z_cf):
+            return z_cf
+
+    Impl.__module__ = "roadleak.step7.impl"
+    retrained = Model.from_checkpoint("main-0", world.models[0].role, b"\xffother", lambda b: world.models[0].predict)
+    with pytest.raises(DeltaLockRequired, match="checkpoint differs"):
+        score_cells(world.reg, model=retrained, pairs=world.pairs, rankings=world.rankings,
+                    imputation=Impl(world.clearance), noise_seeds=[2], spec=world.spec,
+                    clearance=world.clearance)
+
+
+def test_the_gate_shortfall_stops_the_lock(world, monkeypatch):
+    """`experiment.md` Step 4: too few passing models means going back to Step 4, not locking anyway."""
+    from roadleak.provenance.lock.schema import LockError
+    from roadleak.provenance.lock.write import select_gate_passed
+    from roadleak.provenance.prereg import Prereg
+
+    rows = b"""n_main_models: {value: 2, status: proposal, step: 0}
+n_negative_control_models: {value: 1, status: proposal, step: 0}
+gate_main_min: {value: 0.8, status: proposal, step: 0}
+gate_negative_control_max: {value: 0.1, status: proposal, step: 0}
+min_main_pass: {value: 3, status: proposal, step: 0}
+min_negative_control_pass: {value: 1, status: proposal, step: 0}
+"""
+    monkeypatch.setattr(type(world.reg), "prereg_at", lambda self, tag: Prereg.from_bytes(rows, f"tag {tag}"))
+    with pytest.raises(LockError, match="gate shortfall"):
+        select_gate_passed(world.reg)
