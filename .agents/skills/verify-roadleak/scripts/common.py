@@ -97,6 +97,11 @@ class Report:
         self.rows.append({"check": name, "status": "PASS" if ok else "FAIL", "detail": detail})
         print(f"[{self.drive}] {'PASS' if ok else 'FAIL'} {name} {detail}")
 
+    def skip(self, name: str, detail: str = "") -> None:
+        """A check this environment cannot run. A skip is not a pass and never hides a pass."""
+        self.rows.append({"check": name, "status": "SKIP", "detail": detail})
+        print(f"[{self.drive}] SKIP {name} {detail}")
+
     def known(self, name: str, present: bool, detail: str = "") -> None:
         self.rows.append({"check": name, "status": "KNOWN" if present else "FIXED", "detail": detail})
         print(f"[{self.drive}] {'KNOWN' if present else 'FIXED'} {name} {detail}")

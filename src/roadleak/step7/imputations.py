@@ -64,5 +64,8 @@ class PlaceboImputation(LeakedImputation):
         real = _leak(pair, region, pair.shortcut - pair.clean)
         fake = _leak(pair, region, placebo_image - pair.clean)
         size = float(np.linalg.norm(fake))
-        ratio = float(np.linalg.norm(real)) / size if size > 0 else 0.0
+        real_size = float(np.linalg.norm(real))
+        if size == 0 and real_size > 0:
+            raise PlaceboRuleError("the placebo leaked part is empty, so it cannot be matched to the real one")
+        ratio = real_size / size if size > 0 else 0.0
         return z_cf + ratio * fake

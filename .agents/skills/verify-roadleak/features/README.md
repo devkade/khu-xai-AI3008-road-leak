@@ -32,6 +32,7 @@
 
 - [Counterfactual imputation](./counterfactual-imputation.md) 채움 계산, 분해 항등식, leaked part의 크기, 이웃만 지운 경우.
 - [ROAD 점수와 재개](./road-scoring-resume.md) 샤드 쓰기, 행 수 검사, 이어 하기, 오래된 샤드 재사용 결함.
+- [step 1 checks](./step1-checks.md) 항등식, 누출 0의 비트 일치, 참조 구현 비교.
 - [gate](./gate.md) shortcut에 의존하는지 재는 비율과 gate.json.
 - [data](./data.md) 분할(train/validation/test), dataset manifest, 레코드 → 발급된 쌍.
 - [attribution](./attribution.md) Captum 4종, random 통제, IG completeness, map 해시.

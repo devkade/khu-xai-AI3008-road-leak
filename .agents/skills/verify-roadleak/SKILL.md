@@ -99,6 +99,24 @@ uv sync --locked                      # .venv와 고정 버전 설치
 
 같은 저장소에서 두 번 동시에 돌려도 안전합니다. run 디렉터리 이름에 시각과 pid가 들어가고 모든 쓰기는 `--out` 아래 `scratch/`에서 합니다. 저장소의 `out/`, 태그, 커밋은 건드리지 않습니다.
 
+## 이 skill이 기술하는 코드
+
+각 drive가 기술하는 코드와, 그 코드가 마지막으로 확인된 커밋입니다. 형식 검증의 유지 규칙은 다음과 같습니다: 이 목록 밖의 파일이 바뀌어도 drive는 통과할 수 있으므로, 아래 파일이 바뀌면 이표의 커밋을 올리기 전에 drive가 그 변경을 여전히 기술하는지 확인합니다.
+
+| drive | 기술하는 코드 | 마지막 확인 커밋 |
+|---|---|---|
+| `imputation` | `imputation/__init__.py`(`counterfactual_imputation`, `leaked_part_size`, `identity_gap`), `types.py`(`erased_region`, `draw_stored_noise`) | `3ae7e44` |
+| `scoring` | `scoring/cells.py`, `scoring/collect.py`, `scoring/key.py`, `provenance/run.py`(`write_once`) | `3ae7e44` |
+| `lock` | `provenance/lock/{schema,write,read,verify}.py`, `step7/{__init__,imputations,selfcheck}.py`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `3ae7e44` |
+| `exposure` | `attribution/model_free.py`(`coverage`, `partially_covered_k`, 두 ranking) | `3ae7e44` |
+| `attribution` | `attribution/methods.py`(`attribution_maps`, `random_ranking`, `ig_completeness_gap`) | `3ae7e44` |
+| `data` | `data.py`(`build_splits`, `dataset_manifest`, `write_dataset_manifest`), `types.py`(`load_image_pairs`, `DatasetManifest.require`) | `3ae7e44` |
+| `gate` | `models/gate.py`(`gate_pairs`, `gate_value`, `passes`, `write_gate`) | `3ae7e44` |
+| `checks` | `checks/step1.py`(`run_checks`, `Reference`, `load_reference`, `official_compare_done`), `imputation`의 세 스칼라 함수 | `3ae7e44` |
+| `invariants` | `tests/test_invariants.py` | `3ae7e44` |
+
+**덮지 않는 것.** `analysis/verdict.py`는 아직 스텁입니다. Step 3·4·5·8·9의 파이프라인(학습, 파일럿, 쌍, 판정)은 코드가 생기면 drive를 추가해야 합니다. 실제 CIFAR-10 다운로드 경로, 실제 ResNet-18, GitHub Actions 러너 위에서의 실행은 이 skill이 확인하지 않습니다.
+
 ## 고칠 때
 
 - 이 skill이 가리키는 이름(`roadleak.scoring.cells.score_cells`, `roadleak.step7.lock.verify_delta_lock`, `roadleak.clearance.DeltaLockClearance` 등)은 구조 이식 때 바뀝니다. 이름이 바뀌면 drive가 `ImportError`로 실패하고 `FAIL`이 아니라 환경 오류로 보입니다. 그때는 `features/`와 drive를 새 이름으로 고칩니다.
