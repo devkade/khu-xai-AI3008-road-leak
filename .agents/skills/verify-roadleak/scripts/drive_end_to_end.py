@@ -29,6 +29,7 @@ from roadleak.analysis.pairs import order_certain_pairs
 from roadleak.analysis.stats import (
     bootstrap,
     interval,
+    per_photo,
     response_by_method,
     sign_p_value,
 )
@@ -98,39 +99,41 @@ def main() -> int:
     actual = pd.concat([pd.read_parquet(p) for p in actual_shards], ignore_index=True)
     r.check("step 7 scores are readable for step 8", not actual.empty and "actual-s1" in set(actual["imputation"]))
 
-    # 4절: the main-condition response at leaked part scale 1, one noise seed on both sides, bootstrapped by model.
-    seed = world.seeds[0]
-    main_ids = sorted(set(actual.loc[actual["model_role"] == "main", "model_id"]))
+    # 4절: the main-condition response at leaked part scale 1, paired per model, seed and photo, bootstrapped by model.
     exposure_k = {m: [k for k, on in exposure[m].items() if on] for m in methods}
-    draws, n_rows = {}, {m: 0 for m in methods}
-    for m_idx, model_id in enumerate(main_ids):
-        both = pd.concat([cf[(cf["noise_seed"] == seed) & (cf["model_id"] == model_id)],
-                          actual[(actual["noise_seed"] == seed) & (actual["model_id"] == model_id)]], ignore_index=True)
-        for m, v in response_by_method(both, methods=methods, summary_ks=pilot_ks, exposure=exposure_k,
-                                       actual_label="actual-s1").items():
-            draws.setdefault(m, []).append((np.full(v.shape, m_idx), v))
-            n_rows[m] += v.size
+    both = pd.concat([cf, actual], ignore_index=True)
+    responses = response_by_method(both, methods=methods, summary_ks=pilot_ks, exposure=exposure_k,
+                                   actual_label="actual-s1")  # model_role defaults to "main"
+    main_ids = {m.id for m in world.models if m.role.value == "main"}
     expected_rows = len(main_ids) * len(world.pairs) * len(set(pilot_ks) & set(exposure_k["shortcut_first"]))
-    r.check("step 8 pairs counterfactual and actual per model, seed and photo",
-            len(main_ids) == 2 and all(n == expected_rows for n in n_rows.values()), str(n_rows))
-    boots = {m: bootstrap(np.concatenate([v for _, v in parts]), n_boot=N_BOOT, seed=0,
-                          clusters=np.concatenate([c for c, _ in parts])) for m, parts in draws.items()}
+    r.check("step 8 pairs counterfactual and actual for the main models only, per seed and photo",
+            all(set(f["model_id"]) == main_ids and len(f) == expected_rows for f in responses.values()),
+            str({m: len(f) for m, f in responses.items()}))
+    boots = {}
+    for m, frame in responses.items():
+        values, models = per_photo(frame, "response")
+        boots[m] = bootstrap(values, n_boot=N_BOOT, seed=0, clusters=models)
     rows = {m: Interval(float(np.mean(d)), interval(d, 0.10), interval(d), sign_p_value(d)) for m, d in boots.items()}
     r.check("step 8 computes a response interval per method", set(rows) == set(methods))
 
     def decide(**kw):
         base = {"summary_range_ks": list(pilot_ks), "min_summary_range_ks": 1, "gate_ok": True,
                 "n_certain_pairs": pairs.n_certain, "min_certain_pairs": 0, "equivalence_bound": bound,
-                "responses": rows, "order_margins": {}, "reversed_pairs": [], "monotone": True,
+                "methods": methods, "certain_pairs": ["a|b"], "responses": rows,
+                "order_margins": {"a|b": rows["shortcut_first"]}, "reversed_pairs": [], "monotone": True,
                 "placebo_flat": True, "negative_control_flat": True}
         return verdict(VerdictInput(**{**base, **kw}))
 
     # the scaffold's pair table has no certain pairs, so the design gate is relaxed to 0 except in the check below.
-    # The fake predictor reacts to the leaked corner, so the measured response is above zero: row 4, not row 3.
+    # The fake predictor reacts to the leaked corner, so the estimate is above zero. With two models the model draw
+    # makes the 95% interval wide enough to reach below zero, so the table cannot call it a response: row 5.
     row, reason = decide()
     iv = rows["shortcut_first"]
-    r.check("step 9: the measured response (above zero, no reversal) gives row 4", row == 4 and iv.ci95[0] > 0,
+    r.check("step 9: a positive estimate with a lower end below zero gives row 5",
+            row == 5 and iv.estimate > 0 and iv.ci95[0] < 0,
             f"estimate {iv.estimate:.3f}, ci95 {iv.ci95[0]:.3f}..{iv.ci95[1]:.3f}")
+    strong = {m: Interval(0.2, (0.1, 0.3), (0.1, 0.3), 0.0) for m in methods}
+    r.check("step 9: a response above zero with Holm and no reversal gives row 4", decide(responses=strong)[0] == 4)
     flat = {m: Interval(0.0, (-bound / 3, bound / 3), (-bound / 3, bound / 3), 0.9) for m in methods}
     r.check("step 9: a flat response gives row 3", decide(responses=flat)[0] == 3)
     row0, _ = decide(min_certain_pairs=pairs.n_certain + 1)

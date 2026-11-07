@@ -20,7 +20,7 @@ Step 0부터 9까지를 임시 git 저장소에서 한 번에 돌립니다. 각 
 
 Preconditions: `doctor.sh`가 `DOCTOR OK`. `tests/lockworld.py`의 builder로 Step 0~7을 만든 뒤 1·2·3·8·9를 이어 붙입니다.
 
-- 9개 검사가 PASS해야 합니다. 마지막 줄이 `step 9 returns a verdict row with its reason row 3|4|5: ...`입니다.
+- 14개 검사가 PASS해야 합니다. 판정 행은 정확한 값으로 확인합니다(측정값은 행 5, 합성 입력은 행 0·1·2·3·4).
 - 증거: `<run>/evidence/end-to-end/end_to_end.json`.
 
 ## Gotchas
