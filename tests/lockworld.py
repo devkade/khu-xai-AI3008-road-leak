@@ -35,6 +35,7 @@ PREREG = {
     "tie_seed": {"value": 7, "status": "proposal", "step": 0},
     "ks": {"value": [20, 40], "status": "proposal", "step": 0},
     "noise_seeds_measure": {"value": [2, 3], "status": "proposal", "step": 0},
+    "leaked_part_scales": {"value": [0.5, 1.0], "status": "proposal", "step": 0},
     "n_main_models": {"value": 2, "status": "proposal", "step": 0},
     "n_negative_control_models": {"value": 1, "status": "proposal", "step": 0},
     "min_main_pass": {"value": 1, "status": "proposal", "step": 0},
@@ -66,7 +67,7 @@ def new_repo(path: Path, *, with_remote: bool = True) -> Path:
     git(path, "config", "user.name", "toy")
     shutil.copy(REAL_REPO / ".gitignore", path / ".gitignore")
     shutil.copytree(REAL_REPO / "src" / "roadleak", path / "src" / "roadleak", ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copy(REAL_REPO / "run_step7.py", path / "src" / "run_step7.py")
+    shutil.copy(REAL_REPO / "run_step7.py", path / "run_step7.py")
     (path / "configs").mkdir()
     (path / "configs" / "prereg.yaml").write_text(yaml.safe_dump(PREREG, sort_keys=True))
     git(path, "add", "-A")
@@ -97,7 +98,7 @@ def tag_prereg_v1(repo: Path, manifest_sha256: str) -> None:
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "Step 0: dataset manifest and its sha256")
     git(repo, "tag", "prereg-v1")
-    git(repo, "push", "-q", "origin", "main", "--tags", check=False)
+    git(repo, "push", "-q", "origin", "main", "--tags")  # the bare remote exists for the push checks
 
 
 def tag_prereg_v2(repo: Path, *, summary_range=(20, 40), min_n=None, alpha=0.3, size=12) -> None:
@@ -224,7 +225,7 @@ def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True) -
     pairs = load_image_pairs(records, run.dataset_manifest(), descriptor)
     tag_prereg_v2(repo)
     reg = run.preregistered()
-    spec, seeds = RoadSpec(ks=(20, 40), sigma=0.01, tie_seed=7), (2,)
+    spec, seeds = RoadSpec(ks=(20, 40), sigma=0.01, tie_seed=7), (2, 3)
     models = [build_model("main-0", ModelRole.MAIN, b"\x10a"), build_model("main-1", ModelRole.MAIN, b"\x40b"),
               build_model("neg-100", ModelRole.NEGATIVE_CONTROL, b"\x01c")]
     write_gate(reg, [{"id": "main-0", "role": "main", "gate": 0.9, "checkpoint_sha256": models[0].checkpoint_sha256},
@@ -243,9 +244,11 @@ def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True) -
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "Step 6: lock")
     git(repo, "tag", "delta-lock")
+    git(repo, "push", "-q", "origin", "main", "--tags")  # Step 6's pass condition: the tag is pushed
     clearance = verify_delta_lock(reg, require_push=False)
     if step7:
         import sys
+        sys.path.insert(0, str(repo))
         sys.path.insert(0, str(repo / "src"))
         from run_step7 import run_step7
 
@@ -253,5 +256,6 @@ def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True) -
                   scales=(0.5, 1.0), require_push=False, selfcheck_rows=5)
         git(repo, "add", "-A")
         git(repo, "commit", "-qm", "Step 7 manifest")
+        sys.path.remove(str(repo))
         sys.path.remove(str(repo / "src"))
     return World(repo, reg, pairs, records, entries, descriptor, rankings, models, spec, seeds, clearance)

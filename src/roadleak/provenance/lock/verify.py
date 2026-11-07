@@ -74,8 +74,13 @@ def verify_delta_lock(reg: Preregistered, *, require_push: bool) -> DeltaLockCle
     pairs = OrderCertainPairs.from_bytes(pairs_blob)
     if d := dirty(repo):
         raise LockError(f"working tree has uncommitted changes: {d.splitlines()[0]}")
+    # What this can see: git tracks only the small json/csv/md under out/ (.gitignore keeps the parquet shards out of
+    # every commit), so this catches a committed actual-imputation manifest, not shards left on disk.
     if git(repo, "ls-tree", "-r", "--name-only", commit, "--", f"out/{reg.name}/{paths.ACTUAL_DIR}").strip():
-        raise LockError("actual imputation scores are already in the delta-lock commit (docs/experiment.md 3.2 눈가림)")
+        raise LockError(
+            "an actual-imputation file is committed in the delta-lock tag (docs/experiment.md 3.2). "
+            "Only json/csv/md are tracked, so this checks the manifest, not the parquet shards"
+        )
     if not is_ancestor(repo, commit, "HEAD"):
         raise LockError(f"tag {tag} is not an ancestor of HEAD")
     # the summary range value, read from the prereg-v2 tag and nowhere else
@@ -84,7 +89,12 @@ def verify_delta_lock(reg: Preregistered, *, require_push: bool) -> DeltaLockCle
         raise LockError(f"the summary range at tag {paths.PREREG_V2_TAG} does not match the hash in lock.json")
     if not is_ancestor(repo, tag_commit(repo, paths.PREREG_V2_TAG), commit):
         raise LockError(f"tag {paths.PREREG_V2_TAG} is not an ancestor of {tag}")
-    # the locked code, recomputed at HEAD (DESIGN.md D2)
+    # the locked code, recomputed at HEAD (DESIGN.md D2). The list itself must be the one in paths.py, so a lock.json
+    # that silently drops a path cannot pass.
+    if set(lock.locked_paths) != set(paths.LOCKED_PATHS):
+        missing = sorted(set(paths.LOCKED_PATHS) - set(lock.locked_paths))
+        extra = sorted(set(lock.locked_paths) - set(paths.LOCKED_PATHS))
+        raise LockError(f"locked_paths does not match paths.LOCKED_PATHS: missing={missing} extra={extra}")
     for p, h in lock.locked_paths.items():
         try:
             now = path_hash(repo, "HEAD", p)

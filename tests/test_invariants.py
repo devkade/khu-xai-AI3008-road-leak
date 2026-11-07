@@ -5,15 +5,9 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "roadleak"
 STEP7 = "step7"  # actual imputation을 만들 수 있는 유일한 모듈(step7.py 또는 step7/)
-<<<<<<< HEAD
 # `counterfactual_imputation` contains "actual_imp", and the lock schema legitimately names the locked value
-# `placebo_size_rule`. Both identifiers are excluded on purpose; everything else with these words is banned.
-||||||| 15e9f28
-# `counterfactual_imputation` contains "actual_imp", so that one identifier is excluded on purpose.
-=======
 # `counterfactual_imputation` contains "actual_imp", and `provenance/prereg.py` legitimately names the locked value
 # `placebo_size_rule`. Both identifiers are excluded on purpose; every other use of these words is banned.
->>>>>>> pr/3-scoring
 ACTUAL = re.compile(
     r"(?<!counterf)actual_imp|z_act|placebo(?!_size_rule)|leaked_part_scale|leak_scale|z_prime|zprime|baseline_(fill|imputation)",
     re.IGNORECASE,
