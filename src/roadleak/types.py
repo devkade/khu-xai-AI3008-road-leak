@@ -89,8 +89,9 @@ class ImagePair:
     """clean image, shortcut image, label, id. float64 (C,H,W). Built by `load_image_pairs` only.
 
     The constructor demands a private token, so `dataclasses.replace` cannot copy one into an existing pair, and both
-    arrays are made read-only, so `pair.clean[...] = pair.shortcut` fails too. The remaining check, re-deriving the
-    pixels against the committed dataset manifest, is what the scorer calls before it scores anything
+    arrays are marked read-only, which stops an accidental `pair.clean[...] = ...` (Python cannot stop a caller who
+    calls `setflags(write=True)` on purpose). The real check is re-deriving the pixels against the committed dataset
+    manifest: `DatasetManifest.require`, which the scoring loop (PR3) calls before it scores anything
     (docs/experiment.md 3.2).
     """
 
@@ -112,7 +113,7 @@ class ImagePair:
         if clean.shape != shortcut.shape:
             raise ValueError("clean and shortcut must have the same shape")
         for a in (clean, shortcut):
-            a.setflags(write=False)  # a pair is frozen all the way down, not just its attributes
+            a.setflags(write=False)  # stops an accidental in-place write; the real check is `DatasetManifest.require`
         for name, value in (("id", id), ("label", label), ("clean", clean), ("shortcut", shortcut),
                             ("clean_record_sha256", clean_record_sha256), ("manifest_sha256", manifest_sha256),
                             ("descriptor", descriptor)):
