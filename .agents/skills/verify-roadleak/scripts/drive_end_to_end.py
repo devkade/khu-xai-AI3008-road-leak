@@ -37,6 +37,10 @@ from roadleak.attribution.model_free import shortcut_first_map
 from roadleak.checks.step1 import Reference, run_checks
 from roadleak.exposure import exposure_ks
 from roadleak.pilot import summary_range_ks
+from roadleak.provenance.lock.read import DeltaLockValues
+
+# Not a prereg value: 4절 fixes B = 5000, the drive uses fewer draws to stay fast.
+N_BOOT = 200
 
 
 def main() -> int:
@@ -50,6 +54,10 @@ def main() -> int:
             and (world.reg.dir / paths.ACTUAL_MANIFEST).exists()
             and world.git("tag").split().count("delta-lock") == 1,
             "prereg-v1, prereg-v2, delta-lock")
+
+    # Numbers come from where the real steps read them: prereg-v2 for the window, the delta-lock tag for the bound.
+    window = tuple(float(x) for x in world.reg.prereg_at(paths.PREREG_V2_TAG)["probability_window"])
+    bound = float(DeltaLockValues(world.clearance)["equivalence_bound"])
 
     # Step 1: instrument checks on the run's own pairs.
     run = world.reg
@@ -71,7 +79,7 @@ def main() -> int:
     cf = collect(world.reg, models=world.models, pairs=world.pairs, rankings=world.rankings,
                  imputations=[CounterfactualImputation()], noise_seeds=[world.seeds[0]], spec=world.spec)
     names = [m.name for m in world.rankings]
-    pilot_ks = summary_range_ks(cf, exposure, window=(0.0, 1.0), methods=methods, min_methods=1)
+    pilot_ks = summary_range_ks(cf, exposure, window=window, methods=methods, min_methods=1)
     r.check("step 3 derives a non-empty summary range from counterfactual scores",
             isinstance(pilot_ks, tuple) and len(pilot_ks) > 0, f"{len(pilot_ks)} k")
 
@@ -80,7 +88,7 @@ def main() -> int:
 
     # Step 5: pairs.json from the same counterfactual scores.
     per_pair = cf.groupby(["pair_id", "ranking"])["p_correct"].mean().reset_index().rename(columns={"p_correct": "score"})
-    pairs = order_certain_pairs(per_pair, names, n_boot=200, seed=0)
+    pairs = order_certain_pairs(per_pair, names, n_boot=N_BOOT, seed=0)
     expected = len(names) * (len(names) - 1) // 2
     r.check("step 5 built the method-pair table", len(pairs.pairs) == expected,
             f"{pairs.n_certain} certain, {pairs.n_uncertain} uncertain of {expected}")
@@ -105,14 +113,14 @@ def main() -> int:
     expected_rows = len(main_ids) * len(world.pairs) * len(set(pilot_ks) & set(exposure_k["shortcut_first"]))
     r.check("step 8 pairs counterfactual and actual per model, seed and photo",
             len(main_ids) == 2 and all(n == expected_rows for n in n_rows.values()), str(n_rows))
-    boots = {m: bootstrap(np.concatenate([v for _, v in parts]), n_boot=200, seed=0,
+    boots = {m: bootstrap(np.concatenate([v for _, v in parts]), n_boot=N_BOOT, seed=0,
                           clusters=np.concatenate([c for c, _ in parts])) for m, parts in draws.items()}
     rows = {m: Interval(float(np.mean(d)), interval(d, 0.10), interval(d), sign_p_value(d)) for m, d in boots.items()}
     r.check("step 8 computes a response interval per method", set(rows) == set(methods))
 
     def decide(**kw):
         base = {"summary_range_ks": list(pilot_ks), "min_summary_range_ks": 1, "gate_ok": True,
-                "n_certain_pairs": pairs.n_certain, "min_certain_pairs": 0, "equivalence_bound": 0.03,
+                "n_certain_pairs": pairs.n_certain, "min_certain_pairs": 0, "equivalence_bound": bound,
                 "responses": rows, "order_margins": {}, "reversed_pairs": [], "monotone": True,
                 "placebo_flat": True, "negative_control_flat": True}
         return verdict(VerdictInput(**{**base, **kw}))
@@ -123,7 +131,7 @@ def main() -> int:
     iv = rows["shortcut_first"]
     r.check("step 9: the measured response (above zero, no reversal) gives row 4", row == 4 and iv.ci95[0] > 0,
             f"estimate {iv.estimate:.3f}, ci95 {iv.ci95[0]:.3f}..{iv.ci95[1]:.3f}")
-    flat = {m: Interval(0.0, (-0.01, 0.01), (-0.01, 0.01), 0.9) for m in methods}
+    flat = {m: Interval(0.0, (-bound / 3, bound / 3), (-bound / 3, bound / 3), 0.9) for m in methods}
     r.check("step 9: a flat response gives row 3", decide(responses=flat)[0] == 3)
     row0, _ = decide(min_certain_pairs=pairs.n_certain + 1)
     r.check("step 9: the design gate on gives row 0", row0 == 0)
