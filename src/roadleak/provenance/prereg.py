@@ -120,11 +120,9 @@ def load(path: str | Path) -> Prereg:
 
 
 def as_lock_writer(prereg: Prereg) -> Prereg:
-    """Mark a prereg as readable for the Step 0 proposals. Called by `lock.write` alone."""
+    """Mark a prereg as readable for the Step 0 proposals. Refused unless the caller is `lock.write`."""
+    _require_lock_writer()
     return Prereg(prereg._entries, prereg.source, _writer_token=_LOCK_WRITER)
 
 
-def load_for_lock_write(path: str | Path) -> Prereg:
-    """The only way to hold the token that `Prereg.proposal` demands. Refused unless the caller is `lock.write`."""
-    _require_lock_writer()
-    return Prereg(yaml.safe_load(Path(path).read_bytes()), "working copy", _writer_token=_LOCK_WRITER)
+
