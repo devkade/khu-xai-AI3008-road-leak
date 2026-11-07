@@ -13,8 +13,8 @@ from typing import Any, Protocol, final, runtime_checkable
 
 import numpy as np
 
-from roadleak.clearance import DeltaLockClearance
 from roadleak.imputation._nli import solve
+from roadleak.provenance.lock.verify import DeltaLockClearance
 from roadleak.provenance.prereg import DeltaLockRequired
 from roadleak.types import ErasedRegion, ImagePair, StoredNoise
 
@@ -67,9 +67,10 @@ class LeakedImputation(ABC):
             )
         if not isinstance(clearance, DeltaLockClearance):
             raise DeltaLockRequired(
-                "an imputation with a leaked part needs a DeltaLockClearance from step7.lock.verify_delta_lock"
+                "an imputation with a leaked part needs a DeltaLockClearance from provenance.lock.verify"
             )
-        self.lock_commit = clearance.sha
+        clearance.recheck()
+        self.lock_commit = clearance.lock_commit
 
     @abstractmethod
     def params(self) -> dict[str, Any]: ...

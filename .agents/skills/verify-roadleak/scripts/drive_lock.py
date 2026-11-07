@@ -1,48 +1,26 @@
-"""Drive the delta-lock check in a scratch git repository. The real repository gets no tag and no commit."""
+"""Drive the delta-lock in a throwaway repository that mirrors the real one: tag, code hashes, tag-sourced values."""
 
+import json
+import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
-import pytest
-
 sys.path.insert(0, str(Path(__file__).parent))
-from common import Report, git, make_model, make_pairs, make_run, parse
+from common import Report, parse
 
-from roadleak.clearance import DeltaLockClearance
-from roadleak.imputation import LeakedImputation
-from roadleak.provenance.prereg import DeltaLockRequired
-from roadleak.scoring.cells import score_cells
-from roadleak.scoring.key import AttributionMaps
-from roadleak.step7.lock import LockError, verify_delta_lock
-from roadleak.types import RoadSpec
+REPO = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(REPO / "tests"))
 
+from lockworld import build_lock_ready_repo
 
-class Sneaky:
-    """Neither the counterfactual imputation nor a leaked one: the scorer must refuse the type."""
-
-    label = "sneaky"
-
-    def descriptor(self):
-        return {"kind": "sneaky"}
-
-    def apply(self, pair, region, z_cf):
-        return z_cf
+from roadleak import paths
+from roadleak.provenance.lock.read import DeltaLockValues, changed_since_lock
+from roadleak.provenance.lock.verify import DeltaLockClearance, verify_delta_lock
 
 
-def fresh_repo(base: Path) -> Path:
-    repo = base / "scratch" / "lockrepo"
-    repo.mkdir(parents=True)
-    git(repo, "init", "-q")
-    git(repo, "config", "user.email", "verify@example.invalid")
-    git(repo, "config", "user.name", "verify")
-    (repo / "lock.json").write_text('{"a": 1}')
-    git(repo, "add", ".")
-    git(repo, "commit", "-qm", "lock")
-    return repo
+def raises(fn):
+    from roadleak.provenance.lock.schema import LockError
 
-
-def raises(fn) -> str | None:
     try:
         fn()
     except LockError as e:
@@ -54,47 +32,70 @@ def main() -> int:
     args = parse()
     out = Path(args.out)
     r = Report("lock", out)
-    repo = fresh_repo(out)
-    msg = raises(lambda: verify_delta_lock("lock.json", repo=repo))
-    r.check("no tag fails", msg is not None, msg or "")
-    git(repo, "tag", "delta-lock")
-    clearance = verify_delta_lock("lock.json", repo=repo)
-    r.check("tagged clean matching tree issues a DeltaLockClearance", isinstance(clearance, DeltaLockClearance),
-            f"sha {clearance.sha[:10]}")
-    (repo / "other.txt").write_text("x")
-    msg = raises(lambda: verify_delta_lock("lock.json", repo=repo))
+    world = build_lock_ready_repo(out / "scratch" / "locked", n_pairs=3, step7=True)
+    reg, repo = world.reg, world.repo
+
+    clearance = verify_delta_lock(reg, require_push=False)
+    r.check("a locked world passes and issues a DeltaLockClearance", isinstance(clearance, DeltaLockClearance),
+            f"lock commit {clearance.lock_commit[:10]}")
+
+    sha = world.git("rev-parse", "delta-lock")
+    world.git("tag", "-d", "delta-lock")
+    msg = raises(lambda: verify_delta_lock(reg, require_push=False))
+    world.git("tag", "delta-lock", sha)
+    r.check("no tag fails", msg is not None and "delta-lock" in msg, msg or "")
+
+    (repo / "uncommitted.txt").write_text("x")
+    msg = raises(lambda: verify_delta_lock(reg, require_push=False))
+    (repo / "uncommitted.txt").unlink()
     r.check("a dirty tree fails", msg is not None and "uncommitted" in msg, msg or "")
-    git(repo, "add", "other.txt")
-    git(repo, "commit", "-qm", "unrelated code change after the tag")
-    still = raises(lambda: verify_delta_lock("lock.json", repo=repo))
-    r.known("a clean commit after the tag that touches other files still gets a DeltaLockClearance", still is None,
-            "the lock covers lock.json only, not the code, the models or the analysis")
-    (repo / "lock.json").write_text('{"a": 2}')
-    git(repo, "commit", "-qam", "edit the lock after the tag")
-    msg = raises(lambda: verify_delta_lock("lock.json", repo=repo))
+
+    lock = reg.dir / paths.LOCK
+    original = lock.read_bytes()
+    lock.write_bytes(original + b" ")
+    msg = raises(lambda: verify_delta_lock(reg, require_push=False))
+    lock.write_bytes(original)
     r.check("a lock.json that differs from the tag fails", msg is not None and "differs" in msg, msg or "")
 
-    pairs = make_pairs(out, 2)
-    run = make_run(out)
-    rankings = [AttributionMaps("r", np.random.default_rng(0).random((2, 1024)))]
-    spec = RoadSpec(ks=(10,), sigma=0.01, tie_seed=0)
-    with pytest.raises(DeltaLockRequired) as e:
-        score_cells(run, model=make_model(), pairs=pairs, rankings=rankings, imputation=Sneaky(), noise_seeds=[1], spec=spec)
-    r.check("scoring an unknown imputation type is refused", "unknown imputation type" in str(e.value), str(e.value)[:80])
-    r.check("the refusal wrote no shard", not list(run.dir.rglob("*.parquet")))
+    pairs = reg.dir / paths.PAIRS
+    original_pairs = pairs.read_bytes()
+    body = json.loads(original_pairs)
+    body["n_certain"], body["n_uncertain"] = 0, 2
+    pairs.write_bytes((json.dumps(body, indent=2, sort_keys=True) + "\n").encode())
+    msg = raises(lambda: verify_delta_lock(reg, require_push=False))
+    pairs.write_bytes(original_pairs)
+    r.check("pairs.json edited after the tag fails", msg is not None and "pairs.json" in msg, msg or "")
 
-    class OutsideStep7(LeakedImputation):
-        label = "actual-s1"
+    target = repo / "src" / "roadleak" / "scoring" / "key.py"
+    original_code = target.read_bytes()
+    target.write_bytes(original_code + b"\n# edited after the lock\n")
+    world.git("commit", "-qam", "edit a locked path")
+    msg = raises(lambda: verify_delta_lock(reg, require_push=False))
+    target.write_bytes(original_code)
+    world.git("commit", "-qam", "restore the locked path")
+    r.check("a commit that touches a locked path fails", msg is not None and "locked path" in msg, msg or "")
 
-        def params(self):
-            return {}
+    note = repo / "docs" / "note.md"
+    note.parent.mkdir(exist_ok=True)
+    note.write_text("analysis prose\n")
+    world.git("add", "-A")
+    world.git("commit", "-qm", "an unlocked edit")
+    msg = raises(lambda: verify_delta_lock(reg, require_push=False))
+    changed = changed_since_lock(clearance, ("docs",))
+    r.check("a commit outside the locked paths passes, and the change is reported",
+            msg is None and any(str(p).endswith("note.md") for p in changed), f"changed={list(changed)[:3]}")
 
-        def apply(self, pair, region, z_cf):
-            return z_cf
+    values = DeltaLockValues(verify_delta_lock(reg, require_push=False))
+    r.check("the summary range comes from prereg-v2", values.summary_range_ks == (20, 40), str(values.summary_range_ks))
+    r.check("the equivalence bound comes from delta-lock", values["equivalence_bound"] == 0.03, str(values["equivalence_bound"]))
+    r.check("pairs.json keeps the uncertain pair", values.order_certain_pairs.n_uncertain == 1,
+            f"certain={values.order_certain_pairs.n_certain} uncertain={values.order_certain_pairs.n_uncertain}")
 
-    with pytest.raises(DeltaLockRequired) as e:
-        OutsideStep7(clearance)
-    r.check("an imputation with a leaked part cannot be defined outside step7", "step7" in str(e.value), str(e.value)[:70])
+    selfcheck = json.loads((reg.dir / paths.SELFCHECK).read_bytes())
+    r.check("Step 7 scale 1 matched Quantus within 1e-9", selfcheck["max_gap"] < 1e-9, f"max gap {selfcheck['max_gap']:.2e}")
+
+    probe = subprocess.run([sys.executable, "-c", "import roadleak.step7.imputations"], capture_output=True, text=True, check=False)
+    r.check("a plain module cannot import the step7 package", probe.returncode != 0 and "Step 7 code" in probe.stderr)
     return r.finish()
 
 

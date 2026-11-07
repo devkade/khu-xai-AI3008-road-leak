@@ -21,13 +21,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from roadleak import paths
-from roadleak.clearance import DeltaLockClearance
 from roadleak.imputation import (
     CounterfactualImputation,
     Imputation,
     LeakedImputation,
     counterfactual_imputation,
 )
+from roadleak.provenance.lock.verify import DeltaLockClearance
 from roadleak.provenance.prereg import DeltaLockRequired
 from roadleak.provenance.run import Preregistered
 from roadleak.scoring.key import (
@@ -126,12 +126,18 @@ def _score_cell(
 
 
 def _guard(imputation: Imputation, clearance: DeltaLockClearance | None, model: Model) -> None:
-    """A leaked imputation needs a clearance from the same lock. PR4 adds the locked model list and a git recheck."""
+    """A leaked imputation needs a clearance from the same lock, and the model must be the locked, gate-passed one."""
     if isinstance(imputation, LeakedImputation):
         if not isinstance(clearance, DeltaLockClearance):
             raise DeltaLockRequired("an imputation with a leaked part is scored only with a DeltaLockClearance")
-        if imputation.lock_commit != clearance.sha:
+        clearance.recheck()
+        if imputation.lock_commit != clearance.lock_commit:
             raise DeltaLockRequired("the imputation was built under another lock")
+        locked = {m.id: m.checkpoint_sha256 for m in clearance.lock.gate_passed_models}
+        if model.id not in locked:
+            raise DeltaLockRequired(f"model {model.id} is not in the locked gate-passed list")
+        if locked[model.id] != model.checkpoint_sha256:
+            raise DeltaLockRequired(f"model {model.id}: the checkpoint differs from the locked one")
     elif type(imputation) is not CounterfactualImputation:
         raise DeltaLockRequired(
             f"unknown imputation type {type(imputation).__name__}: only CounterfactualImputation and LeakedImputation are scored"
