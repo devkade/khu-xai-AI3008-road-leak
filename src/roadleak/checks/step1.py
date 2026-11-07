@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Sequence
+from pathlib import Path
 
 import numpy as np
 
@@ -35,6 +36,14 @@ def zero_leak_gap_for(pair: ImagePair, descriptor: ShortcutDescriptor, height: i
     from roadleak.attribution.model_free import shortcut_area
 
     return zero_leak_gap(pair, np.flatnonzero(shortcut_area(descriptor, height, width)))
+
+
+def _checkout_commit(root: Path) -> str | None:
+    """The commit of the reference checkout, so a report can say which official code was compared."""
+    import subprocess
+
+    r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=False)
+    return r.stdout.strip() or None if r.returncode == 0 else None
 
 
 class Reference:
@@ -142,8 +151,8 @@ def load_reference(path: str) -> Reference:
                             out = _imputer(x.clone(), mask)
                         return np.asarray(out.squeeze(0), dtype=np.float64)
 
-                    return Reference(solve, "official", str(file))
+                    return Reference(solve, "official", str(file), _checkout_commit(Path(path)))
                 for name in ("noisy_linear_imputation", "noisy_linear_imputation_"):
                     if hasattr(module, name):
-                        return Reference(getattr(module, name), "official", str(file))
+                        return Reference(getattr(module, name), "official", str(file), _checkout_commit(Path(path)))
     raise CheckFailed(f"no NoisyLinearImputer or noisy_linear_imputation in {path}")

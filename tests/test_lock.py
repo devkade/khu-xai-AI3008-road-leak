@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 
+import numpy as np
 import pytest
 from lockworld import build_lock_ready_repo
 
@@ -12,7 +13,7 @@ from roadleak.provenance.lock.read import DeltaLockValues, changed_since_lock
 from roadleak.provenance.lock.schema import LockError
 from roadleak.provenance.lock.verify import DeltaLockClearance, verify_delta_lock
 from roadleak.provenance.prereg import DeltaLockRequired, load
-from roadleak.types import sha_bytes
+from roadleak.types import erased_region, sha_bytes
 
 
 @pytest.fixture(scope="module")
@@ -318,3 +319,20 @@ def test_a_clearance_dies_when_the_tag_moves(world):
             clearance.recheck()
     finally:
         world.git("tag", "-f", "delta-lock", sha)
+
+
+def test_an_empty_placebo_leak_is_refused(world, monkeypatch):
+    """A placebo with no leaked part cannot be matched to the real one, so it is an error, not a zero ratio."""
+    import roadleak.step7.imputations as imp
+
+    # the placebo image equals the clean image, so it leaks nothing, while the real shortcut still leaks
+    monkeypatch.setattr(imp, "apply_shortcut", lambda clean, descriptor: clean)
+    pair = world.pairs[0]
+    with pytest.raises(imp.PlaceboRuleError, match="cannot be matched"):
+        imp.PlaceboImputation(world.clearance).apply(pair, erased_region(np.zeros(1024), 5, 0, 0), pair.clean.copy())
+
+
+def test_a_finished_step7_leaves_both_the_self_check_and_the_manifest(world):
+    """Crash ordering (self check before manifest) is not tested: both files exist after a clean finish."""
+    assert (world.reg.dir / paths.SELFCHECK).exists()
+    assert (world.reg.dir / paths.ACTUAL_MANIFEST).exists()
