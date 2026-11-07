@@ -1,9 +1,11 @@
 """Drive the model-free Step 2 pieces: coverage, the two shortcut-sized rankings, and the partially covered k count.
 
-The exposure criterion itself (which ratio, and how large it must be over the noise) is undecided in
-docs/experiment.md 5절, so this drive stops at geometry and prints the measured leaked-part sizes.
+The rule is docs/experiment.md 5절: exposure when the leaked part is at least `exposure_min_ratio` times the noise,
+with the ratio read from the prereg (the team fixed ratio >= 1 at sigma = 0.01). This drive prints the measured
+ratios and counts, so a change in the rule shows up as a change in the numbers.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -17,11 +19,14 @@ from roadleak.attribution.model_free import (
     shortcut_neighbor_first_map,
     shortcut_neighbor_ring,
 )
+from roadleak.exposure import exposure_ks, exposure_summary
 from roadleak.imputation import leaked_part_size
+from roadleak.provenance.prereg import Prereg
 from roadleak.types import ShortcutDescriptor, erased_count, erased_region
 
 GRID = tuple(range(1, 31)) + (35, 40, 45, 50, 60, 80, 99)
 ODD_5_49 = tuple(range(5, 50, 2))
+MIN_RATIO = Prereg.from_bytes(b"exposure_min_ratio: {value: 1.0, status: proposal, step: 0}\n", "working copy")["exposure_min_ratio"]
 
 
 def main() -> int:
@@ -39,12 +44,13 @@ def main() -> int:
     (out / "partially_covered_k.json").write_text(str(counted))
 
     d = ShortcutDescriptor(size=12, alpha=0.5)
-    pair = make_pairs(out, 1, alpha=0.5)[0]
+    many = make_pairs(out, 3, alpha=0.5)
+    pair = many[0]
     rows = []
     for name, attr in (("shortcut_first", shortcut_first_map(d)), ("shortcut_neighbor_first", shortcut_neighbor_first_map(d))):
         for k in (5, 10, 14, 16, 20, 30):
             region = erased_region(attr, k, 0, pair.id)
-            rows.append((name, k, len(region.idx), round(coverage(region, d), 3), f"{leaked_part_size(pair, region.idx):.3f}"))
+            rows.append((name, k, len(region.idx), round(coverage(region, d), 3), f"{leaked_part_size(pair, region.idx, 0.01):.3f}"))
     (out / "coverage_and_leak.tsv").write_text("ranking\tk\terased\tcoverage\tleaked_part\n" + "\n".join("\t".join(map(str, x)) for x in rows) + "\n")
 
     area = 12 * 12
@@ -52,12 +58,24 @@ def main() -> int:
     full = erased_region(first, 20, 0, pair.id)  # 204 erased, covers the whole area
     part = erased_region(first, 10, 0, pair.id)  # 102 erased, part of the area
     ring = erased_region(shortcut_neighbor_first_map(d), 2, 0, pair.id)  # 20 pixels, fewer than the 25 ring pixels
-    r.check("a fully covered area leaks nothing", erased_count(20, 1024) >= area and leaked_part_size(pair, full.idx) == 0.0)
-    r.check("a partially covered area leaks", leaked_part_size(pair, part.idx) > 1e-6, f"{leaked_part_size(pair, part.idx):.3f}")
+    r.check("a fully covered area leaks nothing", erased_count(20, 1024) >= area and leaked_part_size(pair, full.idx, 0.01) == 0.0)
+    r.check("a partially covered area leaks", leaked_part_size(pair, part.idx, 0.01) > 1e-6, f"{leaked_part_size(pair, part.idx, 0.01):.3f}")
     ring_pixels = shortcut_neighbor_ring(d)
     r.check("the neighbour ring leaks with zero coverage",
-            coverage(ring, d) == 0.0 and bool(ring_pixels[ring.idx].all()) and leaked_part_size(pair, ring.idx) > 1e-6,
-            f"coverage 0, leaked {leaked_part_size(pair, ring.idx):.3f}, ring {int(ring_pixels.sum())} pixels")
+            coverage(ring, d) == 0.0 and bool(ring_pixels[ring.idx].all()) and leaked_part_size(pair, ring.idx, 0.01) > 1e-6,
+            f"coverage 0, leaked {leaked_part_size(pair, ring.idx, 0.01):.3f}, ring {int(ring_pixels.sum())} pixels")
+    rankings = {"shortcut_first": shortcut_first_map(d), "shortcut_neighbor_first": shortcut_neighbor_first_map(d)}
+    exposed = exposure_ks(many, rankings, GRID, sigma=0.01, min_ratio=float(MIN_RATIO), tie_seed=0)
+    first = sorted(k for k, on in exposed["shortcut_first"].items() if on)
+    r.check("the exposure rule marks only k that leave part of the area", bool(first) and 16 not in first, f"{first}")
+    at_0_1 = sum(exposure_ks(many, rankings, GRID, sigma=0.1, min_ratio=float(MIN_RATIO), tie_seed=0)["shortcut_first"].values())
+    r.check("sigma=0.1 leaves fewer exposure k than sigma=0.01 at the same threshold",
+            at_0_1 <= len(first), f"{at_0_1} vs {len(first)} (measured, not assumed to be 0)")
+    summary = exposure_summary(many, rankings, GRID, d, sigma=0.01, min_ratio=float(MIN_RATIO), tie_seed=0)
+    (out / "exposure_summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True))
+    r.check("the summary reports exposure counts per ranking",
+            summary["shortcut_first"]["n_exposure"] == len(first) > 0, f"{summary['shortcut_first']['n_exposure']} k")
+
     r.check("coverage is monotone in k for shortcut_first",
             all(coverage(erased_region(first, a, 0, pair.id), d) <= coverage(erased_region(first, b, 0, pair.id), d)
                 for a, b in zip((1, 2, 3, 5, 10, 14, 16, 20), (2, 3, 5, 10, 14, 16, 20, 30), strict=True)))

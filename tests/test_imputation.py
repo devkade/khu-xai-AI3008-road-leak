@@ -78,7 +78,7 @@ def test_leaked_part_is_zero_when_the_image_has_no_shortcut(run_repo):
     manifest = Run(repo, "run-001").dataset_manifest()
     pair = load_image_pairs({0: records[0]}, manifest, ShortcutDescriptor(size=12, alpha=0.0))[0]
     idx = np.arange(200)
-    assert leaked_part_size(pair, idx) == 0.0
+    assert leaked_part_size(pair, idx, 0.01) == 0.0
     assert identity_gap(pair, idx) == 0.0
 
 

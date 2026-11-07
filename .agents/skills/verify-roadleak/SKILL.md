@@ -108,7 +108,7 @@ uv sync --locked                      # .venv와 고정 버전 설치
 | `imputation` | `imputation/__init__.py`(`counterfactual_imputation`, `leaked_part_size`, `identity_gap`), `types.py`(`erased_region`, `draw_stored_noise`) | `3ae7e44` |
 | `scoring` | `scoring/cells.py`, `scoring/collect.py`, `scoring/key.py`, `provenance/run.py`(`write_once`) | `3ae7e44` |
 | `lock` | `provenance/lock/{schema,write,read,verify}.py`, `step7/{__init__,imputations,selfcheck}.py`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `3ae7e44` |
-| `exposure` | `attribution/model_free.py`(`coverage`, `partially_covered_k`, 두 ranking) | `3ae7e44` |
+| `exposure` | `attribution/model_free.py`(`coverage`, `partially_covered_k`, 두 ranking), `exposure.py`(`exposure_ks`, `exposure_summary`, `leaked_part_ratio`), `imputation.leaked_part_size` | `main`@PR6b |
 | `attribution` | `attribution/methods.py`(`attribution_maps`, `random_ranking`, `ig_completeness_gap`) | `3ae7e44` |
 | `data` | `data.py`(`build_splits`, `dataset_manifest`, `write_dataset_manifest`), `types.py`(`load_image_pairs`, `DatasetManifest.require`) | `3ae7e44` |
 | `gate` | `models/gate.py`(`gate_pairs`, `gate_value`, `passes`, `write_gate`) | `3ae7e44` |

@@ -79,4 +79,4 @@ def test_the_neighbour_ring_erases_without_covering_the_area(pairs):
     region = erased_region(attr, 2, 0, 0)  # 20 pixels, fewer than the 25 ring pixels
     assert ring[region.idx].all(), "every erased pixel must be in the ring"
     assert coverage(region, descriptor) == 0.0
-    assert leaked_part_size(pairs[0], region.idx) > 1e-6
+    assert leaked_part_size(pairs[0], region.idx, 0.01) > 1e-6

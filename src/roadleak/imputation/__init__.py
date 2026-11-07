@@ -82,10 +82,22 @@ class LeakedImputation(ABC):
         return {"kind": "leaked", "label": self.label, "lock_commit": self.lock_commit, **self.params()}
 
 
-def leaked_part_size(pair: ImagePair, idx: np.ndarray) -> float:
-    """Size of the leaked part L_M(delta) over the size of the noise (Step 2). Scalar only; the array stays here."""
+def leaked_part_size(pair: ImagePair, idx: np.ndarray, sigma: float) -> float:
+    """The leaked part L_M(delta) over the noise, as a ratio (Step 2). Scalar only; the array stays here.
+
+    The noise norm is `sigma * sqrt(m)` for `m` erased values per channel, so the ratio says how many times the
+    leaked part is larger than the noise that is added to it. docs/experiment.md 5절 calls a k exposure when the
+    leaked part is larger than the noise, and exposure criterion (ratio >= 1 at sigma=0.01) is what this returns.
+    """
     c = pair.clean.shape[0]
-    return float(np.linalg.norm(solve(pair.shortcut - pair.clean, idx).reshape(c, -1)[:, idx]))
+    i = np.asarray(idx)
+    if i.size == 0:
+        raise ValueError("an empty erased region has no leaked part to compare with the noise")
+    leaked = solve(pair.shortcut - pair.clean, i).reshape(c, -1)[:, i]
+    noise_norm = sigma * float(np.sqrt(leaked.size))
+    if noise_norm <= 0:
+        raise ValueError(f"sigma must be positive to compare the leaked part with the noise, got {sigma}")
+    return float(np.linalg.norm(leaked) / noise_norm)
 
 
 def identity_gap(pair: ImagePair, idx: np.ndarray) -> float:

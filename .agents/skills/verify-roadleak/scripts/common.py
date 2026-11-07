@@ -61,6 +61,11 @@ def make_pairs(out: Path, n: int = 3, size: int = 12, alpha: float = 0.5, seed: 
     """Issue image pairs the only way the code allows: against a committed dataset manifest."""
     repo, records = scratch_repo(out, n=n, seed=seed)
     manifest = Run(repo, "run-001").dataset_manifest()
+    if any(i not in manifest.entries for i in records):
+        raise RuntimeError(
+            f"the scratch dataset repo was created for {len(manifest.entries)} pairs; this run asked for {n}. "
+            "Use one count per drive, or a fresh --out directory."
+        )
     return list(load_image_pairs(records, manifest, ShortcutDescriptor(size=size, alpha=alpha)))
 
 
