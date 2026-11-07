@@ -7,10 +7,10 @@ import pytest
 
 from roadleak.paths import PREREG_V1_TAG
 from roadleak.provenance.prereg import (
+    DeltaLockRequired,
     Undecided,
     WrongSourceTag,
     load,
-    load_for_lock_write,
 )
 from roadleak.provenance.run import Immutable, PhaseError, Run
 from roadleak.types import (
@@ -47,8 +47,8 @@ def test_the_manifest_must_equal_the_one_in_head(run_repo):
     assert run.preregistered().dataset_manifest().sha256
     manifest = run.dir / "dataset-manifest.json"
     original = manifest.read_bytes()
+    manifest.write_bytes(original.replace(b'"', b' "', 1))
     try:
-        manifest.write_bytes(original.replace(b'"', b' "', 1))
         with pytest.raises(Immutable, match="differs from HEAD"):
             Run(repo, "run-001").dataset_manifest()
     finally:
@@ -123,18 +123,56 @@ def test_undecided_value_raises_with_its_step(tmp_path):
         cfg["model_count"]
 
 
-def test_the_step0_proposal_is_refused_without_the_lock_writer_token(tmp_path):
+def test_the_step0_proposal_is_refused_outside_the_lock_writer(tmp_path):
+    from roadleak.provenance.prereg import load_for_lock_write
+
     f = tmp_path / "p.yaml"
     f.write_text("equivalence_bound: {value: 0.03, status: proposal, step: 0}\n")
-    with pytest.raises(WrongSourceTag, match="lock.write"):
+    with pytest.raises(DeltaLockRequired, match="lock.write"):
         load(f).proposal("equivalence_bound")
-    assert load_for_lock_write(f).proposal("equivalence_bound") == 0.03
+    with pytest.raises(DeltaLockRequired, match="lock.write"):
+        load_for_lock_write(f)  # a public function, but the caller check refuses this module
+
+
+def test_a_pair_is_frozen_all_the_way_down(pairs):
+    """A read-only pair cannot be forged by writing into its arrays after the fact."""
+    with pytest.raises(ValueError, match="read-only"):
+        pairs[0].clean[0, 0, 0] = 1.0
+    with pytest.raises(ValueError, match="read-only"):
+        pairs[0].shortcut[...] = pairs[0].clean
+
+
+def test_a_broken_repository_raises_instead_of_answering_no(tmp_path):
+    """`git_ok` must not read "git cannot work here" as "the file is not committed"."""
+    from roadleak.provenance.gitio import GitError, git_ok
+
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    with pytest.raises(GitError):
+        git_ok(plain, "ls-files", "--error-unmatch", "x")
+
+
+def test_a_prereg_hash_that_does_not_match_the_manifest_is_refused(run_repo, monkeypatch):
+    """Anchor 2 of Step 0: the manifest's sha256 equals the one the prereg-v1 tag recorded."""
+    from roadleak.provenance.prereg import Prereg
+    from roadleak.provenance.run import Immutable
+
+    repo, _ = run_repo
+    run = Run(repo, "run-001").preregistered()
+    original = Prereg.__getitem__
+
+    def lying(self, name):
+        return "0" * 64 if name == "dataset_manifest_sha256" else original(self, name)
+
+    monkeypatch.setattr(Prereg, "__getitem__", lying)
+    with pytest.raises(Immutable, match="registered"):
+        run.dataset_manifest()
 
 
 def test_a_lock_owned_value_cannot_be_read_from_the_working_copy(tmp_path):
     f = tmp_path / "p.yaml"
     f.write_text("equivalence_bound: {value: 0.03, status: proposal, step: 0}\n")
-    with pytest.raises(WrongSourceTag, match="delta-lock"):
+    with pytest.raises(DeltaLockRequired, match="delta-lock"):
         load(f)["equivalence_bound"]
 
 

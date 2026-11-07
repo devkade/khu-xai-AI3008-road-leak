@@ -9,6 +9,7 @@ from lockworld import build_lock_ready_repo
 
 from roadleak import paths
 from roadleak.provenance.lock.read import DeltaLockValues, changed_since_lock
+from roadleak.provenance.lock.schema import LockError
 from roadleak.provenance.lock.verify import DeltaLockClearance, verify_delta_lock
 from roadleak.provenance.prereg import DeltaLockRequired, WrongSourceTag, load
 from roadleak.types import sha_bytes
@@ -192,11 +193,39 @@ def test_step7_refuses_a_subset_of_the_locked_models(world):
 
 
 def test_step7_refuses_numbers_that_differ_from_the_prereg(world):
+    from dataclasses import replace
+
     from run_step7 import run_step7
 
     with pytest.raises(RuntimeError, match="scales"):
         run_step7(world.reg, models=world.models, pairs=world.pairs, rankings=world.rankings,
                   noise_seeds=world.seeds, spec=world.spec, scales=(1.0,), require_push=False, selfcheck_rows=2)
+    with pytest.raises(RuntimeError, match="sigma"):
+        run_step7(world.reg, models=world.models, pairs=world.pairs, rankings=world.rankings,
+                  noise_seeds=world.seeds, spec=replace(world.spec, sigma=0.02), scales=(0.5, 1.0),
+                  require_push=False, selfcheck_rows=2)
+    with pytest.raises(RuntimeError, match="noise seeds"):
+        run_step7(world.reg, models=world.models, pairs=world.pairs, rankings=world.rankings,
+                  noise_seeds=(2,), spec=world.spec, scales=(0.5, 1.0), require_push=False, selfcheck_rows=2)
+
+
+@pytest.mark.parametrize("path", ["src/roadleak/types.py", "run_step7.py", "src/roadleak/imputation"])
+def test_every_path_the_lock_names_is_actually_locked(world, path):
+    """A path that `paths.LOCKED_PATHS` names must fail verify once it changes after the tag."""
+    from roadleak import paths as paths_module
+
+    assert path in paths_module.LOCKED_PATHS
+    target = world.repo / path
+    original = target.read_bytes() if target.is_file() else None
+    if original is None:
+        pytest.skip(f"{path} is a directory; the imputation case is covered by the locked-path test")
+    target.write_bytes(original + b"\n# edited after the lock\n")
+    world.git("commit", "-qam", f"edit {path}")
+    try:
+        assert "locked path" in lock_error(lambda: verify_delta_lock(world.reg, require_push=False))
+    finally:
+        target.write_bytes(original)
+        world.git("commit", "-qam", f"restore {path}")
 
 
 def test_a_retrained_model_cannot_be_scored_under_the_lock(world):
@@ -237,3 +266,54 @@ min_negative_control_pass: {value: 1, status: proposal, step: 0}
     monkeypatch.setattr(type(world.reg), "prereg_at", lambda self, tag: Prereg.from_bytes(rows, f"tag {tag}"))
     with pytest.raises(LockError, match="gate shortfall"):
         select_gate_passed(world.reg)
+
+
+def test_an_imputation_built_under_another_lock_is_refused(world):
+    """The second wall: an imputation carries the lock commit it was built under, and the scorer compares."""
+    from roadleak.provenance.prereg import DeltaLockRequired
+    from roadleak.scoring.cells import score_cells
+    from roadleak.step7.imputations import ActualImputation
+
+    imputation = ActualImputation(world.clearance, 0.5)
+    imputation.lock_commit = "0" * 40  # the same object, pretending it was built under another lock
+    with pytest.raises(DeltaLockRequired, match="another lock"):
+        score_cells(world.reg, model=world.models[0], pairs=world.pairs, rankings=world.rankings,
+                    imputation=imputation, noise_seeds=[2], spec=world.spec, clearance=world.clearance)
+
+
+def test_a_gate_file_with_fewer_rows_than_the_run_is_refused(world):
+    from roadleak.provenance.lock.write import select_gate_passed
+
+    gate = world.reg.dir / paths.GATE
+    original = gate.read_bytes()
+    rows = [{"id": "main-0", "role": "main", "gate": 0.9, "checkpoint_sha256": "a" * 64}]
+    gate.write_bytes((json.dumps(rows, indent=2) + "\n").encode())
+    world.git("commit", "-qam", "a gate file with one row")
+    try:
+        with pytest.raises(LockError, match="1 main rows but prereg-v2 says 2"):
+            select_gate_passed(world.reg)
+    finally:
+        gate.write_bytes(original)
+        world.git("commit", "-qam", "restore the gate file")
+
+
+def test_a_placebo_size_rule_this_code_does_not_implement_is_refused(world, monkeypatch):
+    from roadleak.provenance.lock.read import DeltaLockValues
+    from roadleak.step7.imputations import PlaceboImputation, PlaceboRuleError
+
+    original = DeltaLockValues.__getitem__
+    monkeypatch.setattr(DeltaLockValues, "__getitem__",
+                        lambda self, name: {"measure": "something_else"} if name == "placebo_size_rule" else original(self, name))
+    with pytest.raises(PlaceboRuleError, match="not implemented"):
+        PlaceboImputation(world.clearance)
+
+
+def test_a_clearance_dies_when_the_tag_moves(world):
+    clearance = verify_delta_lock(world.reg, require_push=False)
+    sha = world.git("rev-parse", "delta-lock")
+    world.git("tag", "-f", "delta-lock", "HEAD~1")
+    try:
+        with pytest.raises(LockError):
+            clearance.recheck()
+    finally:
+        world.git("tag", "-f", "delta-lock", sha)
