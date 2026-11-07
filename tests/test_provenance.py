@@ -7,10 +7,10 @@ import pytest
 
 from roadleak.paths import PREREG_V1_TAG
 from roadleak.provenance.prereg import (
-    DeltaLockRequired,
     Undecided,
     WrongSourceTag,
     load,
+    load_for_lock_write,
 )
 from roadleak.provenance.run import Immutable, PhaseError, Run
 from roadleak.types import (
@@ -47,8 +47,8 @@ def test_the_manifest_must_equal_the_one_in_head(run_repo):
     assert run.preregistered().dataset_manifest().sha256
     manifest = run.dir / "dataset-manifest.json"
     original = manifest.read_bytes()
-    manifest.write_bytes(original.replace(b'"', b' "', 1))
     try:
+        manifest.write_bytes(original.replace(b'"', b' "', 1))
         with pytest.raises(Immutable, match="differs from HEAD"):
             Run(repo, "run-001").dataset_manifest()
     finally:
@@ -124,11 +124,9 @@ def test_undecided_value_raises_with_its_step(tmp_path):
 
 
 def test_the_step0_proposal_is_refused_without_the_lock_writer_token(tmp_path):
-    from roadleak.provenance.prereg import load_for_lock_write
-
     f = tmp_path / "p.yaml"
     f.write_text("equivalence_bound: {value: 0.03, status: proposal, step: 0}\n")
-    with pytest.raises(DeltaLockRequired, match="lock.write"):
+    with pytest.raises(WrongSourceTag, match="lock.write"):
         load(f).proposal("equivalence_bound")
     assert load_for_lock_write(f).proposal("equivalence_bound") == 0.03
 
@@ -136,7 +134,7 @@ def test_the_step0_proposal_is_refused_without_the_lock_writer_token(tmp_path):
 def test_a_lock_owned_value_cannot_be_read_from_the_working_copy(tmp_path):
     f = tmp_path / "p.yaml"
     f.write_text("equivalence_bound: {value: 0.03, status: proposal, step: 0}\n")
-    with pytest.raises(DeltaLockRequired, match="delta-lock"):
+    with pytest.raises(WrongSourceTag, match="delta-lock"):
         load(f)["equivalence_bound"]
 
 

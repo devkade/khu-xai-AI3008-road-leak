@@ -31,8 +31,12 @@ class WrongSourceTag(PreregError):
     pass
 
 
-class DeltaLockRequired(WrongSourceTag):
-    """Raised when a delta-lock owned value is asked for without a DeltaLockClearance."""
+class DeltaLockRequired(PreregError):
+    """Raised when something that needs a delta-lock clearance is asked for without one.
+
+    Distinct from `WrongSourceTag`: that one means "this value belongs to a tag", this one means "this action needs the
+    lock". One `except` must not catch both.
+    """
 
 
 # value name -> the only tag it may be read from (docs/experiment.md 3.2 item 3, 5절 "정하는 곳")
@@ -62,7 +66,7 @@ class Prereg:
     def __getitem__(self, name: str) -> Any:
         owner = SOURCE_TAG.get(name)
         if owner == DELTA_LOCK_TAG:
-            raise DeltaLockRequired(
+            raise WrongSourceTag(
                 f"'{name}' is read from the {DELTA_LOCK_TAG} tag through DeltaLockValues, never from prereg.yaml"
             )
         if owner is not None and self.source != f"tag {owner}":
@@ -84,7 +88,7 @@ class Prereg:
         that `lock.write` can build `lock.json` from the team's Step 0 proposal.
         """
         if getattr(self, "_writer_token", None) is not _LOCK_WRITER:
-            raise DeltaLockRequired(
+            raise WrongSourceTag(
                 f"'{name}' is a lock-owned value: only lock.write may read the proposal, everything else reads the tag"
             )
         if SOURCE_TAG.get(name) != DELTA_LOCK_TAG:

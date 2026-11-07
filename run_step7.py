@@ -63,8 +63,11 @@ def run_step7(
                 reg, model=model, pairs=pairs, rankings=rankings, imputation=imputation,
                 noise_seeds=noise_seeds, spec=spec, clearance=clearance,
             )
-    if finish and not reg.exists(paths.ACTUAL_MANIFEST):
-        write_manifest(reg, "actual")
+    if finish:
+        # the self check is written before the manifest: if the process dies between the two, the next run must still
+        # be able to record it, and the manifest (which gates on the shards) is the last thing written
         if not reg.exists(paths.SELFCHECK):
             reg.write_once(paths.SELFCHECK, (json.dumps(result, indent=2, sort_keys=True) + "\n").encode())
+        if not reg.exists(paths.ACTUAL_MANIFEST):
+            write_manifest(reg, "actual")
     return {"selfcheck": result, "cells": computed, "interrupted": False}

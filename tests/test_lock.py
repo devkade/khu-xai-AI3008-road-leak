@@ -10,7 +10,7 @@ from lockworld import build_lock_ready_repo
 from roadleak import paths
 from roadleak.provenance.lock.read import DeltaLockValues, changed_since_lock
 from roadleak.provenance.lock.verify import DeltaLockClearance, verify_delta_lock
-from roadleak.provenance.prereg import DeltaLockRequired, load
+from roadleak.provenance.prereg import DeltaLockRequired, WrongSourceTag, load
 from roadleak.types import sha_bytes
 
 
@@ -105,7 +105,7 @@ def test_values_come_from_their_own_tags(world):
 
 def test_a_lock_owned_value_cannot_be_read_from_the_working_copy(world):
     cfg = load(world.repo / paths.PREREG_FILE)
-    with pytest.raises(DeltaLockRequired, match="delta-lock"):
+    with pytest.raises(WrongSourceTag, match="delta-lock"):
         cfg["equivalence_bound"]
 
 

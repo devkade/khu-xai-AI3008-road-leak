@@ -65,7 +65,7 @@ def main() -> int:
     try:
         write_dataset_manifest(run, entries)
         r.check("a second write is refused", False)
-    except Exception as e:  # noqa: BLE001 - the refusal type is the point
+    except Exception as e:  # noqa: BLE001 - the drive reports the refusal text, the unit test pins the type
         r.check("a second write is refused", "already exists" in str(e), str(e)[:60])
 
     manifest = run.dataset_manifest()
