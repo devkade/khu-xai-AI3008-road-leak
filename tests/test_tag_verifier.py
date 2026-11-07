@@ -48,7 +48,7 @@ def test_a_weakened_working_tree_verifier_does_not_hide_a_locked_path_change(wor
     try:
         result = run_script(world.repo)
         assert result.returncode != 0, "a locked-path change must fail the tagged verifier"
-        assert "LockError" in result.stderr  # the cause, without pinning the exact sentence
+        assert "LockError" in result.stderr and "locked path" in result.stderr  # class and cause, not the sentence
     finally:
         verify.write_text(original_verify)
         key.write_text(original_key)
