@@ -124,17 +124,18 @@ def test_undecided_value_raises_with_its_step(tmp_path):
 
 
 def test_the_step0_proposal_is_refused_outside_the_lock_writer(tmp_path):
-    from roadleak.provenance.prereg import load_for_lock_write
+    """Both ways into the token are gated: the public helper and the method itself."""
+    from roadleak.provenance.prereg import as_lock_writer
 
     f = tmp_path / "p.yaml"
     f.write_text("equivalence_bound: {value: 0.03, status: proposal, step: 0}\n")
     with pytest.raises(DeltaLockRequired, match="lock.write"):
         load(f).proposal("equivalence_bound")
     with pytest.raises(DeltaLockRequired, match="lock.write"):
-        load_for_lock_write(f)  # a public function, but the caller check refuses this module
+        as_lock_writer(load(f))  # what `lock.write` calls, refused for every other caller
 
 
-def test_a_pair_is_frozen_all_the_way_down(pairs):
+def test_a_pair_refuses_an_accidental_in_place_write(pairs):
     """A read-only pair cannot be forged by writing into its arrays after the fact."""
     with pytest.raises(ValueError, match="read-only"):
         pairs[0].clean[0, 0, 0] = 1.0

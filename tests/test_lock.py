@@ -200,7 +200,7 @@ def test_step7_refuses_numbers_that_differ_from_the_prereg(world):
     with pytest.raises(RuntimeError, match="scales"):
         run_step7(world.reg, models=world.models, pairs=world.pairs, rankings=world.rankings,
                   noise_seeds=world.seeds, spec=world.spec, scales=(1.0,), require_push=False, selfcheck_rows=2)
-    with pytest.raises(RuntimeError, match="sigma"):
+    with pytest.raises(RuntimeError, match="not the prereg value"):
         run_step7(world.reg, models=world.models, pairs=world.pairs, rankings=world.rankings,
                   noise_seeds=world.seeds, spec=replace(world.spec, sigma=0.02), scales=(0.5, 1.0),
                   require_push=False, selfcheck_rows=2)
@@ -209,16 +209,15 @@ def test_step7_refuses_numbers_that_differ_from_the_prereg(world):
                   noise_seeds=(2,), spec=world.spec, scales=(0.5, 1.0), require_push=False, selfcheck_rows=2)
 
 
-@pytest.mark.parametrize("path", ["src/roadleak/types.py", "run_step7.py", "src/roadleak/imputation"])
+@pytest.mark.parametrize("path", list(__import__("roadleak.paths", fromlist=["LOCKED_PATHS"]).LOCKED_PATHS))
 def test_every_path_the_lock_names_is_actually_locked(world, path):
     """A path that `paths.LOCKED_PATHS` names must fail verify once it changes after the tag."""
-    from roadleak import paths as paths_module
-
-    assert path in paths_module.LOCKED_PATHS
     target = world.repo / path
-    original = target.read_bytes() if target.is_file() else None
-    if original is None:
-        pytest.skip(f"{path} is a directory; the imputation case is covered by the locked-path test")
+    if target.is_dir():
+        candidates = sorted(p for p in target.rglob("*.py"))
+        assert candidates, f"{path} holds no python file to change"
+        target = candidates[0]
+    original = target.read_bytes()
     target.write_bytes(original + b"\n# edited after the lock\n")
     world.git("commit", "-qam", f"edit {path}")
     try:
