@@ -87,7 +87,7 @@ uv sync --locked                      # .venv와 고정 버전 설치
 | `end_to_end` | 위 모듈 전체의 배선 | `441d10f` | `441d10f` |
 | `invariants` | `tests/test_invariants.py` | `11b9bb3` | `441d10f` |
 
-**덮지 않는 것.** 실제 학습(Step 4·PR8b, #22), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `441d10f`는 열세 drive를 모두 한 번에 돌려 확인한 커밋입니다. drive는 CI에서 돌지 않습니다(CI는 ruff, pytest, delta-lock, out/ 불변만). 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
+**덮지 않는 것.** 실제 학습(Step 4·PR8b, #22), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `441d10f`는 열세 drive를 모두 한 번에 돌려 확인한 커밋입니다. CI는 `end_to_end` drive 하나만 돌립니다. 나머지 12개와 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
 
 
 ## 고칠 때

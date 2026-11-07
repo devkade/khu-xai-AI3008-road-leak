@@ -10,6 +10,8 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest -q
+      - name: end_to_end drive (Steps 0-9 wiring)
+        run: uv run python .agents/skills/verify-roadleak/scripts/drive_end_to_end.py --out "$RUNNER_TEMP/e2e"
       - name: delta-lock (verifier from the tag, before Step 7)
         run: uv run python scripts/verify_delta_lock_from_tag.py
       - name: out/ immutability
