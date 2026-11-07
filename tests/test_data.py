@@ -71,6 +71,15 @@ def test_images_are_float64_in_the_unit_interval():
         assert 0.0 <= float(split.images.min()) and float(split.images.max()) <= 1.0
 
 
+def test_the_split_refuses_images_outside_the_unit_interval():
+    from roadleak.data import Split
+
+    labels = np.zeros(2, dtype=int)
+    for images in (np.full((2, 3, 4, 4), 5.0), np.full((2, 3, 4, 4), -1.0)):
+        with pytest.raises(ValueError, match=r"\[0,1\]"):
+            Split("validation", images, labels)
+
+
 def test_to_float64_refuses_an_unexpected_dtype():
     with pytest.raises(TypeError, match="unexpected image dtype"):
         to_float64(np.zeros((1, 3, 32, 32), dtype=np.float32))
@@ -94,14 +103,21 @@ def test_the_manifest_is_written_once(run_repo):
         write_dataset_manifest(run, dataset_manifest(split))
 
 
-def test_a_records_dict_becomes_pairs_that_pass_the_manifest_check():
+def test_a_records_dict_becomes_pairs_that_pass_the_manifest_check(run_repo):
+    """The chain Step 0 relies on: a manifest file issues the pairs, and every pair is checked against it."""
+    repo, _ = run_repo
     split = small_splits(50)["validation"]
     entries = dataset_manifest(split)
-    manifest_entries = {k: v for k, v in sorted(entries.items())[:3]}
-    from roadleak.types import _ISSUED, DatasetManifest
-
-    manifest = DatasetManifest(manifest_entries, sha_bytes(b"x"), _ISSUED)
+    first_three = {k: entries[k] for k in sorted(entries)[:3]}
+    run = Run(repo, "run-999")
+    write_dataset_manifest(run, entries)
+    manifest = run.dataset_manifest()
     descriptor = ShortcutDescriptor(size=12, alpha=0.5)
-    pairs = load_image_pairs({k: split.records()[k] for k in manifest_entries}, manifest, descriptor)
+    pairs = load_image_pairs({k: split.records()[k] for k in first_three}, manifest, descriptor)
     assert len(pairs) == 3
     assert all(p.manifest_sha256 == manifest.sha256 for p in pairs)
+    records = split.records()
+    tampered = {k: (records[k][0], records[k][1].copy()) for k in first_three}
+    next(iter(tampered.values()))[1][0, 0, 0] += 1.0 / 255.0
+    with pytest.raises(Exception, match="is not the manifest"):
+        load_image_pairs(tampered, manifest, descriptor)

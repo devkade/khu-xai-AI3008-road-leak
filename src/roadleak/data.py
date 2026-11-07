@@ -45,7 +45,7 @@ class Split:
             raise ValueError(f"{self.name}: images must be (N,3,H,W)")
         if len(self.images) != len(self.labels):
             raise ValueError(f"{self.name}: {len(self.images)} images but {len(self.labels)} labels")
-        if not 0.0 <= float(self.images.min()) and float(self.images.max()) <= 1.0:
+        if not (0.0 <= float(self.images.min()) and float(self.images.max()) <= 1.0):
             raise ValueError(f"{self.name}: images must lie in [0,1]")
         base = {"train": TRAIN_ID, "validation": VALIDATION_ID, "test": TEST_ID}[self.name]
         object.__setattr__(self, "ids", np.arange(base, base + len(self.images), dtype=np.int64))
@@ -56,7 +56,10 @@ class Split:
 
 
 def to_float64(images: np.ndarray) -> np.ndarray:
-    """uint8 CIFAR images (N,3,H,W) in 0..255 -> float64 in [0,1]. The one place the conversion happens."""
+    """uint8 CIFAR images (N,3,H,W) in 0..255 -> float64 in [0,1]. The one place the conversion happens.
+
+    A float64 input is returned unchanged; its range is checked by `Split`, not here.
+    """
     if images.dtype == np.uint8:
         return images.astype(np.float64) / 255.0
     if images.dtype == np.float64:
