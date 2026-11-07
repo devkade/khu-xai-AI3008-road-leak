@@ -14,14 +14,34 @@ through the counterfactual path to produce an actual imputation (docs/experiment
 from __future__ import annotations
 
 import hashlib
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from enum import Enum
 from typing import Any, Literal
 
 import numpy as np
 
 WATERMARK_COLOR = (255, 0, 255)  # magenta (docs/experiment.md 5)
+
+
+ROAD_ROW_COLUMNS = (
+    "model_id",
+    "model_role",
+    "noise_seed",
+    "ranking",
+    "imputation",
+    "k",
+    "pair_id",
+    "n_erased",
+    "p_correct",
+    "correct",
+)
+
+
+class ModelRole(Enum):
+    MAIN = "main"
+    PILOT = "pilot"
+    NEGATIVE_CONTROL = "negative_control"
 
 
 class ProvenanceError(RuntimeError):
@@ -208,10 +228,36 @@ class RoadSpec:
     def as_json(self) -> dict[str, Any]:
         return {"ks": list(self.ks), "sigma": self.sigma, "tie_seed": self.tie_seed}
 
-    def digest(self, pairs: Sequence[ImagePair]) -> str:
-        """Known defect (PR3 fixes it): covers only the spec and the pair ids, so new weights reuse old shards."""
-        body = json.dumps({"ks": self.ks, "sigma": self.sigma, "tie_seed": self.tie_seed, "pairs": [p.id for p in pairs]})
-        return hashlib.sha256(body.encode()).hexdigest()[:16]
+
+
+@dataclass(frozen=True)
+class RoadRow:
+    """One stored road row: one image pair, one k, one imputation. No imputed array is stored."""
+
+    model_id: str
+    model_role: str
+    noise_seed: int
+    ranking: str
+    imputation: str
+    k: int
+    pair_id: int
+    n_erased: int
+    p_correct: float
+    correct: bool
+
+    def as_tuple(self) -> tuple[Any, ...]:
+        return (
+            self.model_id,
+            self.model_role,
+            self.noise_seed,
+            self.ranking,
+            self.imputation,
+            self.k,
+            self.pair_id,
+            self.n_erased,
+            float(self.p_correct),
+            bool(self.correct),
+        )
 
 
 def erased_count(k: int, n_pix: int) -> int:

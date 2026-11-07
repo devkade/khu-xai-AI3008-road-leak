@@ -26,13 +26,14 @@ def dataset_records(n=3, seed=0):
     return {i: (3, rng.random((3, 32, 32)) * 0.6 + 0.2) for i in range(n)}
 
 
-@pytest.fixture(scope="session")
-def run_repo(tmp_path_factory):
-    """A throwaway git repository with what Step 0 commits: out/run-001/dataset-manifest.json and configs/prereg.yaml.
+@pytest.fixture
+def run_repo(tmp_path):
+    """A throwaway git repository with out/run-001/dataset-manifest.json committed, as Step 0 writes it.
 
-    The prereg-v1 tag records the manifest's sha256, so `Preregistered.dataset_manifest()` can anchor to it.
+    Function scope: every test gets its own run directory, so a shard written by one test cannot make the next stale.
     """
-    repo = tmp_path_factory.mktemp("runrepo")
+    repo = tmp_path / "repo"
+    repo.mkdir()
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "test@example.invalid")
     _git(repo, "config", "user.name", "test")
@@ -51,6 +52,12 @@ def run_repo(tmp_path_factory):
     _git(repo, "commit", "-qm", "dataset manifest")
     _git(repo, "tag", PREREG_V1_TAG)
     return repo, records
+
+
+@pytest.fixture
+def run(run_repo):
+    repo, _ = run_repo
+    return Run(repo, "run-001").preregistered()
 
 
 @pytest.fixture

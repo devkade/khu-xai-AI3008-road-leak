@@ -1,53 +1,88 @@
 """Imputations for the erased region. This module knows the counterfactual imputation only.
 
-Public surface: the `Imputation` contract, `CounterfactualImputation`, and two model-free queries that return
-scalars (`leaked_part_size`, `identity_gap`). The leaked part itself never leaves this module as an array.
-The data types (`ImagePair`, `ErasedRegion`, `StoredNoise`) live in `roadleak.types`, because the scoring loop and
-the provenance checks read them too (docs/experiment.md 3.2 item 5).
+The scoring loop builds the erased region, the stored noise and the counterfactual imputation itself, and hands the
+finished `z_cf` to an imputation object. So an imputation can neither draw its own noise nor see the kept region it
+must preserve (docs/experiment.md 3.2 item 5).
+
+`LeakedImputation` is the contract for any imputation with a non-zero leaked-part scale. Two walls stand around it:
+its constructor demands a `DeltaLockClearance`, and the subclass must be defined inside `roadleak.step7`.
 """
 
-from typing import Protocol
+from abc import ABC, abstractmethod
+from typing import Any, Protocol, final, runtime_checkable
 
 import numpy as np
 
+from roadleak.clearance import DeltaLockClearance
 from roadleak.imputation._nli import solve
-from roadleak.types import ImagePair, StoredNoise
+from roadleak.provenance.prereg import DeltaLockRequired
+from roadleak.types import ErasedRegion, ImagePair, StoredNoise
 
 COUNTERFACTUAL = "counterfactual"
+STEP7_PACKAGE = "roadleak.step7"
 
 
+@runtime_checkable
 class Imputation(Protocol):
-    """A way to impute the erased region. `label` names its rows. Output is float64 and keeps the kept region of `shortcut`."""
+    """`label` names the rows, `descriptor()` goes into the cell key, `apply` adds to the counterfactual."""
 
     label: str
 
-    def __call__(self, pair: ImagePair, region: "ErasedRegionLike", noise: StoredNoise) -> np.ndarray: ...
+    def descriptor(self) -> dict[str, Any]: ...
+
+    def apply(self, pair: ImagePair, region: ErasedRegion, z_cf: np.ndarray) -> np.ndarray: ...
 
 
-class ErasedRegionLike(Protocol):
-    """What an imputation needs from an erased region: the flat pixel indices."""
+def counterfactual_imputation(pair: ImagePair, region: ErasedRegion, noise: StoredNoise, sigma: float) -> np.ndarray:
+    """z_cf = L_M(clean) + sigma*stored noise on the erased region, shortcut image on the kept region. float64."""
+    c = pair.clean.shape[0]
+    out = pair.shortcut.copy()
+    idx = region.idx
+    out.reshape(c, -1)[:, idx] = solve(pair.clean, idx).reshape(c, -1)[:, idx] + sigma * noise.values
+    return out
 
-    idx: np.ndarray
 
-
+@final
 class CounterfactualImputation:
-    """z_cf = L_M(clean) + sigma*noise on the erased region, shortcut image elsewhere."""
+    """Marker. The scoring loop builds z_cf itself; this adds nothing, which is the point before the lock."""
 
     label = COUNTERFACTUAL
 
-    def __init__(self, sigma: float):
-        self.sigma = sigma
+    def descriptor(self) -> dict[str, Any]:
+        return {"kind": "counterfactual", "scale": 0.0}
 
-    def __call__(self, pair: ImagePair, region: ErasedRegionLike, noise: StoredNoise) -> np.ndarray:
-        c = pair.clean.shape[0]
-        idx = region.idx
-        z = pair.shortcut.copy()
-        z.reshape(c, -1)[:, idx] = solve(pair.clean, idx).reshape(c, -1)[:, idx] + self.sigma * noise.values
-        return z
+    def apply(self, pair: ImagePair, region: ErasedRegion, z_cf: np.ndarray) -> np.ndarray:
+        return z_cf
+
+
+class LeakedImputation(ABC):
+    """Contract for every imputation whose leaked-part scale is not zero. Step 7 code only, and only with a clearance."""
+
+    label: str
+
+    def __init__(self, clearance: DeltaLockClearance):
+        if type(self).__module__.split(".")[:2] != STEP7_PACKAGE.split("."):
+            raise DeltaLockRequired(
+                f"{type(self).__name__} must be defined inside {STEP7_PACKAGE} (docs/experiment.md 3.2 item 1)"
+            )
+        if not isinstance(clearance, DeltaLockClearance):
+            raise DeltaLockRequired(
+                "an imputation with a leaked part needs a DeltaLockClearance from step7.lock.verify_delta_lock"
+            )
+        self.lock_commit = clearance.sha
+
+    @abstractmethod
+    def params(self) -> dict[str, Any]: ...
+
+    @abstractmethod
+    def apply(self, pair: ImagePair, region: ErasedRegion, z_cf: np.ndarray) -> np.ndarray: ...
+
+    def descriptor(self) -> dict[str, Any]:
+        return {"kind": "leaked", "label": self.label, "lock_commit": self.lock_commit, **self.params()}
 
 
 def leaked_part_size(pair: ImagePair, idx: np.ndarray) -> float:
-    """Size of the leaked part L_M(delta) on the erased region (Step 2, no model). Scalar only."""
+    """Size of the leaked part L_M(delta) over the size of the noise (Step 2). Scalar only; the array stays here."""
     c = pair.clean.shape[0]
     return float(np.linalg.norm(solve(pair.shortcut - pair.clean, idx).reshape(c, -1)[:, idx]))
 

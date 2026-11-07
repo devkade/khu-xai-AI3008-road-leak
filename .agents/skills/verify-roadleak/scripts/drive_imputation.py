@@ -8,7 +8,12 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from common import Report, make_pairs, parse
 
-from roadleak.imputation import CounterfactualImputation, identity_gap, leaked_part_size
+from roadleak.imputation import (
+    CounterfactualImputation,
+    counterfactual_imputation,
+    identity_gap,
+    leaked_part_size,
+)
 from roadleak.types import draw_stored_noise, erased_region
 
 
@@ -32,14 +37,14 @@ def main() -> int:
     region = erased_region(attr, 20, 0, pair.id)
     idx = region.idx
     noise = draw_stored_noise(1, pair.id, 20, 3, len(idx))
-    z = CounterfactualImputation(0.01)(pair, region, noise)
+    z = CounterfactualImputation().apply(pair, region, counterfactual_imputation(pair, region, noise, 0.01))
     keep = np.ones(1024, bool)
     keep[idx] = False
     r.check("imputation keeps the shortcut image on the kept region", np.array_equal(z.reshape(3, -1)[:, keep], pair.shortcut.reshape(3, -1)[:, keep]))
     r.check("imputation is float64", z.dtype == np.float64)
     again = draw_stored_noise(1, pair.id, 20, 3, len(idx))
     r.check("stored noise is deterministic for (seed, pair, k)", np.array_equal(noise.values, again.values))
-    z0 = CounterfactualImputation(0.0)(pair, region, noise)
+    z0 = CounterfactualImputation().apply(pair, region, counterfactual_imputation(pair, region, noise, 0.0))
     r.check("sigma scales exactly the stored noise", np.allclose((z - z0).reshape(3, -1)[:, idx], 0.01 * noise.values, atol=1e-12))
     return r.finish()
 
