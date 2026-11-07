@@ -70,34 +70,95 @@ def test_our_solver_agrees_with_an_independent_implementation(pairs):
     assert gap < 1e-6, gap
 
 
-def test_a_lying_reference_is_caught(pairs):
+def test_a_lying_reference_is_caught(run_repo):
+    repo, _ = run_repo
+
     def broken(image, idx):
         out = image.copy()
         out.reshape(out.shape[0], -1)[:, np.asarray(idx)] += 1.0
         return out
 
     with pytest.raises(CheckFailed, match="reference differs"):
-        run_checks(Run(_repo(pairs), "run-501"), [pairs[0]], [np.arange(60)], reference=broken)
+        run_checks(Run(repo, "run-501"), [pairs_from(repo)], [np.arange(60)], reference=broken)
 
 
-def _repo(pairs):
-    """A throwaway run directory: `run_checks` only needs `write_once`."""
-    import tempfile
-    from pathlib import Path
-
-    return Path(tempfile.mkdtemp()) / "repo"
 
 
-def test_the_checks_write_their_numbers(pairs):
-    repo = _repo(pairs)
+
+def test_the_checks_write_their_numbers(run_repo):
+    repo, _ = run_repo
     run = Run(repo, "run-502")
-    report = run_checks(run, [pairs[0]], [np.arange(80)], reference=independent_nli)
+    pair = pairs_from(repo)
+    report = run_checks(run, [pair], [np.arange(80)], reference=independent_nli)
     identity = json.loads((run.dir / "checks/identity.json").read_bytes())
-    compare = json.loads((run.dir / "checks/impl-compare.json").read_bytes())
+    compare = json.loads((run.dir / "checks/impl-compare-independent.json").read_bytes())
     assert identity["identity_gap"] == report["identity_gap"] and identity["zero_leak_gap"] == 0.0
     assert compare["reference_gap"] < 1e-6
 
 
 def test_a_missing_reference_checkout_is_reported_not_guessed(tmp_path):
-    with pytest.raises(CheckFailed, match="no noisy_linear_imputation"):
+    with pytest.raises(CheckFailed, match="no NoisyLinearImputer"):
         load_reference(str(tmp_path))
+
+
+def test_an_independent_comparison_never_lands_in_the_official_file(run_repo):
+    """Step 3 starts once Step 1 has compared against the official implementation, so the two files are kept apart."""
+    repo, _ = run_repo
+    run = Run(repo, "run-503")
+    pair = pairs_from(repo)
+    report = run_checks(run, [pair], [np.arange(80)], reference=independent_nli, reference_kind="independent")
+    assert report["impl_compare"] == "independent"
+    assert (run.dir / "checks/impl-compare-independent.json").exists()
+    assert not (run.dir / "checks/impl-compare.json").exists()
+
+
+def test_the_official_comparison_is_what_satisfies_step3(run_repo):
+    from roadleak.checks.step1 import official_compare_done
+
+    repo, _ = run_repo
+    run = Run(repo, "run-504")
+    pair = pairs_from(repo)
+    assert not official_compare_done(run)
+    run_checks(run, [pair], [np.arange(80)], reference=independent_nli, reference_kind="official",
+               reference_path="an independent implementation standing in for the official one")
+    assert official_compare_done(run)
+
+
+def test_a_skipped_reference_is_recorded_not_hidden(run_repo):
+    repo, _ = run_repo
+    run = Run(repo, "run-505")
+    report = run_checks(run, [pairs_from(repo)], [np.arange(40)])
+    assert report["impl_compare"] == "skipped"
+    assert json.loads((run.dir / "checks/identity.json").read_bytes())["impl_compare"] == "skipped"
+
+
+def test_a_failing_identity_gap_stops_the_checks(run_repo):
+    repo, _ = run_repo
+    with pytest.raises(CheckFailed, match="not below"):
+        run_checks(Run(repo, "run-506"), [pairs_from(repo)], [np.arange(40)], identity_tolerance=0.0)
+
+
+def test_the_no_leak_branch_stops_the_checks(run_repo):
+    """A shortcut image that differs outside the area means the whole-area erase is not leak-free."""
+    repo, _ = run_repo
+    pair = pairs_from(repo)
+    forged = type(pair)(pair.id, pair.label, pair.clean, pair.clean + 0.5, pair.clean_record_sha256,
+                        pair.manifest_sha256, pair.descriptor, _token=_issued())
+    with pytest.raises(CheckFailed, match="not bitwise equal"):
+        run_checks(Run(repo, "run-507"), [forged], [np.arange(40)])
+
+
+def pairs_from(repo):
+    from conftest import dataset_records
+
+    from roadleak.provenance.run import Run
+    from roadleak.types import ShortcutDescriptor, load_image_pairs
+
+    manifest = Run(repo, "run-001").dataset_manifest()
+    return next(iter(load_image_pairs(dataset_records(1), manifest, ShortcutDescriptor(size=12, alpha=0.5))))
+
+
+def _issued():
+    from roadleak.types import _ISSUED
+
+    return _ISSUED

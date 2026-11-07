@@ -68,8 +68,8 @@ def main() -> int:
     if reference_path:
         try:
             official = load_reference(reference_path)
-        except Exception as e:  # noqa: BLE001 - the message says what is missing
-            r.skip("the official reference comparison", f"{type(e).__name__}: {str(e)[:60]}")
+        except Exception as e:  # noqa: BLE001 - a path was given, so a failure is a configuration error
+            r.check("the official reference comparison", False, f"ROAD_REFERENCE is set but unreadable: {type(e).__name__}: {e}")
             official = None
         if official is not None:
             official_gap = reference_gap(pair, np.arange(120), official)
@@ -79,10 +79,12 @@ def main() -> int:
 
     repo, _ = scratch_repo(out, n=3, seed=0)
     run = Run(repo, "run-601")
-    report = run_checks(run, [pair], [np.arange(80)], reference=definition_nli)
+    report = run_checks(run, [pair], [np.arange(80)], reference=definition_nli, reference_kind="independent")
     written = sorted(p.name for p in (run.dir / "checks").glob("*.json"))
-    r.check("the checks write identity.json and impl-compare.json",
-            written == ["identity.json", "impl-compare.json"], ", ".join(written))
+    r.check("an independent comparison lands in its own file, not in the official one",
+            written == ["identity.json", "impl-compare-independent.json"], ", ".join(written))
+    r.check("the official file is absent, so Step 3 cannot treat this as the official check",
+            not (run.dir / "checks/impl-compare.json").exists())
     r.check("the no-leak case is bitwise equal", report["zero_leak_gap"] == 0.0)
     r.check("a changed run directory cannot be written twice", _second_write_refused(run))
     return r.finish()
