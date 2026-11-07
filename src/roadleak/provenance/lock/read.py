@@ -51,6 +51,6 @@ class DeltaLockValues:
         return tuple(int(k) for k in self["summary_range_ks"])
 
 
-def changed_since_lock(clearance: DeltaLockClearance, paths_: tuple[str, ...] = ("src", "configs", "docs")) -> tuple[str, ...]:
+def changed_since_lock(clearance: DeltaLockClearance, paths_: tuple[str, ...] = (".",)) -> tuple[str, ...]:
     """Report-side helper: files changed after the delta-lock tag. Unlocked analysis edits stay visible."""
     return changed_since(clearance.repo, paths.DELTA_LOCK_TAG, paths_)
