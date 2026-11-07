@@ -19,6 +19,25 @@ from roadleak.paths import DELTA_LOCK_TAG, PREREG_V1_TAG, PREREG_V2_TAG
 _LOCK_WRITER = object()
 
 
+def _caller() -> str:
+    """The module that called the reading helper. Python has no package-private functions, so this is the gate."""
+    import inspect
+
+    for frame in inspect.stack()[2:]:
+        name = frame.frame.f_globals.get("__name__", "")
+        if name and name != __name__:
+            return name
+    return "?"
+
+
+def _require_lock_writer() -> None:
+    caller = _caller()
+    if caller != "roadleak.provenance.lock.write":
+        raise DeltaLockRequired(
+            f"the Step 0 proposal for a lock-owned value is read by lock.write alone; {caller} may not"
+        )
+
+
 class PreregError(RuntimeError):
     pass
 
@@ -106,5 +125,6 @@ def as_lock_writer(prereg: Prereg) -> Prereg:
 
 
 def load_for_lock_write(path: str | Path) -> Prereg:
-    """The only way to hold the token that `Prereg.proposal` demands. Called by `lock.write` alone."""
+    """The only way to hold the token that `Prereg.proposal` demands. Refused unless the caller is `lock.write`."""
+    _require_lock_writer()
     return Prereg(yaml.safe_load(Path(path).read_bytes()), "working copy", _writer_token=_LOCK_WRITER)
