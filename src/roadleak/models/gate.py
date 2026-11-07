@@ -92,6 +92,11 @@ def write_gate(run: Run, rows: Sequence[dict]) -> None:
             raise GateError(f"a gate row must have exactly {sorted(keys)}, got {sorted(row)}")
         if not 0.0 <= float(row["gate"]) <= 1.0:
             raise GateError(f"gate value out of [0,1]: {row}")
+        if row["role"] not in ("main", "negative_control"):
+            raise GateError(
+                f"gate.json holds only main and negative_control rows; the lock reads those two, so {row['role']!r} "
+                "would be ignored silently"
+            )
         sha = str(row["checkpoint_sha256"])
         if len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
             raise GateError(f"checkpoint_sha256 is not a sha256 hex digest: {sha[:12]}")
