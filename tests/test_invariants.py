@@ -6,10 +6,10 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[1] / "src" / "roadleak"
 STEP7 = "step7"  # actual imputation을 만들 수 있는 유일한 모듈(step7.py 또는 step7/)
 # `counterfactual_imputation` contains "actual_imp", and the lock schema legitimately names the locked value
-# `counterfactual_imputation` contains "actual_imp", and `provenance/prereg.py` legitimately names the locked value
-# `placebo_size_rule`. Both identifiers are excluded on purpose; every other use of these words is banned.
+# `counterfactual_imputation` contains "actual_imp"; `placebo_size_rule` (a locked value) and `placebo_flat` (the
+# verdict reads that control's interval) are names, not code that builds a fill. Those three are excluded on purpose.
 ACTUAL = re.compile(
-    r"(?<!counterf)actual_imp|z_act|placebo(?!_size_rule)|leaked_part_scale|leak_scale|z_prime|zprime|baseline_(fill|imputation)",
+    r"(?<!counterf)actual_imp|z_act|placebo(?!(?:_size_rule|_flat))|leaked_part_scale|leak_scale|z_prime|zprime|baseline_(fill|imputation)",
     re.IGNORECASE,
 )
 # quantus.ROAD 클래스 사용 (noisy_linear_imputation 함수는 허용)

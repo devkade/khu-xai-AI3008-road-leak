@@ -1,0 +1,88 @@
+"""Drive the statistics and the verdict table: bootstrap, Holm, response, order margin, rows 0-5."""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).parent))
+from common import Report, parse
+
+from roadleak.analysis.stats import (
+    bootstrap,
+    holm,
+    interval,
+    order_margin_by_pair,
+    response_by_method,
+    sign_p_value,
+)
+from roadleak.analysis.verdict import Interval, VerdictInput, verdict
+
+
+def synthetic_scores(deltas, ks=(10, 12), photos=12):
+    rows = []
+    for method, delta in deltas.items():
+        for k in ks:
+            for photo in range(photos):
+                rows.append({"pair_id": photo, "ranking": method, "k": k, "imputation": "counterfactual",
+                             "p_correct": 0.5})
+                rows.append({"pair_id": photo, "ranking": method, "k": k, "imputation": "actual",
+                             "p_correct": 0.5 + delta})
+    return pd.DataFrame(rows)
+
+
+def make_interval(draws):
+    lo, hi = interval(draws)
+    return Interval(float(np.mean(draws)), (lo, hi), sign_p_value(draws))
+
+
+def main() -> int:
+    args = parse()
+    out = Path(args.out)
+    r = Report("verdict", out)
+
+    draws = bootstrap(np.array([0.10, 0.11, 0.09, 0.12, 0.08]), n_boot=500, seed=0)
+    r.check("the bootstrap is seeded", np.array_equal(draws, bootstrap(np.array([0.10, 0.11, 0.09, 0.12, 0.08]), n_boot=500, seed=0)))
+    ci = interval(draws)
+    r.check("the interval brackets the estimate", ci[0] < float(np.mean(draws)) < ci[1], f"{ci}")
+
+    rejected = holm({"a": 0.001, "b": 0.004, "c": 0.02, "d": 0.3}, n_tests=6)
+    r.check("Holm stops at the first failure with the designed count", rejected == {"a", "b"}, str(sorted(rejected)))
+
+    scores = synthetic_scores({"a": 0.05, "b": 0.0})
+    resp = response_by_method(scores, methods=["a", "b"], summary_ks=[10, 12], exposure={"a": [10, 12], "b": [10, 12]})
+    r.check("response is actual minus counterfactual", np.allclose(resp["a"], 0.05) and np.allclose(resp["b"], 0.0))
+
+    rows = []
+    for photo in range(6):
+        for method, cf, actual in (("a", 0.6, 0.5), ("b", 0.4, 0.55)):
+            rows.append({"pair_id": photo, "ranking": method, "k": 10, "imputation": "counterfactual", "p_correct": cf})
+            rows.append({"pair_id": photo, "ranking": method, "k": 10, "imputation": "actual", "p_correct": actual})
+    margins = order_margin_by_pair(pd.DataFrame(rows), pairs=[("a", "b")], summary_ks=[10])
+    r.check("a reversed pair has a negative order margin", bool((margins["a|b"] < 0).all()))
+
+    flat = make_interval(np.zeros(200))
+    up = make_interval(np.full(200, 0.05))
+    # outside the bound on the low side but with a lower end below zero: not row 3, not row 4
+    pivot = Interval(-0.02, (-0.05, 0.01), 0.5)
+    base = {"summary_range_ks": list(range(10)), "min_summary_range_ks": 8, "gate_ok": True, "n_certain_pairs": 3,
+                "min_certain_pairs": 2, "equivalence_bound": 0.03, "order_margins": {"a|b": flat}, "reversed_pairs": [],
+                "monotone": True, "placebo_flat": True, "negative_control_flat": True}
+    got = {}
+    got["0"] = verdict(VerdictInput(**{**base, "responses": {"a": flat}, "gate_ok": False}))[0]
+    got["1"] = verdict(VerdictInput(**{**base, "responses": {"a": flat}, "reversed_pairs": ["a|b"]}))[0]
+    got["2"] = verdict(VerdictInput(**{**base, "responses": {"a": flat}, "reversed_pairs": ["a|b"], "placebo_flat": False}))[0]
+    got["3"] = verdict(VerdictInput(**{**base, "responses": {"a": flat}}))[0]
+    got["4"] = verdict(VerdictInput(**{**base, "responses": {"a": up}}))[0]
+    got["5"] = verdict(VerdictInput(**{**base, "responses": {"a": pivot}}))[0]
+    r.check("rows 0 to 5 are reachable in order", got == {"0": 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5}, str(got))
+    r.check("an interval exactly on the bound counts as inside",
+            verdict(VerdictInput(**{**base, "responses": {"a": Interval(0.03, (-0.03, 0.03), 0.5)}}))[0] == 3)
+    (out / "verdict_rows.json").write_text(json.dumps(got, indent=2, sort_keys=True))
+    return r.finish()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

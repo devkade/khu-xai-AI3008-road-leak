@@ -1,0 +1,86 @@
+"""The verdict table: each row of docs/experiment.md 4절, in order, as a pure function."""
+
+import pytest
+
+from roadleak.analysis.verdict import Interval, VerdictError, VerdictInput, verdict
+
+
+def iv(estimate, lo, hi, p=0.01):
+    return Interval(estimate, (lo, hi), p)
+
+
+def base(**over):
+    values = {
+        "summary_range_ks": list(range(10)),
+        "min_summary_range_ks": 8,
+        "gate_ok": True,
+        "n_certain_pairs": 3,
+        "min_certain_pairs": 2,
+        "equivalence_bound": 0.03,
+        "responses": {"ig": iv(0.0, -0.01, 0.01), "gb": iv(0.0, -0.01, 0.01)},
+        "order_margins": {"ig|gb": iv(0.02, -0.01, 0.05)},
+        "reversed_pairs": [],
+        "monotone": True,
+        "placebo_flat": True,
+        "negative_control_flat": True,
+    }
+    values.update(over)
+    return VerdictInput(**values)
+
+
+def test_row_0_short_circuits_on_each_design_shortfall():
+    assert verdict(base(summary_range_ks=[1, 2, 3]))[0] == 0
+    assert verdict(base(gate_ok=False))[0] == 0
+    assert verdict(base(n_certain_pairs=1))[0] == 0
+    assert "summary range" in verdict(base(summary_range_ks=[1]))[1]
+
+
+def test_row_1_needs_a_reversal_and_all_three_conditions():
+    data = base(reversed_pairs=["ig|gb"], responses={"ig": iv(0.05, 0.01, 0.09)})
+    row, reason = verdict(data)
+    assert row == 1 and "cause is the leaked part" in reason
+
+
+def test_row_2_is_a_reversal_without_the_controls():
+    for broken in ({"monotone": False}, {"placebo_flat": False}, {"negative_control_flat": False}):
+        row, reason = verdict(base(reversed_pairs=["ig|gb"], **broken))
+        assert row == 2 and "not attributed" in reason
+
+
+def test_row_3_is_no_response_for_every_method():
+    row, reason = verdict(base())
+    assert row == 3 and "inside" in reason
+
+
+def test_row_3_requires_every_method_inside_the_bound():
+    row, _ = verdict(base(responses={"ig": iv(0.0, -0.01, 0.01), "gb": iv(0.05, 0.01, 0.09)}))
+    assert row == 4
+
+
+def test_row_4_is_a_response_without_a_reversal():
+    row, reason = verdict(base(responses={"ig": iv(0.05, 0.01, 0.09)}))
+    assert row == 4 and "above zero" in reason
+
+
+def test_a_response_whose_interval_straddles_zero_is_not_row_4():
+    row, _ = verdict(base(responses={"ig": iv(0.02, -0.01, 0.05)}))
+    assert row == 5
+
+
+def test_an_interval_exactly_on_the_bound_counts_as_inside():
+    assert verdict(base(responses={"ig": iv(0.03, -0.03, 0.03)}))[0] == 3
+
+
+def test_a_non_positive_bound_is_an_error_not_a_verdict():
+    with pytest.raises(VerdictError, match="positive"):
+        verdict(base(equivalence_bound=0.0))
+
+
+def test_the_verdict_is_a_pure_function_of_its_input():
+    data = base()
+    assert verdict(data) == verdict(data)
+    assert data.responses["ig"].estimate == 0.0
+    from dataclasses import FrozenInstanceError
+
+    with pytest.raises(FrozenInstanceError):
+        data.equivalence_bound = 0.5  # frozen, so a caller cannot rewrite the rules
