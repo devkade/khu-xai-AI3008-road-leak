@@ -28,7 +28,7 @@ class ManifestError(RuntimeError):
     pass
 
 
-def _cells(models, noise_seeds, rankings, imputations, model_filter=None):
+def _cells(models, noise_seeds, rankings, imputations):
     for m in models:
         for s in noise_seeds:
             for r in rankings:

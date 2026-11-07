@@ -14,7 +14,6 @@ through the counterfactual path to produce an actual imputation (docs/experiment
 from __future__ import annotations
 
 import hashlib
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -224,10 +223,6 @@ class RoadSpec:
     def as_json(self) -> dict[str, Any]:
         return {"ks": list(self.ks), "sigma": self.sigma, "tie_seed": self.tie_seed}
 
-    def digest(self, pairs: Sequence[ImagePair]) -> str:
-        """Known defect (PR3 fixes it): covers only the spec and the pair ids, so new weights reuse old shards."""
-        body = json.dumps({"ks": self.ks, "sigma": self.sigma, "tie_seed": self.tie_seed, "pairs": [p.id for p in pairs]})
-        return hashlib.sha256(body.encode()).hexdigest()[:16]
 
 
 @dataclass(frozen=True)
