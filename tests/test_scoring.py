@@ -182,6 +182,8 @@ def test_a_leaked_imputation_without_a_clearance_is_refused(run, pairs):
 
 def test_an_imputation_built_under_another_lock_is_refused(run, pairs):
     """The second wall: a leaked imputation carries the lock commit it was built under."""
+    from roadleak.clearance import _issue
+
     class Evil(LeakedImputation):
         label = "actual-s1"
 
@@ -192,11 +194,12 @@ def test_an_imputation_built_under_another_lock_is_refused(run, pairs):
             return z_cf
 
     Evil.__module__ = "roadleak.step7.evil"
-    imputation = Evil.__new__(Evil)
-    imputation.lock_commit = "0" * 40
-    with pytest.raises(DeltaLockRequired):
+    clearance = _issue("delta-lock", "a" * 40)
+    imputation = Evil(clearance)
+    other = _issue("delta-lock", "b" * 40)  # a real clearance, from a different lock
+    with pytest.raises(DeltaLockRequired, match="another lock"):
         score_cells(run, model=model(), pairs=pairs, rankings=maps(pairs), imputation=imputation,
-                    noise_seeds=[1], spec=SPEC, clearance=None)
+                    noise_seeds=[1], spec=SPEC, clearance=other)
 
 
 def test_only_known_imputation_types_are_scored(run, pairs):
