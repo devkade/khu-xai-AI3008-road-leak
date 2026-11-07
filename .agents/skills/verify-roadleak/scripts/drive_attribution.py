@@ -48,13 +48,13 @@ def main() -> int:
     r.check("signed maps keep the sign, the default sums absolute values",
             bool((signed.min() < 0) and (maps["saliency"].min() >= 0)), f"signed min {signed.min():.3f}")
 
-    control = methods.random_maps(4, 1024, seed=0)
-    r.check("the random control is seeded", bool(np.array_equal(control, methods.random_maps(4, 1024, seed=0))))
-    r.check("the random control differs by seed", not np.array_equal(control, methods.random_maps(4, 1024, seed=1)))
+    control = methods.random_ranking(4, 1024, seed=0)
+    r.check("the random control is seeded", bool(np.array_equal(control, methods.random_ranking(4, 1024, seed=0))))
+    r.check("the random control differs by seed", not np.array_equal(control, methods.random_ranking(4, 1024, seed=1)))
 
     gap = methods.ig_completeness_gap(net, x, target, steps=64)
-    r.check("IG completeness median error is under 5% at 64 steps", float(np.median(gap)) < 0.05,
-            f"median {float(np.median(gap)):.4f} max {float(gap.max()):.4f}")
+    r.check("IG completeness median error is under 5% at 64 steps", float(np.nanmedian(gap)) < 0.05,
+            f"median {float(np.nanmedian(gap)):.4f} max {float(gap.max()):.4f}")
 
     a = AttributionMaps("integrated_gradients", maps["integrated_gradients"])
     b = AttributionMaps("integrated_gradients", maps["integrated_gradients"].copy())

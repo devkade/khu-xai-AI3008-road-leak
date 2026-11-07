@@ -60,7 +60,7 @@ class _RunBase:
         blob = self.read(DATASET_MANIFEST)
         if git_ok(self.repo, "cat-file", "-e", f"HEAD:{rel}") and show(self.repo, "HEAD", rel) != blob:
             raise Immutable(f"{rel} differs from HEAD; the dataset manifest is written once")
-        return DatasetManifest({int(k): v for k, v in json.loads(blob).items()}, sha_bytes(blob), _ISSUED)
+        return DatasetManifest({int(k): v for k, v in json.loads(blob).items()}, sha_bytes(blob), _token=_ISSUED)
 
     def write_once(self, name: str, data: bytes) -> Path:
         """The only sanctioned writer. Refuses an existing file and any path already in the index or HEAD."""
