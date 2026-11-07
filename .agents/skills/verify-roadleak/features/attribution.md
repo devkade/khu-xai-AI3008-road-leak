@@ -13,7 +13,7 @@ method 네 개의 attribution map과 random 통제를 만들고, map이 같은 �
 
 ## How to get to it (user POV)
 
-- `roadleak.attribution.methods`의 `attribution_maps`, `random_maps`, `ig_completeness_gap`, `METHODS`.
+- `roadleak.attribution.methods`의 `attribution_maps`, `random_ranking`, `ig_completeness_gap`, `METHODS`.
 - `roadleak.scoring.key.AttributionMaps`가 map 배열을 받아 `sha256`을 계산합니다(셀 키에 들어감).
 - 사용 Step. Step 5(점수), Step 3(IG 검사), 판정의 method 목록.
 

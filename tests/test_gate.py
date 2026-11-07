@@ -140,6 +140,38 @@ def test_write_gate_refuses_duplicates_and_bad_digests(run_repo):
         write_gate(Run(repo, "run-772"), [gate_row("m", ModelRole.MAIN, 0.9, "zz")])
 
 
+def test_write_gate_refuses_a_role_the_lock_would_ignore(run_repo):
+    from roadleak.provenance.run import Run
+
+    repo, _ = run_repo
+    with pytest.raises(GateError, match="main and negative_control"):
+        write_gate(Run(repo, "run-773"), [gate_row("p", ModelRole.PILOT, 0.9, "a" * 64)])
+    with pytest.raises(GateError, match="main and negative_control"):
+        write_gate(Run(repo, "run-774"), [{"id": "m", "role": "Main", "gate": 0.9, "checkpoint_sha256": "a" * 64}])
+
+
+def test_the_gate_counts_every_pair_including_the_last_one(pairs, run_repo):
+    """A loop that drops the tail would still look plausible: make the last pair the only one that flips."""
+    repo, _ = run_repo
+    labelled = pairs_with_labels(repo, pairs, [3, 3, 3])
+
+    target = labelled[-1].shortcut.astype(np.float32)  # the scorer casts to float32
+
+    def flips_on_the_last_pair(batch):
+        """The prediction depends on whether the image *is* the last pair's shortcut image, not on its position."""
+        out = np.zeros((len(batch), 10), dtype=np.float32)
+        out[:, 3] = 1.0
+        for i, row in enumerate(batch):
+            if np.array_equal(row, target):
+                out[i, 3], out[i, 4] = 0.0, 1.0
+        return out
+
+    assert gate_value(flips_on_the_last_pair, labelled, batch=3) == pytest.approx(1 / 3)
+    assert gate_value(flips_on_the_last_pair, labelled, batch=2) == pytest.approx(1 / 3)
+
+
+
+
 def test_a_pilot_has_no_gate_threshold():
     with pytest.raises(GateError, match="no gate threshold"):
         passes(ModelRole.PILOT, 0.9, PREREG)
