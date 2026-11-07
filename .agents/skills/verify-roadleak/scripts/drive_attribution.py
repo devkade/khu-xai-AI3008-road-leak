@@ -54,7 +54,7 @@ def main() -> int:
 
     gap = methods.ig_completeness_gap(net, x, target, steps=64)
     r.check("IG completeness median error is under 5% at 64 steps", float(np.nanmedian(gap)) < 0.05,
-            f"median {float(np.nanmedian(gap)):.4f} max {float(gap.max()):.4f}")
+            f"median {float(np.nanmedian(gap)):.4f} max {float(gap.max()):.4f} undefined {int(np.isnan(gap).sum())}/{len(gap)}")
 
     a = AttributionMaps("integrated_gradients", maps["integrated_gradients"])
     b = AttributionMaps("integrated_gradients", maps["integrated_gradients"].copy())
