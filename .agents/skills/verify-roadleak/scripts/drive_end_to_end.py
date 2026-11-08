@@ -37,8 +37,10 @@ from roadleak.analysis.verdict import Interval, VerdictInput, verdict
 from roadleak.attribution.model_free import shortcut_first_map
 from roadleak.checks.step1 import Reference, run_checks
 from roadleak.exposure import exposure_ks
+from roadleak.models.gate import passes
 from roadleak.pilot import summary_range_ks
 from roadleak.provenance.lock.read import DeltaLockValues
+from roadleak.types import ModelRole
 
 # Not a prereg value: 4절 fixes B = 5000, the drive uses fewer draws to stay fast.
 N_BOOT = 200
@@ -84,8 +86,14 @@ def main() -> int:
     r.check("step 3 derives a non-empty summary range from counterfactual scores",
             isinstance(pilot_ks, tuple) and len(pilot_ks) > 0, f"{len(pilot_ks)} k")
 
-    # Step 4: the gate rows the lock reads.
-    r.check("step 4 wrote gate.json with the gate-passed models", (world.reg.dir / paths.GATE).exists())
+    # Step 4: the gate rows the lock reads, counted against the prereg thresholds.
+    prereg = world.reg.prereg_at(paths.PREREG_V2_TAG)
+    gate_rows = json.loads((world.reg.dir / paths.GATE).read_text())
+    n_pass = {role: sum(passes(ModelRole(g["role"]), g["gate"], prereg) for g in gate_rows if g["role"] == role.value)
+              for role in (ModelRole.MAIN, ModelRole.NEGATIVE_CONTROL)}
+    gate_ok = (n_pass[ModelRole.MAIN] >= int(prereg["min_main_pass"])
+               and n_pass[ModelRole.NEGATIVE_CONTROL] >= int(prereg["min_negative_control_pass"]))
+    r.check("step 4 gate.json passes enough main and negative control models", gate_ok, str(n_pass))
 
     # Step 5: pairs.json from the same counterfactual scores.
     per_pair = cf.groupby(["pair_id", "ranking"])["p_correct"].mean().reset_index().rename(columns={"p_correct": "score"})
@@ -109,6 +117,11 @@ def main() -> int:
     r.check("step 8 pairs counterfactual and actual for the main models only, per seed and photo",
             all(set(f["model_id"]) == main_ids and len(f) == expected_rows for f in responses.values()),
             str({m: len(f) for m, f in responses.items()}))
+    wide_range = response_by_method(both, methods=methods, summary_ks=world.spec.ks, exposure=exposure_k,
+                                    actual_label="actual-s1")
+    r.check("step 8 keeps only the exposure k of step 2 even when the summary range is wider",
+            all(set(f["k"]) == set(exposure_k[m]) and set(exposure_k[m]) < set(world.spec.ks)
+                for m, f in wide_range.items()), str({m: sorted(set(f["k"])) for m, f in wide_range.items()}))
     boots = {}
     for m, frame in responses.items():
         values, models = per_photo(frame, "response")
@@ -116,12 +129,16 @@ def main() -> int:
     rows = {m: Interval(float(np.mean(d)), interval(d, 0.10), interval(d), sign_p_value(d)) for m, d in boots.items()}
     r.check("step 8 computes a response interval per method", set(rows) == set(methods))
 
+    # Step 5's pair table: only its order-certain pairs go to the verdict. The scaffold has none, so the checks of
+    # rows 1 and 2 use a clearly named synthetic pair.
+    certain = [f"{p['a']}|{p['b']}" for p in pairs.pairs if p["certain"]]
+    synthetic = {"synthetic|pair": Interval(-0.05, (-0.09, -0.01), (-0.09, -0.01), 0.001)}
+
     def decide(**kw):
-        base = {"summary_range_ks": list(pilot_ks), "min_summary_range_ks": 1, "gate_ok": True,
-                "n_certain_pairs": pairs.n_certain, "min_certain_pairs": 0, "equivalence_bound": bound,
-                "methods": methods, "certain_pairs": ["a|b"], "responses": rows,
-                "order_margins": {"a|b": rows["shortcut_first"]}, "reversed_pairs": [], "monotone": True,
-                "placebo_flat": True, "negative_control_flat": True}
+        base = {"summary_range_ks": list(pilot_ks), "min_summary_range_ks": 1, "gate_ok": gate_ok,
+                "min_certain_pairs": 0, "equivalence_bound": bound, "methods": methods,
+                "certain_pairs": certain, "responses": rows, "order_margins": {}, "reversed_pairs": [],
+                "monotone": True, "placebo_flat": True, "negative_control_flat": True}
         return verdict(VerdictInput(**{**base, **kw}))
 
     # the scaffold's pair table has no certain pairs, so the design gate is relaxed to 0 except in the check below.
@@ -134,12 +151,16 @@ def main() -> int:
             f"estimate {iv.estimate:.3f}, ci95 {iv.ci95[0]:.3f}..{iv.ci95[1]:.3f}")
     strong = {m: Interval(0.2, (0.1, 0.3), (0.1, 0.3), 0.0) for m in methods}
     r.check("step 9: a response above zero with Holm and no reversal gives row 4", decide(responses=strong)[0] == 4)
+    only90 = {m: Interval(0.03, (0.01, 0.06), (-0.01, 0.07), 0.0) for m in methods}
+    r.check("step 9: row 4 reads the 95% interval, not the 90% one", decide(responses=only90)[0] != 4)
     flat = {m: Interval(0.0, (-bound / 3, bound / 3), (-bound / 3, bound / 3), 0.9) for m in methods}
     r.check("step 9: a flat response gives row 3", decide(responses=flat)[0] == 3)
-    row0, _ = decide(min_certain_pairs=pairs.n_certain + 1)
+    row0, _ = decide(min_certain_pairs=len(certain) + 1)
     r.check("step 9: the design gate on gives row 0", row0 == 0)
-    row1, _ = decide(reversed_pairs=["a|b"])
-    row2, _ = decide(reversed_pairs=["a|b"], monotone=False)
+    rev = {"certain_pairs": [*certain, "synthetic|pair"], "order_margins": synthetic, "reversed_pairs": ["synthetic|pair"]}
+    row1, _ = decide(**rev)
+    row2, _ = decide(**rev, monotone=False)
+    r.check("step 9: the gate not passed gives row 0", decide(gate_ok=False)[0] == 0)
     r.check("step 9: a reversal gives row 1 with the controls and row 2 without", (row1, row2) == (1, 2))
     (out / "end_to_end.json").write_text(json.dumps({"summary_ks": list(pilot_ks), "verdict_row": row,
                                                      "reason": reason, "n_certain": pairs.n_certain}, indent=2))
