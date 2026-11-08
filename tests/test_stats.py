@@ -58,7 +58,8 @@ def test_the_interval_is_percentile_based():
 
 
 def test_the_sign_p_value_is_two_sided():
-    assert sign_p_value(np.array([1.0, 2.0, 3.0])) < 0.01
+    assert sign_p_value(np.full(1000, 1.0)) < 0.01
+    assert sign_p_value(np.zeros(10)) == 1.0  # a draw equal to zero counts on both sides
     assert sign_p_value(np.array([-1.0, 1.0, -1.0, 1.0])) == 1.0
 
 
@@ -213,5 +214,54 @@ def test_a_counterfactual_tie_has_no_direction():
 
 
 def test_the_summary_reports_estimate_interval_and_p():
-    out = summarise({"a": np.array([1.0, 2.0, 3.0])})
+    out = summarise({"a": np.array([1.0, 2.0, 3.0] * 20)})
     assert out["a"]["estimate"] == pytest.approx(2.0) and out["a"]["p"] < 0.05
+
+
+def test_a_p_value_is_never_exactly_zero():
+    assert sign_p_value(np.full(5000, 0.1)) == pytest.approx(1 / 5001)
+
+
+def test_holm_needs_the_designed_count():
+    with pytest.raises(TypeError):
+        holm({"a": 0.01})  # type: ignore[call-arg]
+
+
+def test_holm_rejects_exactly_on_the_threshold():
+    assert holm({"a": 0.05 / 2, "b": 0.5}, n_tests=2) == {"a"}
+
+
+def test_the_margin_uses_the_named_actual_imputation_and_the_summary_range():
+    rows = []
+    for k, actual_a in ((10, 0.4), (20, 0.9)):  # k=20 is outside the summary range and must not enter
+        for method, cf, a in (("a", 0.6, actual_a), ("b", 0.4, 0.5)):
+            rows.append(row("mA", "main", 2, 0, method, "counterfactual", k, cf))
+            rows.append(row("mA", "main", 2, 0, method, "actual-s1", k, a))
+            rows.append(row("mA", "main", 2, 0, method, "placebo", k, 0.0))
+    frame = pd.DataFrame(rows)
+    margins = order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs={"a|b": 1}, actual_label="actual-s1")
+    assert list(margins["a|b"]["k"]) == [10] and np.allclose(margins["a|b"]["margin"], -0.1)
+    with pytest.raises(StatsError, match="named exactly"):
+        order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs={"a|b": 1})
+
+
+def test_a_locked_direction_that_differs_from_the_computed_one_is_refused():
+    frame = margin_frame([0.1] * 3, [0.1] * 3)
+    pairs = [("a", "b")]
+    assert counterfactual_direction(frame, pairs=pairs, summary_ks=[10], locked={"a|b": 1}) == {"a|b": 1}
+    with pytest.raises(StatsError, match="locked direction"):
+        counterfactual_direction(frame, pairs=pairs, summary_ks=[10], locked={"a|b": -1})
+
+
+def test_per_photo_is_the_mean_over_k_and_seed():
+    frame = pd.DataFrame({"model_id": ["m", "m", "m", "m"], "pair_id": [0, 0, 1, 1], "response": [0.0, 1.0, 2.0, 4.0]})
+    values, models = per_photo(frame, "response")
+    assert list(values) == [0.5, 3.0] and list(models) == ["m", "m"]
+
+
+def test_the_bootstrap_draws_every_model_it_is_given():
+    """One model is far from the other: a draw that leaves a model out would show means outside the pooled mean."""
+    values = np.array([0.0, 0.0, 10.0, 10.0])
+    clusters = np.array(["a", "a", "b", "b"])
+    draws = bootstrap(values, n_boot=500, seed=0, clusters=clusters)
+    assert set(np.round(draws, 6)) == {0.0, 5.0, 10.0}

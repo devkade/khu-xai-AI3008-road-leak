@@ -26,7 +26,8 @@ PREREG_V1_TAG = "prereg-v1"
 PREREG_V2_TAG = "prereg-v2"
 PREREG_FILE = "configs/prereg.yaml"
 
-# Code that the lock covers (DESIGN.md D2). analysis/ other files and steps/ are not locked on purpose.
+# Code that the lock covers (DESIGN.md D2). `analysis/stats.py` is in because every interval and p-value the
+# verdict reads comes from it. Other analysis/ files and steps/ are not locked on purpose.
 # What the lock covers (DESIGN.md D2). `types.py` and `run_step7.py` are in because they decide the erased region,
 # the stored noise, which models Step 7 runs and when it stops; leaving them out would make the hash a decoration.
 LOCKED_PATHS = (
@@ -34,6 +35,7 @@ LOCKED_PATHS = (
     "src/roadleak/imputation",
     "src/roadleak/scoring",
     "src/roadleak/step7",
+    "src/roadleak/analysis/stats.py",
     "src/roadleak/analysis/verdict.py",
     "run_step7.py",
 )

@@ -40,7 +40,7 @@ Preconditions: `tests/lockworld.py`의 `build_lock_ready_repo`가 만드는 임�
 ## Gotchas
 
 - CI는 태그의 검사기를 돌립니다. 태그가 없는 저장소(지금 저장소)에서는 아무것도 하지 않고 0으로 끝납니다.
-- 잠금이 덮는 코드는 `paths.LOCKED_PATHS`가 정합니다. 지금은 `imputation/`, `scoring/`, `step7/`, `analysis/verdict.py`입니다. `provenance/`는 잠그지 않습니다. 검사기가 자기 자신을 잠글 수 없으므로, `verify.py`를 약하게 고치는 것은 구조가 아니라 절차(작성자 분리, CI, 리뷰)로 막습니다(#19).
+- 잠금이 덮는 코드는 `paths.LOCKED_PATHS`가 정합니다. 지금은 `imputation/`, `scoring/`, `step7/`, `analysis/stats.py`, `analysis/verdict.py`입니다. `provenance/`는 잠그지 않습니다. 검사기가 자기 자신을 잠글 수 없으므로, `verify.py`를 약하게 고치는 것은 구조가 아니라 절차(작성자 분리, CI, 리뷰)로 막습니다(#19).
 - 실제 저장소에서 이 drive를 돌리지 않습니다. `delta-lock` 태그는 push하면 되돌리기 어렵습니다.
 - `Sneaky`는 actual imputation이 아닙니다. 가드만 시험합니다. 진짜 actual imputation을 만드는 코드는 Step 7 패키지 안에서만 쓸 수 있고, PR4가 그 패키지를 만듭니다.
 - 가드는 사고를 막고 의도는 막지 못합니다(`clearance.py` docstring). 이 drive가 통과해도 "구조로 막혔다"가 아니라 "실수로는 안 된다"입니다.

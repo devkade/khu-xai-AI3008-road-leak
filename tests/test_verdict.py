@@ -14,11 +14,10 @@ def base(**over):
         "summary_range_ks": list(range(10)),
         "min_summary_range_ks": 8,
         "gate_ok": True,
-        "n_certain_pairs": 3,
         "min_certain_pairs": 2,
         "equivalence_bound": 0.03,
         "methods": ["ig", "gb"],
-        "certain_pairs": ["ig|gb"],
+        "certain_pairs": ["ig|gb", "p2", "p3"],
         "responses": {"ig": iv(0.0, -0.01, 0.01), "gb": iv(0.0, -0.01, 0.01)},
         "order_margins": {"ig|gb": iv(0.02, -0.01, 0.05)},
         "reversed_pairs": [],
@@ -33,19 +32,19 @@ def base(**over):
 def test_row_0_short_circuits_on_each_design_shortfall():
     assert verdict(base(summary_range_ks=[1, 2, 3]))[0] == 0
     assert verdict(base(gate_ok=False))[0] == 0
-    assert verdict(base(n_certain_pairs=1))[0] == 0
+    assert verdict(base(certain_pairs=["ig|gb"]))[0] == 0
     assert "summary range" in verdict(base(summary_range_ks=[1]))[1]
 
 
 def test_row_1_needs_a_reversal_and_all_three_conditions():
-    data = base(reversed_pairs=["ig|gb"], responses={"ig": iv(0.05, 0.01, 0.09), "gb": iv(0.0, -0.01, 0.01)})
+    data = base(reversed_pairs=["ig|gb"], order_margins={"ig|gb": iv(-0.05, -0.09, -0.01)}, responses={"ig": iv(0.05, 0.01, 0.09), "gb": iv(0.0, -0.01, 0.01)})
     row, reason = verdict(data)
     assert row == 1 and "cause is the leaked part" in reason
 
 
 def test_row_2_is_a_reversal_without_the_controls():
     for broken in ({"monotone": False}, {"placebo_flat": False}, {"negative_control_flat": False}):
-        row, reason = verdict(base(reversed_pairs=["ig|gb"], **broken))
+        row, reason = verdict(base(reversed_pairs=["ig|gb"], order_margins={"ig|gb": iv(-0.05, -0.09, -0.01)}, **broken))
         assert row == 2 and "not attributed" in reason
 
 
@@ -108,7 +107,7 @@ def test_a_reversed_pair_must_be_an_order_certain_pair_with_a_margin():
     with pytest.raises(VerdictError, match="not order-certain"):
         verdict(base(reversed_pairs=["zz|yy"]))
     with pytest.raises(VerdictError, match="not order-certain"):
-        verdict(base(reversed_pairs=["ig|gb"], certain_pairs=[]))
+        verdict(base(reversed_pairs=["ig|gb"], certain_pairs=[], order_margins={"ig|gb": iv(-0.05, -0.09, -0.01)}))
     with pytest.raises(VerdictError, match="not order-certain"):
         verdict(base(reversed_pairs=["ig|gb"], order_margins={}))
 
@@ -118,8 +117,40 @@ def test_row_4_applies_holm_over_the_designed_method_count():
     up = Interval(0.05, (0.01, 0.09), (0.01, 0.09), 0.02)
     flat = iv(0.0, -0.01, 0.01, p=0.9)
     four = ["a", "b", "c", "d"]
-    weak = base(methods=four, certain_pairs=[], order_margins={}, responses={"a": up, "b": flat, "c": flat, "d": flat})
+    weak = base(methods=four, responses={"a": up, "b": flat, "c": flat, "d": flat})
     assert verdict(weak)[0] != 4
     strong = Interval(0.05, (0.01, 0.09), (0.01, 0.09), 0.001)
-    assert verdict(base(methods=four, certain_pairs=[], order_margins={},
+    assert verdict(base(methods=four,
                         responses={"a": strong, "b": flat, "c": flat, "d": flat}))[0] == 4
+
+
+def test_a_reversed_pair_whose_margin_is_not_below_zero_is_an_error():
+    with pytest.raises(VerdictError, match="does not lie below zero"):
+        verdict(base(reversed_pairs=["ig|gb"], order_margins={"ig|gb": iv(0.05, 0.01, 0.09)}))
+    with pytest.raises(VerdictError, match="does not lie below zero"):
+        verdict(base(reversed_pairs=["ig|gb"], order_margins={"ig|gb": iv(-0.01, -0.05, 0.0)}))
+
+
+def test_the_order_certain_count_is_the_length_of_the_list():
+    assert verdict(base(certain_pairs=[], min_certain_pairs=1))[0] == 0
+    assert verdict(base(certain_pairs=["ig|gb", "p2"], min_certain_pairs=2))[0] != 0  # exactly N is enough
+
+
+def test_exactly_the_minimum_summary_range_is_enough():
+    assert verdict(base(summary_range_ks=list(range(8))))[0] != 0
+    assert verdict(base(summary_range_ks=list(range(7))))[0] == 0
+
+
+def test_row_4_reads_the_95_interval_not_the_90_one():
+    """90% lower end above zero but 95% lower end below: not row 4. The reverse: row 4."""
+    flat = Interval(0.0, (-0.01, 0.01), (-0.01, 0.01), 0.9)
+    only90 = Interval(0.03, (0.01, 0.06), (-0.01, 0.07), 0.01)
+    only95 = Interval(0.03, (-0.01, 0.07), (0.01, 0.06), 0.01)
+    assert verdict(base(responses={"ig": only90, "gb": flat}))[0] == 5
+    assert verdict(base(responses={"ig": only95, "gb": flat}))[0] == 4
+
+
+def test_a_95_lower_end_of_exactly_zero_is_not_row_4():
+    flat = Interval(0.0, (-0.01, 0.01), (-0.01, 0.01), 0.9)
+    zero = Interval(0.03, (0.0, 0.06), (0.0, 0.06), 0.01)
+    assert verdict(base(responses={"ig": zero, "gb": flat}))[0] == 5

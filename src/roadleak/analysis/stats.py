@@ -10,7 +10,7 @@ pre-registration exists to prevent.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -71,14 +71,14 @@ def sign_p_value(draws: np.ndarray) -> float:
     draws = np.asarray(draws, dtype=np.float64)
     below = float((draws <= 0).mean())
     above = float((draws >= 0).mean())
-    return float(min(1.0, 2 * min(below, above)))
+    return float(min(1.0, max(2 * min(below, above), 1.0 / (draws.size + 1))))
 
 
-def holm(p_values: Mapping[str, float], *, n_tests: int | None = None, alpha: float = ALPHA) -> set[str]:
+def holm(p_values: Mapping[str, float], *, n_tests: int, alpha: float = ALPHA) -> set[str]:
     """The Holm step-down set. `n_tests` is the designed count, not the number of keys still in play."""
     if not p_values:
         return set()
-    total = int(n_tests if n_tests is not None else len(p_values))
+    total = int(n_tests)
     if total < len(p_values):
         raise StatsError(f"n_tests={total} is smaller than the {len(p_values)} tests given")
     ordered = sorted(p_values.items(), key=lambda kv: kv[1])
@@ -173,10 +173,12 @@ def counterfactual_direction(
     pairs: Sequence[tuple[str, str]],
     summary_ks: Sequence[int],
     model_role: str = "main",
+    locked: Mapping[str, int] | None = None,
 ) -> dict[str, int]:
     """Per pair, +1 when the first method is ahead in the counterfactual score on average, -1 when behind.
 
-    One sign for the whole pair (all models, photos and k), the order Step 5 locks. A tie has no direction.
+    One sign for the whole pair (all models, photos and k), the order Step 5 locks. A tie has no direction. When
+    `locked` holds the directions from the locked `pairs.json`, a different computed sign is an error.
     """
     _check_columns(scores)
     rows = _role_rows(scores, model_role)
@@ -192,7 +194,10 @@ def counterfactual_direction(
         diff = float(table[a] - table[b])
         if diff == 0:
             raise StatsError(f"the counterfactual order of {a} and {b} is a tie")
-        out[f"{a}|{b}"] = 1 if diff > 0 else -1
+        name = f"{a}|{b}"
+        out[name] = 1 if diff > 0 else -1
+        if locked is not None and locked.get(name) != out[name]:
+            raise StatsError(f"pair {name} has computed sign {out[name]}, the locked direction is {locked.get(name)!r}")
     return out
 
 
@@ -202,13 +207,15 @@ def order_margin_by_pair(
     pairs: Sequence[tuple[str, str]],
     summary_ks: Sequence[int],
     signs: Mapping[str, int],
+    actual_label: str = "actual",
     model_role: str = "main",
 ) -> dict[str, pd.DataFrame]:
     """Per pair, the order margin: the actual difference times the pair's counterfactual sign (`signs`, +1 or -1).
 
     The sign belongs to the pair (`counterfactual_direction`, or the direction locked in `pairs.json`), never to one
     photo: a per-photo sign would turn a reversal of the whole pair into noise around zero. A positive margin keeps
-    the counterfactual order; a negative one reverses it. The frame has the key columns and `margin`.
+    the counterfactual order; a negative one reverses it. `actual_label` names the one actual imputation, as in
+    `response_by_method`. The frame has the key columns and `margin`.
     """
     _check_columns(scores)
     rows = _role_rows(scores, model_role)
@@ -224,7 +231,10 @@ def order_margin_by_pair(
         for method in (a, b):
             if method not in wide.columns.get_level_values("ranking"):
                 raise StatsError(f"no scores for method '{method}'")
-        diff = (wide[(a, "actual")] - wide[(b, "actual")]).dropna()
+        for method in (a, b):
+            if (method, actual_label) not in wide.columns:
+                raise StatsError(f"method '{method}' has no imputation named exactly {actual_label!r}")
+        diff = (wide[(a, actual_label)] - wide[(b, actual_label)]).dropna()
         out[name] = (signs[name] * diff).rename("margin").reset_index()
     return out
 
@@ -235,8 +245,3 @@ def summarise(draws: Mapping[str, np.ndarray], *, alpha: float = ALPHA) -> dict[
         name: {"estimate": float(np.mean(d)), "ci": interval(d, alpha), "p": sign_p_value(d)}
         for name, d in draws.items()
     }
-
-
-def choose_face(values: np.ndarray, pick: Callable[[np.ndarray], float] = np.mean) -> float:
-    """Small helper so a caller does not open numpy for one number in a report line."""
-    return float(pick(np.asarray(values, dtype=np.float64)))

@@ -124,7 +124,7 @@ uv sync --locked                      # .venv와 고정 버전 설치
 | `checks` | `checks/step1.py`(`run_checks`, `Reference`, `load_reference`, `official_compare_done`), `imputation`의 세 스칼라 함수 | `3ae7e44` |
 | `invariants` | `tests/test_invariants.py` | `3ae7e44` |
 
-**덮지 않는 것.** `analysis/verdict.py`는 아직 스텁입니다. Step 3·4·5·8·9의 파이프라인(학습, 파일럿, 쌍, 판정)은 코드가 생기면 drive를 추가해야 합니다. 실제 CIFAR-10 다운로드 경로, 실제 ResNet-18, GitHub Actions 러너 위에서의 실행은 이 skill이 확인하지 않습니다.
+**덮지 않는 것.** 실제 CIFAR-10 다운로드 경로, 실제 ResNet-18, GitHub Actions 러너 위에서의 실행은 이 skill이 확인하지 않습니다.
 
 ## 고칠 때
 

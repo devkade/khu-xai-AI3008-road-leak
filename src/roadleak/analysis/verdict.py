@@ -11,8 +11,6 @@ from dataclasses import dataclass
 
 from roadleak.analysis.stats import holm
 
-BOUND_TOLERANCE = 1e-12
-
 
 class VerdictError(RuntimeError):
     pass
@@ -42,11 +40,10 @@ class VerdictInput:
     summary_range_ks: Sequence[int]
     min_summary_range_ks: int
     gate_ok: bool
-    n_certain_pairs: int
     min_certain_pairs: int
     equivalence_bound: float
     methods: Sequence[str]                     # the designed methods; `responses` must hold exactly these
-    certain_pairs: Sequence[str]               # "a|b" of every order-certain pair (pairs.json)
+    certain_pairs: Sequence[str]               # "a|b" of every order-certain pair (pairs.json); its length is N
     responses: Mapping[str, Interval]          # method -> response over the summary range's exposure k
     order_margins: Mapping[str, Interval]      # "a|b" -> order margin
     reversed_pairs: Sequence[str]              # pairs whose Holm-adjusted margin rejects zero from below
@@ -74,6 +71,9 @@ def check_input(data: VerdictInput) -> None:
     unknown = [p for p in data.reversed_pairs if p not in data.certain_pairs or p not in data.order_margins]
     if unknown:
         raise VerdictError(f"reversed pairs {unknown} are not order-certain pairs with a margin")
+    not_below = [p for p in data.reversed_pairs if not data.order_margins[p].ci95[1] < 0]
+    if not_below:
+        raise VerdictError(f"reversed pairs {not_below} have a 95% margin interval that does not lie below zero")
 
 
 def design_shortfall(data: VerdictInput) -> str | None:
@@ -82,8 +82,8 @@ def design_shortfall(data: VerdictInput) -> str | None:
         return f"summary range has {len(data.summary_range_ks)} k, fewer than {data.min_summary_range_ks}"
     if not data.gate_ok:
         return "the gate did not pass enough models"
-    if data.n_certain_pairs < data.min_certain_pairs:
-        return f"{data.n_certain_pairs} order-certain pairs, fewer than N={data.min_certain_pairs}"
+    if len(data.certain_pairs) < data.min_certain_pairs:
+        return f"{len(data.certain_pairs)} order-certain pairs, fewer than N={data.min_certain_pairs}"
     if data.equivalence_bound <= 0:
         raise VerdictError(f"equivalence bound must be positive, got {data.equivalence_bound}")
     return None
@@ -99,11 +99,11 @@ def verdict(data: VerdictInput) -> tuple[int, str]:
     if data.reversed_pairs:
         if data.monotone and data.placebo_flat and data.negative_control_flat:
             return VERDICT_ORDER_CHANGED_ATTRIBUTED, (
-                f"{len(data.reversed_pairs)} order-certain pair(s) reversed with Holm; "
+                f"{len(data.reversed_pairs)} order-certain pair(s) reversed (the caller's Holm, 95% upper end below zero); "
                 "the scale and the two controls behave as predicted, so the cause is the leaked part"
             )
         return VERDICT_ORDER_CHANGED, (
-            f"{len(data.reversed_pairs)} order-certain pair(s) reversed with Holm; "
+            f"{len(data.reversed_pairs)} order-certain pair(s) reversed (the caller's Holm, 95% upper end below zero); "
             "the controls do not behave as predicted, so the cause is not attributed"
         )
 
