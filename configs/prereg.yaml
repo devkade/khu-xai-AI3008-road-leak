@@ -5,6 +5,7 @@ dataset: {value: {name: CIFAR-10, train: 45000, validation: 5000, split_seed: 0,
 dataset_manifest_sha256: {value: null, status: undecided, step: 0}
 target_class: {value: 3, status: proposal, step: 0}
 model: {value: {name: resnet18_cifar, stem: 3x3, maxpool: false}, status: proposal, step: 0}
+normalization: {value: {mean: [0.4914, 0.4822, 0.4465], std: [0.2470, 0.2435, 0.2616]}, status: proposal, step: 0}
 training: {value: {optimizer: sgd, momentum: 0.9, lr: 0.01, schedule: cosine, weight_decay: 0.0005, batch_size: 128, epochs: 15, watermark_after_augmentation: true}, status: proposal, step: 0}
 n_main_models: {value: 12, status: proposal, step: 0}
 n_negative_control_models: {value: 4, status: proposal, step: 0}

@@ -55,6 +55,23 @@ class Split:
         return {int(i): (int(lab), img) for i, lab, img in zip(self.ids, self.labels, self.images, strict=True)}
 
 
+def load_cifar10(root: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """CIFAR-10 via torchvision, downloaded to `root` if missing.
+
+    Returns (train_images, train_labels, test_images, test_labels). Images are uint8 (N,3,32,32); torchvision's
+    `.data` is NHWC, so this transposes to the (N,C,H,W) layout `Split` and the rest of this module expect.
+    """
+    from torchvision.datasets import CIFAR10
+
+    train = CIFAR10(root, train=True, download=True)
+    test = CIFAR10(root, train=False, download=True)
+    train_images = train.data.transpose(0, 3, 1, 2).astype(np.uint8)
+    test_images = test.data.transpose(0, 3, 1, 2).astype(np.uint8)
+    train_labels = np.asarray(train.targets, dtype=np.int64)
+    test_labels = np.asarray(test.targets, dtype=np.int64)
+    return train_images, train_labels, test_images, test_labels
+
+
 def to_float64(images: np.ndarray) -> np.ndarray:
     """uint8 CIFAR images (N,3,H,W) in 0..255 -> float64 in [0,1]. The one place the conversion happens.
 

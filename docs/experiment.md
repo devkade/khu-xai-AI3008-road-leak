@@ -204,6 +204,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 | 데이터 | CIFAR-10. train 45000장 + 검증 5000장(층화, seed 0). Step 2, 3, 4(gate)는 검증 사진만 쓰고, Step 5부터 대상 class의 test 1000장 전부를 씀 | Step 0 | 데이터는 출처(제안서 5절). 분리는 제안 |
 | 모델 | ResNet-18 CIFAR 변형(3×3 stem, maxpool 없음). 원형(7×7 stem, maxpool)은 32×32에서 layer4가 1×1이라 Grad-CAM이 퇴화하고, 변형은 4×4 | Step 0 | ResNet-18은 출처(제안서 5절, "vanilla ResNet-18"). 변형 선택은 **제안** |
 | 학습 | SGD(momentum 0.9), lr 0.01 cosine, wd 5e-4, batch 128, 15 epoch. crop과 flip 뒤에 watermark를 삽입 | Step 0 (15 epoch이 gate를 넘는지는 Step 3) | SGD와 초기 lr 0.01만 출처(제안서 5절). ROAD 논문 부록 C는 40 epoch에 25 epoch 뒤 ×0.1. 나머지는 제안 |
+| 정규화 | CIFAR-10 채널 평균과 표준편차(평균 [0.4914, 0.4822, 0.4465], 표준편차 [0.2470, 0.2435, 0.2616]). IG의 baseline 0은 이 정규화 공간에 있음(2절) | Step 0 | 제안 |
 | 모델 수 | 주 조건 12개(통과 ≥ 8), negative control model 4개(통과 ≥ 3), 파일럿 3개 | Step 0 | 제안. 12개를 10개로 줄이면 약 35분 절약(15 epoch 기준) |
 | negative control model | pc=0%(학습 사진에 watermark를 넣지 않음). 구조, 학습, 증강, 학습 seed 범위는 주 조건과 같음. 평가는 shortcut-first ranking과 random ranking, 주 조건 모델과 같은 지운 칸과 k, 같은 shortcut image(평가 때 마젠타 watermark를 입힘) | Step 0 | 제안. 제안서에는 없고 교수님 피드백에서 옴. 제안서의 pc는 "shortcut과 label의 상관 비율"이라 "무관하게 넣음"과 구분이 안 되어 여기서 못 박음 |
 | 학습 seed | 주 조건 0–11, negative control model 100–103, 파일럿 200–202 | Step 0 | 제안 |
