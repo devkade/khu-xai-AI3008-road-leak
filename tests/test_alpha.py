@@ -111,3 +111,34 @@ def test_non_target_accuracy_skips_the_target_class(pairs, run_repo):
 def test_non_target_accuracy_needs_a_non_target_pair(pairs):
     with pytest.raises(AlphaError, match="no pair outside"):
         non_target_clean_accuracy(lambda x: np.zeros((len(x), 10), dtype=np.float32), pairs, target_class=3)
+
+
+def test_a_nan_measurement_is_an_error_not_a_pass():
+    for broken in (table(float("nan"), 0.9, 0.89, 0.88), table(0.9, 0.9, float("nan"), 0.88), table(0.9, 0.9, 0.89, 0.88, neg=float("nan"))):
+        with pytest.raises(AlphaError, match="measurement broke"):
+            choose_alpha(broken, PREREG)
+
+
+def test_a_registered_candidate_that_was_not_measured_is_an_error():
+    only_03 = {k: v for k, v in table(0.9, 0.9, 0.89, 0.88).items() if k != 0.5}
+    with pytest.raises(AlphaError, match="not the registered candidates"):
+        choose_alpha(only_03, PREREG)
+
+
+def test_an_alpha_that_was_not_registered_cannot_be_chosen():
+    extra = {**table(0.9, 0.9, 0.89, 0.88), 0.9: {"role": "pilot", "gate": 0.99, "clean_accuracy": 0.9}}
+    with pytest.raises(AlphaError, match="not the registered candidates"):
+        choose_alpha(extra, PREREG)
+
+
+def test_the_report_keeps_its_table_when_nothing_passes():
+    report = alpha_report(table(0.5, 0.5, 0.80, 0.80), PREREG)
+    assert report["chosen_alpha"] is None
+    assert [r["passes"] for r in report["rows"] if r["role"] == "pilot"] == [False, False]
+
+
+def test_the_bounds_are_inclusive_even_through_float_rounding():
+    """A drop of exactly 0.02 (0.90 - 0.88 is 0.0200000000000000018 in floats) and a gate of exactly 0.8 pass."""
+    assert choose_alpha(table(0.8, 0.8, 0.89, 0.88), PREREG) == 0.5
+    assert choose_alpha(table(0.9, 0.79, 0.89, 0.885), PREREG) == 0.3  # just under the gate fails
+    assert choose_alpha(table(0.9, 0.9, 0.89, 0.87), PREREG) == 0.3  # a drop of 0.03 fails

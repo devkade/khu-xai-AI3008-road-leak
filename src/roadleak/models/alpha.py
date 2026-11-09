@@ -14,6 +14,7 @@ nothing to train the main models with.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
@@ -42,6 +43,48 @@ def non_target_clean_accuracy(predict: Predictor, pairs: Sequence[ImagePair], ta
     return right / len(chosen)
 
 
+FLOAT_SLACK = 1e-12  # float rounding of a difference of two accuracies (0.90 - 0.88 is 0.02000000000000002), not a number of 5절
+
+
+def _evaluate(
+    measurements: Mapping[float, Mapping[str, float]], prereg: Prereg, reference: str
+) -> tuple[float, float, float, list[dict]]:
+    """Validate the table against the registered candidates, then judge every pilot. Returns the thresholds and rows.
+
+    The pilot alphas must be exactly the registered candidates: a candidate that was not measured, or an alpha that
+    was not registered, must not decide the strength silently. A NaN gate or accuracy is an error, never a pass.
+    """
+    if not measurements:
+        raise AlphaError("Step 3 needs at least one alpha candidate")
+    reference_rows = [m for m in measurements.values() if m.get("role") == reference]
+    if len(reference_rows) != 1:
+        raise AlphaError(f"exactly one row must carry role={reference!r}, found {len(reference_rows)}")
+    for row in measurements.values():
+        for key in ("gate", "clean_accuracy"):
+            if not math.isfinite(float(row[key])):
+                raise AlphaError(f"{key} is {row[key]!r} for a row of role {row.get('role')!r}; the measurement broke")
+    pilots = {a for a, m in measurements.items() if m.get("role") != reference}
+    registered = set(alpha_candidates(prereg))
+    if pilots != registered:
+        raise AlphaError(
+            f"measured pilot alphas {sorted(pilots)} are not the registered candidates {sorted(registered)}"
+        )
+    baseline = float(reference_rows[0]["clean_accuracy"])
+    gate_min = float(prereg["gate_main_min"])
+    max_drop = float(prereg["alpha_max_clean_drop"])
+    rows = []
+    for alpha in sorted(pilots):
+        row = measurements[alpha]
+        gate, accuracy = float(row["gate"]), float(row["clean_accuracy"])
+        drop = baseline - accuracy
+        passes = gate >= gate_min - FLOAT_SLACK and drop <= max_drop + FLOAT_SLACK
+        rows.append({"alpha": alpha, "role": "pilot", "gate": gate, "clean_accuracy": accuracy,
+                     "drop": drop, "passes": passes})
+    rows.append({"alpha": None, "role": reference, "gate": float(reference_rows[0]["gate"]),
+                 "clean_accuracy": baseline, "drop": 0.0, "passes": None})
+    return gate_min, max_drop, baseline, rows
+
+
 def choose_alpha(
     measurements: Mapping[float, Mapping[str, float]],
     prereg: Prereg,
@@ -50,35 +93,17 @@ def choose_alpha(
 ) -> float:
     """`measurements[alpha]` holds `gate` and `clean_accuracy` for that alpha's pilot; `reference` names the baseline.
 
-    Returns the largest alpha whose gate reaches `gate_main_min` and whose drop against the reference stays within
-    `alpha_max_clean_drop`. The drop is `reference accuracy - pilot accuracy`, so a pilot that is worse than the
-    negative control by more than the bound fails.
+    Returns the largest registered alpha whose gate reaches `gate_main_min` and whose drop against the reference stays
+    within `alpha_max_clean_drop`. The drop is `reference accuracy - pilot accuracy`, so a pilot that is worse than
+    the negative control by more than the bound fails. Both bounds are inclusive.
     """
-    if not measurements:
-        raise AlphaError("Step 3 needs at least one alpha candidate")
-    reference_rows = [m for m in measurements.values() if m.get("role") == reference]
-    if len(reference_rows) != 1:
-        raise AlphaError(f"exactly one row must carry role={reference!r}, found {len(reference_rows)}")
-    baseline = float(reference_rows[0]["clean_accuracy"])
-    gate_min = float(prereg["gate_main_min"])
-    max_drop = float(prereg["alpha_max_clean_drop"])
-
-    passing = []
-    for alpha, row in sorted(measurements.items()):
-        if row.get("role") == reference:
-            continue
-        gate = float(row["gate"])
-        accuracy = float(row["clean_accuracy"])
-        if gate < gate_min:
-            continue
-        if baseline - accuracy > max_drop:
-            continue
-        passing.append(float(alpha))
+    gate_min, max_drop, baseline, rows = _evaluate(measurements, prereg, reference)
+    passing = [r["alpha"] for r in rows if r["passes"]]
     if not passing:
         raise AlphaError(
             f"no alpha passes: gate >= {gate_min} and drop <= {max_drop} against {reference} accuracy {baseline:.3f}"
         )
-    return max(passing)
+    return float(max(passing))
 
 
 def alpha_candidates(prereg: Prereg) -> tuple[float, ...]:
@@ -92,19 +117,12 @@ def alpha_candidates(prereg: Prereg) -> tuple[float, ...]:
 
 
 def alpha_report(measurements: Mapping[float, Mapping[str, float]], prereg: Prereg, *, reference: str = "negative_control") -> dict:
-    """The table Step 3 reports, including the candidates that failed and why."""
-    gate_min = float(prereg["gate_main_min"])
-    max_drop = float(prereg["alpha_max_clean_drop"])
-    rows = []
-    baseline = next((float(m["clean_accuracy"]) for m in measurements.values() if m.get("role") == reference), None)
-    for alpha, row in sorted(measurements.items()):
-        if row.get("role") == reference:
-            rows.append({"alpha": alpha, "role": reference, "gate": float(row["gate"]),
-                         "clean_accuracy": float(row["clean_accuracy"]), "drop": 0.0, "passes": None})
-            continue
-        drop = None if baseline is None else baseline - float(row["clean_accuracy"])
-        passes = float(row["gate"]) >= gate_min and (drop is not None and drop <= max_drop)
-        rows.append({"alpha": alpha, "role": "pilot", "gate": float(row["gate"]),
-                     "clean_accuracy": float(row["clean_accuracy"]), "drop": drop, "passes": passes})
-    chosen = choose_alpha(measurements, prereg, reference=reference)
-    return {"chosen_alpha": chosen, "gate_min": gate_min, "max_drop": max_drop, "rows": rows}
+    """The table Step 3 reports, including the candidates that failed and why.
+
+    When no alpha passes, the table is still returned with `chosen_alpha` set to None: that is when the reasons are
+    needed most. `choose_alpha` raises in that case.
+    """
+    gate_min, max_drop, _, rows = _evaluate(measurements, prereg, reference)
+    passing = [r["alpha"] for r in rows if r["passes"]]
+    return {"chosen_alpha": float(max(passing)) if passing else None, "gate_min": gate_min, "max_drop": max_drop,
+            "rows": rows}
