@@ -44,6 +44,10 @@ def bootstrap(
     values = np.asarray(values, dtype=np.float64)
     if values.size == 0:
         raise StatsError("bootstrap needs at least one value")
+    if np.isnan(values).any():
+        raise StatsError("bootstrap values contain NaN; a missing score is never averaged away")
+    if n_boot < 1:
+        raise StatsError(f"n_boot must be at least 1, got {n_boot}")
     rng = np.random.default_rng(seed)
     n = values.size
     if clusters is None:
@@ -229,43 +233,55 @@ def _inside_bound(frame: pd.DataFrame, levels: Levels) -> bool:
     return lo >= -levels.bound and hi <= levels.bound
 
 
-def _every(methods: Mapping[str, object]) -> None:
+def _same_methods(methods: Sequence[str], *responses: Mapping[str, object]) -> None:
+    """Every response mapping must hold exactly the designed methods: a missing one must not read as "passes"."""
     if not methods:
-        raise StatsError("a condition needs the response of at least one method")
+        raise StatsError("a condition needs the designed method list")
+    for given in responses:
+        if set(given) != set(methods):
+            raise StatsError(f"responses cover {sorted(given)}, the condition is asked for {sorted(methods)}")
 
 
 def is_monotone(
-    half: Mapping[str, pd.DataFrame], one: Mapping[str, pd.DataFrame], levels: Levels
+    half: Mapping[str, pd.DataFrame], one: Mapping[str, pd.DataFrame], levels: Levels, *, methods: Sequence[str]
 ) -> bool:
     """The response grows with the leaked part scale (4절): for every method given, the scale 0.5 response has a
     95% lower end above zero and so does (scale 1 minus scale 0.5).
 
-    Every method must pass, so pass the methods whose response the verdict reads. Frames come from
+    Every method in `methods` must pass, and both mappings must hold exactly those methods. Frames come from
     `response_by_method` with the two `actual_label`s **(해석: 4절 does not say which methods)**.
     """
-    _every(half)
-    return all(_above_zero(half[m], levels) and _above_zero(_difference(one[m], half[m]), levels) for m in half)
+    _same_methods(methods, half, one)
+    return all(_above_zero(half[m], levels) and _above_zero(_difference(one[m], half[m]), levels) for m in methods)
 
 
 def is_placebo_flat(
-    leak: Mapping[str, pd.DataFrame], control: Mapping[str, pd.DataFrame], levels: Levels
+    leak: Mapping[str, pd.DataFrame], control: Mapping[str, pd.DataFrame], levels: Levels, *, methods: Sequence[str]
 ) -> bool:
     """The leak control does not move the model (4절): its scale 1 response has a 90% interval inside the bound,
     and (leaked part minus control) has a 95% lower end above zero. Every method given must pass.
 
     `control` is the response of the leak control imputation, built by Step 7 and read from its saved scores."""
-    _every(leak)
+    _same_methods(methods, leak, control)
     return all(_inside_bound(control[m], levels) and _above_zero(_difference(leak[m], control[m]), levels)
-               for m in leak)
+               for m in methods)
 
 
 def is_negative_control_flat(
-    half: Mapping[str, pd.DataFrame], one: Mapping[str, pd.DataFrame], levels: Levels
+    half: Mapping[str, pd.DataFrame], one: Mapping[str, pd.DataFrame], levels: Levels, *, methods: Sequence[str]
 ) -> bool:
     """The negative control model is flat (4절): its scale 0.5 and scale 1 responses both have a 90% interval inside
     the bound. Frames come from `response_by_method(..., model_role="negative_control")` on the exposure k."""
-    _every(half)
-    return all(_inside_bound(half[m], levels) and _inside_bound(one[m], levels) for m in half)
+    _same_methods(methods, half, one)
+    return all(_inside_bound(half[m], levels) and _inside_bound(one[m], levels) for m in methods)
+
+
+def reversed_pairs(margin_draws: Mapping[str, np.ndarray], *, n_tests: int, alpha: float) -> list[str]:
+    """The order-certain pairs that reversed (4절 rows 1 and 2): Holm over the designed pair count, and a 95% upper
+    end below zero. `margin_draws` holds the bootstrap draws of each order-certain pair's margin; `n_tests` is the
+    designed count (6 pairs), never the number of certain pairs. The result is sorted by name."""
+    passed = holm({name: sign_p_value(d) for name, d in margin_draws.items()}, n_tests=n_tests, alpha=alpha)
+    return sorted(name for name in passed if interval(margin_draws[name], alpha)[1] < 0)
 
 
 def counterfactual_direction(

@@ -16,7 +16,7 @@ def base(**over):
         "gate_ok": True,
         "min_certain_pairs": 2,
         "equivalence_bound": 0.03,
-        "alpha": 0.05,
+        "interval_alpha": 0.05,
         "methods": ["ig", "gb"],
         "certain_pairs": ["ig|gb", "p2", "p3"],
         "responses": {"ig": iv(0.0, -0.01, 0.01), "gb": iv(0.0, -0.01, 0.01)},
@@ -155,3 +155,15 @@ def test_a_95_lower_end_of_exactly_zero_is_not_row_4():
     flat = Interval(0.0, (-0.01, 0.01), (-0.01, 0.01), 0.9)
     zero = Interval(0.03, (0.0, 0.06), (0.0, 0.06), 0.01)
     assert verdict(base(responses={"ig": zero, "gb": flat}))[0] == 5
+
+
+def test_the_reversed_pair_check_reads_the_95_upper_end_not_the_90_one():
+    only90 = Interval(-0.02, (-0.06, -0.01), (-0.07, 0.01), 0.01)  # the 90% upper end is below zero, the 95% one is not
+    with pytest.raises(VerdictError, match="does not lie below zero"):
+        verdict(base(reversed_pairs=["ig|gb"], order_margins={"ig|gb": only90}))
+
+
+def test_the_interval_alpha_must_be_a_level():
+    for bad in (0.0, 1.0, 1.5, -1.0):
+        with pytest.raises(VerdictError, match="interval_alpha"):
+            verdict(base(interval_alpha=bad))

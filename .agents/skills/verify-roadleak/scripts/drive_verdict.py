@@ -70,7 +70,7 @@ def main() -> int:
     # outside the bound on the low side but with a lower end below zero: not row 3, not row 4
     pivot = Interval(-0.02, (-0.05, 0.01), (-0.05, 0.01), 0.5)
     base = {"summary_range_ks": list(range(10)), "min_summary_range_ks": 8, "gate_ok": True,
-                "min_certain_pairs": 2, "equivalence_bound": 0.03, "alpha": 0.05, "methods": ["a"],
+                "min_certain_pairs": 2, "equivalence_bound": 0.03, "interval_alpha": 0.05, "methods": ["a"],
                 "certain_pairs": ["a|b", "p2", "p3"], "order_margins": {"a|b": Interval(-0.05, (-0.09, -0.01), (-0.09, -0.01), 0.001)}, "reversed_pairs": [],
                 "monotone": True, "placebo_flat": True, "negative_control_flat": True}
     got = {}

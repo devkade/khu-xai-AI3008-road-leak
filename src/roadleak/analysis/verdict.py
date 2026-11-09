@@ -42,7 +42,7 @@ class VerdictInput:
     gate_ok: bool
     min_certain_pairs: int
     equivalence_bound: float
-    alpha: float                               # the two-sided level of the 95% interval (prereg), Holm's level too
+    interval_alpha: float                      # two-sided level of the 95% interval (prereg), also Holm's level
     methods: Sequence[str]                     # the designed methods; `responses` must hold exactly these
     certain_pairs: Sequence[str]               # "a|b" of every order-certain pair (pairs.json); its length is N
     responses: Mapping[str, Interval]          # method -> response over the summary range's exposure k
@@ -63,6 +63,8 @@ VERDICT_UNDECIDABLE = 5
 
 def check_input(data: VerdictInput) -> None:
     """A malformed input is an error, never a verdict: "not measured" must not read as "no response"."""
+    if not 0 < data.interval_alpha < 1:
+        raise VerdictError(f"interval_alpha must lie in (0,1), got {data.interval_alpha}")
     if not data.methods:
         raise VerdictError("the designed method list is empty")
     if set(data.responses) != set(data.methods):
@@ -114,7 +116,7 @@ def verdict(data: VerdictInput) -> tuple[int, str]:
         )
 
     # Holm over the designed method count, then the 95% lower end: both must say "above zero"
-    passed = holm({m: iv.p for m, iv in data.responses.items()}, n_tests=len(data.methods), alpha=data.alpha)
+    passed = holm({m: iv.p for m, iv in data.responses.items()}, n_tests=len(data.methods), alpha=data.interval_alpha)
     if any(data.responses[m].ci95[0] > 0 for m in passed):
         return VERDICT_RESPONSE_NO_REORDER, (
             "at least one method's response is above zero with Holm, and no order-certain pair reversed"

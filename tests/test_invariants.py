@@ -68,3 +68,8 @@ def test_nli_solver_is_imported_only_by_imputation_and_step7():
         if p.relative_to(SRC).parts[0] not in ("imputation", STEP7) and any("imputation._nli" in m for m in _imports(p))
     ]
     assert not bad, f"풀이 함수(_nli)는 imputation과 step7만 쓴다: {bad}"
+
+
+def test_the_placebo_exclusion_does_not_hide_longer_names():
+    assert ACTUAL.search("placebo_flat_x") and ACTUAL.search("placebo_size_rule2")
+    assert not ACTUAL.search("is_placebo_flat") and not ACTUAL.search("placebo_size_rule")
