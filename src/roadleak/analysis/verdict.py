@@ -48,9 +48,9 @@ class VerdictInput:
     responses: Mapping[str, Interval]          # method -> response over the summary range's exposure k
     order_margins: Mapping[str, Interval]      # "a|b" -> order margin
     reversed_pairs: Sequence[str]              # pairs whose Holm-adjusted margin rejects zero from below
-    monotone: bool                             # response grows with the leaked part scale
-    placebo_flat: bool                         # the leak control's response is inside the bound
-    negative_control_flat: bool                # negative control response inside the bound
+    monotone: bool                             # stats.is_monotone: response grows with the leaked part scale
+    placebo_flat: bool                         # stats.is_placebo_flat: the leak control's response is inside the bound
+    negative_control_flat: bool                # stats.is_negative_control_flat: its response is inside the bound
 
 
 VERDICT_UNAVAILABLE_BY_DESIGN = 0

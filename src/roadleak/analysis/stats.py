@@ -18,6 +18,7 @@ pre-registration exists to prevent.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -192,6 +193,77 @@ def road_score_by_photo(
     rows = rows.assign(correct=rows["correct"].astype(np.float64))
     out = rows.groupby(["pair_id", "ranking"])["correct"].mean().reset_index()
     return out.rename(columns={"correct": "score"})
+
+
+@dataclass(frozen=True)
+class Levels:
+    """The numbers the three conditions of 4절 need. All of them come from the prereg and the lock, none from here."""
+
+    n_boot: int
+    alpha_equivalence: float   # two-sided level of the interval that must lie inside the bound (0.10 gives 90%)
+    alpha_difference: float    # two-sided level of the interval that must lie above zero (0.05 gives 95%)
+    bound: float               # the equivalence bound, from the delta-lock tag
+    seed: int = 0
+
+
+def _draws(frame: pd.DataFrame, levels: Levels) -> np.ndarray:
+    values, models = per_photo(frame, "response")
+    return bootstrap(values, n_boot=levels.n_boot, seed=levels.seed, clusters=models)
+
+
+def _difference(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
+    """a minus b response, paired on model, noise seed, photo and k. A cell that only one side has is left out."""
+    merged = a.merge(b, on=KEY_COLUMNS, suffixes=("_a", "_b"))
+    if merged.empty:
+        raise StatsError("the two responses share no model, noise seed, photo and k")
+    merged["response"] = merged["response_a"] - merged["response_b"]
+    return merged[[*KEY_COLUMNS, "response"]]
+
+
+def _above_zero(frame: pd.DataFrame, levels: Levels) -> bool:
+    return interval(_draws(frame, levels), levels.alpha_difference)[0] > 0
+
+
+def _inside_bound(frame: pd.DataFrame, levels: Levels) -> bool:
+    lo, hi = interval(_draws(frame, levels), levels.alpha_equivalence)
+    return lo >= -levels.bound and hi <= levels.bound
+
+
+def _every(methods: Mapping[str, object]) -> None:
+    if not methods:
+        raise StatsError("a condition needs the response of at least one method")
+
+
+def is_monotone(
+    half: Mapping[str, pd.DataFrame], one: Mapping[str, pd.DataFrame], levels: Levels
+) -> bool:
+    """The response grows with the leaked part scale (4절): for every method given, the scale 0.5 response has a
+    95% lower end above zero and so does (scale 1 minus scale 0.5).
+
+    Every method must pass, so pass the methods whose response the verdict reads. Frames come from
+    `response_by_method` with the two `actual_label`s **(해석: 4절 does not say which methods)**.
+    """
+    _every(half)
+    return all(_above_zero(half[m], levels) and _above_zero(_difference(one[m], half[m]), levels) for m in half)
+
+
+def is_placebo_flat(
+    leak: Mapping[str, pd.DataFrame], placebo: Mapping[str, pd.DataFrame], levels: Levels
+) -> bool:
+    """The placebo leaked part does not move the model (4절): its scale 1 response has a 90% interval inside the bound,
+    and (leaked part minus placebo) has a 95% lower end above zero. Every method given must pass."""
+    _every(leak)
+    return all(_inside_bound(placebo[m], levels) and _above_zero(_difference(leak[m], placebo[m]), levels)
+               for m in leak)
+
+
+def is_negative_control_flat(
+    half: Mapping[str, pd.DataFrame], one: Mapping[str, pd.DataFrame], levels: Levels
+) -> bool:
+    """The negative control model is flat (4절): its scale 0.5 and scale 1 responses both have a 90% interval inside
+    the bound. Frames come from `response_by_method(..., model_role="negative_control")` on the exposure k."""
+    _every(half)
+    return all(_inside_bound(half[m], levels) and _inside_bound(one[m], levels) for m in half)
 
 
 def counterfactual_direction(

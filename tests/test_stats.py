@@ -5,11 +5,15 @@ import pandas as pd
 import pytest
 
 from roadleak.analysis.stats import (
+    Levels,
     StatsError,
     bootstrap,
     counterfactual_direction,
     holm,
     interval,
+    is_monotone,
+    is_negative_control_flat,
+    is_placebo_flat,
     order_margin_by_pair,
     per_photo,
     response_by_method,
@@ -290,3 +294,59 @@ def test_the_bootstrap_draws_every_model_it_is_given():
     clusters = np.array(["a", "a", "b", "b"])
     draws = bootstrap(values, n_boot=500, seed=0, clusters=clusters)
     assert set(np.round(draws, 6)) == {0.0, 5.0, 10.0}
+
+
+LEVELS = Levels(n_boot=400, alpha_equivalence=0.10, alpha_difference=0.05, bound=0.03)
+
+
+def response_frame(value, models=("m1", "m2"), photos=8, seed=2, k=10):
+    """A response frame like `response_by_method` returns: a small spread around `value`, the same for every call."""
+    rng = np.random.default_rng(0)
+    rows = [{"model_id": m, "noise_seed": seed, "pair_id": p, "k": k, "response": value + rng.normal(0, 0.002)}
+            for m in models for p in range(photos)]
+    return pd.DataFrame(rows)
+
+
+def test_monotone_needs_a_positive_half_scale_and_a_larger_full_scale():
+    half, one, flat = response_frame(0.05), response_frame(0.15), response_frame(0.05)
+    assert is_monotone({"m": half}, {"m": one}, LEVELS)
+    assert not is_monotone({"m": half}, {"m": flat}, LEVELS)  # the same effect at both scales
+    assert not is_monotone({"m": response_frame(0.0)}, {"m": one}, LEVELS)  # nothing at the half scale
+
+
+def test_monotone_needs_every_method_to_pass():
+    up = {"a": response_frame(0.05), "b": response_frame(0.0)}
+    one = {"a": response_frame(0.15), "b": response_frame(0.15)}
+    assert not is_monotone(up, one, LEVELS)
+    with pytest.raises(StatsError, match="at least one method"):
+        is_monotone({}, {}, LEVELS)
+
+
+def test_the_placebo_is_flat_when_inside_the_bound_and_below_the_leaked_part():
+    leak = {"m": response_frame(0.15)}
+    assert is_placebo_flat(leak, {"m": response_frame(0.005)}, LEVELS)
+    assert not is_placebo_flat(leak, {"m": response_frame(0.10)}, LEVELS)  # the placebo moves the model
+    assert not is_placebo_flat({"m": response_frame(0.005)}, {"m": response_frame(0.005)}, LEVELS)  # no leak to beat
+
+
+def test_the_negative_control_is_flat_at_both_scales():
+    flat = {"m": response_frame(0.005)}
+    assert is_negative_control_flat(flat, flat, LEVELS)
+    assert not is_negative_control_flat(flat, {"m": response_frame(0.08)}, LEVELS)
+    assert not is_negative_control_flat({"m": response_frame(-0.08)}, flat, LEVELS)
+
+
+def test_the_bound_is_read_from_the_levels_and_the_interval_level_matters():
+    wide = Levels(n_boot=400, alpha_equivalence=0.10, alpha_difference=0.05, bound=0.2)
+    assert is_negative_control_flat({"m": response_frame(0.08)}, {"m": response_frame(0.08)}, wide)
+    frame = response_frame(0.03)  # the 90% interval sits just inside 0.03 only at a loose level
+    tight = Levels(n_boot=400, alpha_equivalence=0.001, alpha_difference=0.05, bound=0.0305)
+    loose = Levels(n_boot=400, alpha_equivalence=0.5, alpha_difference=0.05, bound=0.0305)
+    assert is_negative_control_flat({"m": frame}, {"m": frame}, loose)
+    assert not is_negative_control_flat({"m": frame}, {"m": frame}, tight)
+
+
+def test_a_difference_pairs_cells_and_refuses_when_none_match():
+    leak = {"m": response_frame(0.15, seed=2)}
+    with pytest.raises(StatsError, match="share no model"):
+        is_placebo_flat(leak, {"m": response_frame(0.0, seed=3)}, LEVELS)
