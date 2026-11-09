@@ -6,7 +6,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from roadleak.analysis.pairs import (
+from roadleak.attribution.model_free import (
+    shortcut_first_map,
+    shortcut_neighbor_first_map,
+)
+from roadleak.steps.step5_pairs import (
     PairsError,
     compare_with_road,
     coverage_by_method,
@@ -14,10 +18,6 @@ from roadleak.analysis.pairs import (
     order_certain_pairs,
     reference_order,
     write_pairs,
-)
-from roadleak.attribution.model_free import (
-    shortcut_first_map,
-    shortcut_neighbor_first_map,
 )
 from roadleak.types import ShortcutDescriptor, erased_region
 
@@ -125,7 +125,7 @@ def test_model_disagreement_makes_a_pair_uncertain_that_photos_alone_would_decid
 
 
 def test_a_broken_score_never_becomes_an_uncertain_pair():
-    from roadleak.pilot import PilotError
+    from roadleak.steps.step3_pilot import PilotError
 
     table = row_means({"a": 0.0, "b": -0.1})
     table.loc[2, "score"] = float("nan")

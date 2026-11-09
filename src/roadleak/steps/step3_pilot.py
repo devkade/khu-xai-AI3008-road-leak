@@ -5,7 +5,7 @@ Three things are decided here, and each is a rule from docs/experiment.md 5절 o
     summary range  the k where the counterfactual probability is inside `probability_window` for at least
                    `min_methods` of the four methods (the random control is not counted), and where the erased region
                    is exposure. Eight k or more, otherwise Step 3 fails.
-    alpha          `models.alpha.choose_alpha` over the pilot's gate and clean accuracy.
+    alpha          `step3_alpha.choose_alpha` over the pilot's gate and clean accuracy.
     N              the number of method pairs whose counterfactual score difference is certain (its interval excludes
                    zero). The team reads that number and fixes N in `prereg-v2`.
 

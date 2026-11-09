@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "roadleak"
-STEP7 = "step7"  # actual imputation을 만들 수 있는 유일한 모듈(step7.py 또는 step7/)
+STEP7 = ("steps", "step7")  # actual imputation을 만들 수 있는 유일한 모듈(steps/step7.py 또는 steps/step7/)
 # `counterfactual_imputation` contains "actual_imp", and the lock schema legitimately names the locked value
 # `counterfactual_imputation` contains "actual_imp"; `placebo_size_rule` (a locked value) and `placebo_flat` (the
 # verdict reads that control's interval) are names, not code that builds a fill. Those three are excluded on purpose.
@@ -22,7 +22,7 @@ def _sources():
 
 def _in_step7(p):
     rel = p.relative_to(SRC)
-    return rel.parts[0] in (STEP7, f"{STEP7}.py")
+    return rel.parts[:2] in (STEP7, (STEP7[0], f"{STEP7[1]}.py"))
 
 
 def test_actual_imputation_only_in_step7():
@@ -56,7 +56,7 @@ def test_nothing_outside_step7_imports_step7():
     bad = [
         str(p.relative_to(SRC))
         for p in _sources()
-        if not _in_step7(p) and any(m.startswith("roadleak.step7") for m in _imports(p))
+        if not _in_step7(p) and any(m.startswith("roadleak.steps.step7") for m in _imports(p))
     ]
     assert not bad, f"step7 밖의 코드가 step7을 import한다 (눈가림): {bad}"
 
@@ -65,7 +65,7 @@ def test_nli_solver_is_imported_only_by_imputation_and_step7():
     bad = [
         str(p.relative_to(SRC))
         for p in _sources()
-        if p.relative_to(SRC).parts[0] not in ("imputation", STEP7) and any("imputation._nli" in m for m in _imports(p))
+        if p.relative_to(SRC).parts[0] != "imputation" and not _in_step7(p) and any("imputation._nli" in m for m in _imports(p))
     ]
     assert not bad, f"풀이 함수(_nli)는 imputation과 step7만 쓴다: {bad}"
 

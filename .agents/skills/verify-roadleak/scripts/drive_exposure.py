@@ -19,9 +19,9 @@ from roadleak.attribution.model_free import (
     shortcut_neighbor_first_map,
     shortcut_neighbor_ring,
 )
-from roadleak.exposure import exposure_ks, exposure_summary
 from roadleak.imputation import leaked_part_size
 from roadleak.provenance.prereg import Prereg
+from roadleak.steps.step2_exposure import exposure_ks, exposure_summary
 from roadleak.types import ShortcutDescriptor, erased_count, erased_region
 
 GRID = tuple(range(1, 31)) + (35, 40, 45, 50, 60, 80, 99)

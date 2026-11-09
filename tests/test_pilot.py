@@ -4,7 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from roadleak.pilot import (
+from roadleak.provenance.prereg import Prereg
+from roadleak.steps.step3_pilot import (
     MIN_SUMMARY_K,
     PilotError,
     count_certain_pairs,
@@ -14,7 +15,6 @@ from roadleak.pilot import (
     summary_range_ks,
     write_prereg_v2,
 )
-from roadleak.provenance.prereg import Prereg
 
 METHODS = ("integrated_gradients", "guided_backprop", "saliency", "grad_cam")
 PREREG = Prereg.from_bytes(

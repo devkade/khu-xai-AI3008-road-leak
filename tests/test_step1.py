@@ -5,7 +5,8 @@ import json
 import numpy as np
 import pytest
 
-from roadleak.checks.step1 import (
+from roadleak.provenance.run import Run
+from roadleak.steps.step1_checks import (
     CheckFailed,
     Reference,
     identity_gap,
@@ -14,7 +15,6 @@ from roadleak.checks.step1 import (
     run_checks,
     zero_leak_gap_for,
 )
-from roadleak.provenance.run import Run
 from roadleak.types import ShortcutDescriptor, erased_region
 
 WEIGHTS = (
@@ -114,7 +114,7 @@ def test_an_independent_comparison_never_lands_in_the_official_file(run_repo):
 
 
 def test_the_official_comparison_is_what_satisfies_step3(run_repo):
-    from roadleak.checks.step1 import official_compare_done
+    from roadleak.steps.step1_checks import official_compare_done
 
     repo, _ = run_repo
     run = Run(repo, "run-504")

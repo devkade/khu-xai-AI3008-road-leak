@@ -15,9 +15,14 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from common import Report, make_pairs, parse, scratch_repo
 
-from roadleak.checks.step1 import Reference, load_reference, reference_gap, run_checks
 from roadleak.imputation import identity_gap
 from roadleak.provenance.run import Run
+from roadleak.steps.step1_checks import (
+    Reference,
+    load_reference,
+    reference_gap,
+    run_checks,
+)
 from roadleak.types import erased_region
 
 WEIGHTS = (

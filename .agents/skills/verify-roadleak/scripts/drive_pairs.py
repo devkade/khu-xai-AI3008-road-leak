@@ -10,17 +10,17 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from common import Report, make_pairs, make_run, parse
 
-from roadleak.analysis.pairs import (
+from roadleak.attribution.model_free import (
+    shortcut_first_map,
+    shortcut_neighbor_first_map,
+)
+from roadleak.steps.step5_pairs import (
     compare_with_road,
     coverage_by_method,
     method_pairs,
     order_certain_pairs,
     reference_order,
     write_pairs,
-)
-from roadleak.attribution.model_free import (
-    shortcut_first_map,
-    shortcut_neighbor_first_map,
 )
 from roadleak.types import ShortcutDescriptor
 

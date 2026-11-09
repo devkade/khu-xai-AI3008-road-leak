@@ -13,10 +13,16 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from common import Report, make_pairs, parse, scratch_repo
 
-from roadleak.models.alpha import alpha_report, choose_alpha
-from roadleak.models.gate import gate_pairs, gate_row, gate_value, passes, write_gate
 from roadleak.provenance.prereg import Prereg
 from roadleak.provenance.run import Run
+from roadleak.steps.step3_alpha import alpha_report, choose_alpha
+from roadleak.steps.step4_gate import (
+    gate_pairs,
+    gate_row,
+    gate_value,
+    passes,
+    write_gate,
+)
 from roadleak.types import ModelRole
 
 PREREG = Prereg.from_bytes(

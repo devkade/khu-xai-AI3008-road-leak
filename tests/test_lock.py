@@ -129,7 +129,7 @@ def test_step7_wrote_a_manifest_of_its_shards(world):
 
 
 def test_the_step7_package_cannot_be_imported_from_a_plain_module(tmp_path):
-    code = "import roadleak.step7.imputations"
+    code = "import roadleak.steps.step7.imputations"
     probe = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=tmp_path, check=False)
     assert probe.returncode != 0 and "Step 7 code" in probe.stderr
 
@@ -158,7 +158,7 @@ def test_an_imputation_with_a_leaked_part_needs_a_clearance(world):
         def apply(self, pair, region, z_cf):
             return z_cf
 
-    Inside.__module__ = "roadleak.step7.imputations"
+    Inside.__module__ = "roadleak.steps.step7.imputations"
     with pytest.raises(DeltaLockRequired, match="DeltaLockClearance"):
         Inside(None)
 
@@ -246,7 +246,7 @@ def test_a_retrained_model_cannot_be_scored_under_the_lock(world):
         def apply(self, pair, region, z_cf):
             return z_cf
 
-    Impl.__module__ = "roadleak.step7.impl"
+    Impl.__module__ = "roadleak.steps.step7.impl"
     retrained = Model.from_checkpoint("main-0", world.models[0].role, b"\xffother", lambda b: world.models[0].predict)
     with pytest.raises(DeltaLockRequired, match="checkpoint differs"):
         score_cells(world.reg, model=retrained, pairs=world.pairs, rankings=world.rankings,
@@ -276,7 +276,7 @@ def test_an_imputation_built_under_another_lock_is_refused(world):
     """The second wall: an imputation carries the lock commit it was built under, and the scorer compares."""
     from roadleak.provenance.prereg import DeltaLockRequired
     from roadleak.scoring.cells import score_cells
-    from roadleak.step7.imputations import ActualImputation
+    from roadleak.steps.step7.imputations import ActualImputation
 
     imputation = ActualImputation(world.clearance, 0.5)
     imputation.lock_commit = "0" * 40  # the same object, pretending it was built under another lock
@@ -303,7 +303,7 @@ def test_a_gate_file_with_fewer_rows_than_the_run_is_refused(world):
 
 def test_a_placebo_size_rule_this_code_does_not_implement_is_refused(world, monkeypatch):
     from roadleak.provenance.lock.read import DeltaLockValues
-    from roadleak.step7.imputations import PlaceboImputation, PlaceboRuleError
+    from roadleak.steps.step7.imputations import PlaceboImputation, PlaceboRuleError
 
     original = DeltaLockValues.__getitem__
     monkeypatch.setattr(DeltaLockValues, "__getitem__",
@@ -325,7 +325,7 @@ def test_a_clearance_dies_when_the_tag_moves(world):
 
 def test_an_empty_placebo_leak_is_refused(world, monkeypatch):
     """A placebo with no leaked part cannot be matched to the real one, so it is an error, not a zero ratio."""
-    import roadleak.step7.imputations as imp
+    import roadleak.steps.step7.imputations as imp
 
     # the placebo image equals the clean image, so it leaks nothing, while the real shortcut still leaks
     monkeypatch.setattr(imp, "apply_shortcut", lambda clean, descriptor: clean)

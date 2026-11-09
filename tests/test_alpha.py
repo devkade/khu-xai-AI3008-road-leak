@@ -3,14 +3,14 @@
 import numpy as np
 import pytest
 
-from roadleak.models.alpha import (
+from roadleak.provenance.prereg import Prereg
+from roadleak.steps.step3_alpha import (
     AlphaError,
     alpha_candidates,
     alpha_report,
     choose_alpha,
     non_target_clean_accuracy,
 )
-from roadleak.provenance.prereg import Prereg
 from roadleak.types import ShortcutDescriptor, load_image_pairs
 
 PREREG = Prereg.from_bytes(

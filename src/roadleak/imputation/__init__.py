@@ -5,7 +5,7 @@ finished `z_cf` to an imputation object. So an imputation can neither draw its o
 must preserve (docs/experiment.md 3.2 item 5).
 
 `LeakedImputation` is the contract for any imputation with a non-zero leaked-part scale. Two walls stand around it:
-its constructor demands a `DeltaLockClearance`, and the subclass must be defined inside `roadleak.step7`.
+its constructor demands a `DeltaLockClearance`, and the subclass must be defined inside `roadleak.steps.step7`.
 """
 
 from abc import ABC, abstractmethod
@@ -19,7 +19,7 @@ from roadleak.provenance.prereg import DeltaLockRequired
 from roadleak.types import ErasedRegion, ImagePair, StoredNoise
 
 COUNTERFACTUAL = "counterfactual"
-STEP7_PACKAGE = "roadleak.step7"
+STEP7_PACKAGE = "roadleak.steps.step7"
 
 
 @runtime_checkable
@@ -61,7 +61,7 @@ class LeakedImputation(ABC):
     label: str
 
     def __init__(self, clearance: DeltaLockClearance):
-        if type(self).__module__.split(".")[:2] != STEP7_PACKAGE.split("."):
+        if not f"{type(self).__module__}.".startswith(f"{STEP7_PACKAGE}."):
             raise DeltaLockRequired(
                 f"{type(self).__name__} must be defined inside {STEP7_PACKAGE} (docs/experiment.md 3.2 item 1)"
             )

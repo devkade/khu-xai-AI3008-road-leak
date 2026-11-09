@@ -14,7 +14,9 @@ VIOLATIONS = {
     "actual imputation word outside step7": ("roadleak/road_extra.py", "def build_actual_imp():\n    return None\n"),
     "placebo word outside step7": ("roadleak/watermark_extra.py", "PLACEBO = 1  # placebo fill built outside step7\n"),
     "quantus.ROAD class used": ("roadleak/quantus_road.py", "import quantus\nscore = quantus.ROAD\n"),
-    "code outside step7 imports step7": ("roadleak/ranking_extra.py", "from roadleak.step7 import lock\n"),
+    "code outside step7 imports step7": ("roadleak/ranking_extra.py", "from roadleak.steps.step7 import lock\n"),
+    "actual imputation word in a step module beside step7": ("roadleak/steps/step5_extra.py", "z_act = None\n"),
+    "a step module beside step7 imports step7": ("roadleak/steps/step5_peek.py", "from roadleak.steps.step7 import selfcheck\n"),
     "nli solver imported outside imputation and step7": ("roadleak/ranking_solver.py", "from roadleak.imputation._nli import solve\n"),
 }
 

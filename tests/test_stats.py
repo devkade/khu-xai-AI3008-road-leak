@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from roadleak.analysis.stats import (
+from roadleak.stats import (
     Levels,
     StatsError,
     bootstrap,
@@ -394,7 +394,7 @@ def test_the_model_draw_widens_the_interval_the_conditions_read():
 def test_the_lock_covers_the_statistics_that_feed_the_verdict():
     from roadleak.paths import LOCKED_PATHS
 
-    assert "src/roadleak/analysis/stats.py" in LOCKED_PATHS and "src/roadleak/analysis/verdict.py" in LOCKED_PATHS
+    assert "src/roadleak/stats.py" in LOCKED_PATHS and "src/roadleak/steps/step9_verdict.py" in LOCKED_PATHS
 
 
 def test_no_number_of_4_has_a_default():

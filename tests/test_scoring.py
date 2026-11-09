@@ -173,7 +173,7 @@ def test_a_leaked_imputation_without_a_clearance_is_refused(run, pairs):
         def apply(self, pair, region, z_cf):
             return z_cf
 
-    Evil.__module__ = "roadleak.step7.evil"  # pass the module check so the clearance check is the one under test
+    Evil.__module__ = "roadleak.steps.step7.evil"  # pass the module check so the clearance check is the one under test
     with pytest.raises(DeltaLockRequired, match="DeltaLockClearance"):
         Evil(clearance=None)
     with pytest.raises(DeltaLockRequired, match="DeltaLockClearance"):
@@ -207,7 +207,7 @@ def test_a_clearance_that_is_not_a_clearance_is_refused(run, pairs):
         def apply(self, pair, region, z_cf):
             return z_cf
 
-    Evil.__module__ = "roadleak.step7.evil"
+    Evil.__module__ = "roadleak.steps.step7.evil"
     imputation = Evil.__new__(Evil)
     imputation.lock_commit = "0" * 40
     with pytest.raises(DeltaLockRequired, match="only with a DeltaLockClearance"):

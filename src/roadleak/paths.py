@@ -27,15 +27,15 @@ PREREG_FILE = "configs/prereg.yaml"
 
 # What the lock covers (DESIGN.md D2). `types.py` and `run_step7.py` are in because they decide the erased region,
 # the stored noise, which models Step 7 runs and when it stops; leaving them out would make the hash a decoration.
-# `analysis/stats.py` is in because every interval and p-value the verdict reads comes from it. Other analysis/
-# files and steps/ are not locked on purpose.
+# `stats.py` is in because every interval and p-value the verdict reads comes from it. The other files of steps/ are
+# not locked on purpose.
 LOCKED_PATHS = (
     "src/roadleak/types.py",
     "src/roadleak/imputation",
     "src/roadleak/scoring",
-    "src/roadleak/step7",
-    "src/roadleak/analysis/stats.py",
-    "src/roadleak/analysis/verdict.py",
+    "src/roadleak/steps/step7",
+    "src/roadleak/stats.py",
+    "src/roadleak/steps/step9_verdict.py",
     "run_step7.py",
 )
 

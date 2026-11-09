@@ -17,7 +17,7 @@ from quantus.functions.perturb_func import noisy_linear_imputation
 from roadleak.imputation import counterfactual_imputation
 from roadleak.provenance.lock.verify import DeltaLockClearance
 from roadleak.scoring.key import AttributionMaps
-from roadleak.step7.imputations import ActualImputation
+from roadleak.steps.step7.imputations import ActualImputation
 from roadleak.types import ErasedRegion, ImagePair, RoadSpec, StoredNoise, erased_region
 
 TOLERANCE = 1e-9
