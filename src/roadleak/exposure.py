@@ -1,0 +1,89 @@
+"""Step 2's model-free exposure check: at which k is the leaked part larger than the noise (docs/experiment.md 5절).
+
+A k is *exposure* when the leaked part on the erased region is larger than the noise the imputation adds. The rule is
+`leaked_part_size >= exposure_min_ratio` with the ratio read from `configs/prereg.yaml`: the team fixed "ratio >= 1 at
+sigma = 0.01" and the value lives there, not here.
+
+This module only decides the criterion. Which ranking to use, how many k are needed (docs 3.1 Step 2's "10 or more")
+and the retry rule belong to the Step 2 script.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+
+import numpy as np
+
+from roadleak.attribution.model_free import coverage
+from roadleak.imputation import leaked_part_size
+from roadleak.types import ImagePair, ShortcutDescriptor, erased_count, erased_region
+
+
+class ExposureError(RuntimeError):
+    pass
+
+
+def leaked_part_ratio(pair: ImagePair, attr: np.ndarray, k: int, spec_tie_seed: int, sigma: float) -> float:
+    """The ratio for one (image pair, ranking, k): leaked part over noise."""
+    region = erased_region(attr, k, spec_tie_seed, pair.id)
+    return leaked_part_size(pair, region.idx, sigma)
+
+
+def exposure_ks(
+    pairs: Sequence[ImagePair],
+    rankings: Mapping[str, np.ndarray],
+    ks: Sequence[int],
+    *,
+    sigma: float,
+    min_ratio: float,
+    tie_seed: int,
+) -> dict[str, dict[int, bool]]:
+    """Per ranking name, which k are exposure. A k counts when the mean ratio over the image pairs reaches the rule."""
+    if not pairs:
+        raise ExposureError("the exposure check needs at least one image pair")
+    if min_ratio < 0:
+        raise ExposureError(f"exposure_min_ratio must be non-negative, got {min_ratio}")
+    out: dict[str, dict[int, bool]] = {}
+    for name, attrs in rankings.items():
+        attrs = np.asarray(attrs, dtype=np.float64)
+        if attrs.ndim == 1:  # a model-free ranking, one map for every pair
+            attrs = np.repeat(attrs[None, :], len(pairs), axis=0)
+        if len(attrs) != len(pairs):
+            raise ExposureError(f"ranking '{name}' has {len(attrs)} maps for {len(pairs)} image pairs")
+        per_k = {}
+        for k in ks:
+            ratios = [leaked_part_ratio(p, a, k, tie_seed, sigma) for p, a in zip(pairs, attrs, strict=True)]
+            per_k[int(k)] = float(np.mean(ratios)) >= min_ratio
+        out[name] = per_k
+    return out
+
+
+def exposure_summary(
+    pairs: Sequence[ImagePair],
+    rankings: Mapping[str, np.ndarray],
+    ks: Sequence[int],
+    descriptor: ShortcutDescriptor,
+    *,
+    sigma: float,
+    min_ratio: float,
+    tie_seed: int,
+) -> dict[str, dict[str, object]]:
+    """What Step 2 reports per ranking: the exposure k count, their k values, and the coverage at each k."""
+    exposure = exposure_ks(pairs, rankings, ks, sigma=sigma, min_ratio=min_ratio, tie_seed=tie_seed)
+    broadcast = {name: np.repeat(np.asarray(attrs, dtype=np.float64).reshape(1, -1), len(pairs), axis=0)
+                 if np.asarray(attrs).ndim == 1 else np.asarray(attrs) for name, attrs in rankings.items()}
+    summary: dict[str, dict[str, object]] = {}
+    for name, per_k in exposure.items():
+        attrs = broadcast[name]
+        covered = {}
+        for k in ks:
+            region = erased_region(attrs[0], k, tie_seed, pairs[0].id)
+            covered[int(k)] = round(coverage(region, descriptor), 4)
+        exposed = sorted(k for k, on in per_k.items() if on)
+        summary[name] = {"n_exposure": len(exposed), "exposure_ks": exposed, "coverage": covered}
+    return summary
+
+
+def count_erased(k: int, n_pix: int = 1024) -> int:
+    """Re-exported so a Step 2 script does not import two modules for one number."""
+    return erased_count(k, n_pix)
