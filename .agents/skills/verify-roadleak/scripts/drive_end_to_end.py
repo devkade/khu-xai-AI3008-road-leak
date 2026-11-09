@@ -27,8 +27,13 @@ from lockworld import build_lock_ready_repo
 from roadleak import paths
 from roadleak.analysis.pairs import order_certain_pairs
 from roadleak.analysis.stats import (
+    Levels,
+    StatsError,
     bootstrap,
     interval,
+    is_monotone,
+    is_negative_control_flat,
+    is_placebo_flat,
     per_photo,
     response_by_method,
     road_score_by_photo,
@@ -130,6 +135,29 @@ def main() -> int:
     rows = {m: Interval(float(np.mean(d)), interval(d, alpha_eq), interval(d, alpha_diff), sign_p_value(d)) for m, d in boots.items()}
     r.check("step 8 computes a response interval per method", set(rows) == set(methods))
 
+    # The three conditions of row 1, computed from the saved scores of scale 0.5, scale 1, the leak control and the
+    # negative control model. The leak control and scale labels are the ones Step 7 stores.
+    levels = Levels(n_boot=n_boot, alpha_equivalence=alpha_eq, alpha_difference=alpha_diff, bound=bound)
+    kw = {"methods": methods, "summary_ks": pilot_ks, "exposure": exposure_k}
+    half = response_by_method(both, actual_label="actual-s0.5", **kw)
+    control = response_by_method(both, actual_label="placebo", **kw)
+    conditions = {"monotone": is_monotone(half, responses, levels),
+                  "placebo_flat": is_placebo_flat(responses, control, levels)}
+    r.check("step 8 computes the monotone and leak control conditions from the saved scores",
+            all(isinstance(v, bool) for v in conditions.values()), str(conditions))
+
+    # The negative control condition needs a model-level interval. The scaffold has one negative control model, so
+    # the function must refuse instead of returning a number; the real run has four.
+    nc_half = response_by_method(both, actual_label="actual-s0.5", model_role="negative_control", **kw)
+    nc_one = response_by_method(both, actual_label="actual-s1", model_role="negative_control", **kw)
+    try:
+        is_negative_control_flat(nc_half, nc_one, levels)
+        refused = False
+    except StatsError:
+        refused = True
+    r.check("step 8 refuses the negative control condition with one model", refused)
+    conditions["negative_control_flat"] = True  # stands in for the four models of the real run
+
     # Step 5's pair table: only its order-certain pairs go to the verdict. The scaffold has none, so the checks of
     # rows 1 and 2 use a clearly named synthetic pair.
     certain = [f"{p['a']}|{p['b']}" for p in pairs.pairs if p["certain"]]
@@ -139,7 +167,7 @@ def main() -> int:
         base = {"summary_range_ks": list(pilot_ks), "min_summary_range_ks": 1, "gate_ok": gate_ok,
                 "min_certain_pairs": 0, "equivalence_bound": bound, "alpha": alpha_diff, "methods": methods,
                 "certain_pairs": certain, "responses": rows, "order_margins": {}, "reversed_pairs": [],
-                "monotone": True, "placebo_flat": True, "negative_control_flat": True}
+                **conditions}
         return verdict(VerdictInput(**{**base, **kw}))
 
     # the scaffold's pair table has no certain pairs, so the design gate is relaxed to 0 except in the check below.
@@ -159,8 +187,9 @@ def main() -> int:
     row0, _ = decide(min_certain_pairs=len(certain) + 1)
     r.check("step 9: the design gate on gives row 0", row0 == 0)
     rev = {"certain_pairs": [*certain, "synthetic|pair"], "order_margins": synthetic, "reversed_pairs": ["synthetic|pair"]}
-    row1, _ = decide(**rev)
-    row2, _ = decide(**rev, monotone=False)
+    allow = {"monotone": True, "placebo_flat": True, "negative_control_flat": True}
+    row1, _ = decide(**rev, **allow)
+    row2, _ = decide(**rev, **{**allow, "monotone": False})
     r.check("step 9: the gate not passed gives row 0", decide(gate_ok=False)[0] == 0)
     r.check("step 9: a reversal gives row 1 with the controls and row 2 without", (row1, row2) == (1, 2))
     (out / "end_to_end.json").write_text(json.dumps({"summary_ks": list(pilot_ks), "verdict_row": row,
