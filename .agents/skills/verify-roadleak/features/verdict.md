@@ -1,0 +1,33 @@
+# Verdict (Step 9)
+
+`experiment.md` 4절의 판정표를 순수 함수로 구현했습니다. 입력은 숫자(구간, p값, 쌍 상태)이고 점수를 읽지 않습니다. `analysis/verdict.py`는 잠금 대상 경로입니다(규칙이 결과보다 먼저 고정됨).
+
+## Sub-features
+
+- **VE1.** bootstrap: 행(사진)을, clusters를 주면 모델 단위로 다시 뽑음. seed로 결정적.
+- **VE2.** 구간은 percentile, p값은 양측 sign. Holm은 **설계된 개수**(6쌍, 4 method)를 쓰고 첫 실패에서 멈춤.
+- **VE3.** response = actual − counterfactual, summary range ∩ exposure인 k에서 사진별로 짝지음.
+- **VE4.** order margin = counterfactual 부호 × actual 차이. 음수면 반전.
+- **VE5.** 판정 0~5: 설계 미충족 → 반전+세 조건 → 반전만 → 어느 method도 response 없음 → response 있고 반전 없음 → 판정 불가.
+
+## How to get to it (user POV)
+
+- `roadleak.analysis.stats`의 `bootstrap`, `interval`, `sign_p_value`, `holm`, `response_by_method`, `order_margin_by_pair`, `summarise`.
+- `roadleak.analysis.verdict`의 `VerdictInput`, `Interval`, `verdict`, `design_shortfall`.
+- 사용 Step. Step 8(값 계산), Step 9(판정).
+
+## Driving it with scripts/drive_verdict.py
+
+Preconditions: `doctor.sh`가 `DOCTOR OK`. 합성 구간과 합성 점수 표.
+
+- **VE1, VE2.** `PASS the bootstrap is seeded`, `PASS Holm stops at the first failure with the designed count`.
+- **VE3, VE4.** `PASS response is actual minus counterfactual`, `PASS a reversed pair has a negative order margin`.
+- **VE5.** `PASS rows 0 to 5 are reachable in order` (각 행을 실제로 만듦), `PASS an interval exactly on the bound counts as inside`.
+- 증거: `<run>/evidence/verdict/verdict_rows.json`.
+
+## Gotchas
+
+- Holm의 n은 **설계된 6쌍/4 method**입니다. 순서 불확실로 빠진 쌍이 있어도 줄이지 않습니다(사전 등록 보호).
+- equivalence bound가 0 이하이거나 미정이면 판정 대신 오류입니다. 값을 지어내지 않습니다.
+- 판정 5는 "어느 행에도 해당하지 않음"입니다. 어느 구간이 막았는지 보고서에 적어야 합니다.
+- 실제 값은 Step 8의 parquet에서 나옵니다. 이 drive는 합성 입력입니다.

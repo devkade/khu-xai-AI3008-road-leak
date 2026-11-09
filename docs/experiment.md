@@ -166,6 +166,8 @@ Step 8과 Step 9가 쓰는 정의와 판정입니다.
 
 placebo leaked part는 같은 NLI를 통과시키므로 leaked part와 공간 분포가 같고, 바뀌는 것은 모델이 학습한 색(정보)뿐입니다. 고주파 무작위 성분처럼 모델이 원래 둔감한 성분을 쓰면 placebo가 약해서 leaked part가 특별해 보이게 되기 때문입니다 **(해석)**.
 
+세 조건은 method를 고르지 않고 **전부**에서 성립해야 합니다. 단조와 placebo 조건은 판정 대상 method 4개(random 제외) 각각에서, negative control 조건은 표대로 shortcut-first ranking과 random ranking에서 봅니다. 한 method라도 어기면 그 조건은 성립하지 않은 것으로 하고, 판정 1이 아니라 2로 갑니다 **(해석)**.
+
 사전에 적는 기대는 leaked part의 response > placebo leaked part의 response ≈ 0입니다. 선형 예측이 맞는지(scale 0과 1의 선으로 0.5를 맞히는지)는 판정에 쓰지 않고 탐색으로 냅니다. 모델이 비선형이어서 선형이 틀려도 인과가 아닌 것은 아니기 때문입니다.
 
 ### 대조군이 기대와 다르게 나왔을 때
@@ -226,7 +228,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 | leaked part scale | 0, 0.5, 1 | Step 0 | 제안 |
 | placebo leaked part | 초록 (0, 255, 0) watermark, 같은 크기와 위치. 각 (사진, method, k)에서 크기를 leaked part와 맞춤 | Step 0 (맞추는 규칙은 Step 6에서 잠금) | 제안 |
 | equivalence bound | 0.03 고정 | 팀이 Step 0 전에 정하고 Step 6에서 잠금 | **미정** (제안서 8절은 학습 seed끼리의 흔들림에서 실험 전에 정한다고 적었고, GLOSSARY 정의도 같음) |
-| 구간 | 4절 | Step 0 | 제안 |
+| 구간 | 4절. bootstrap B는 `bootstrap_draws`(5000), 동등 구간의 양측 수준은 `interval_alpha_equivalence`(0.10), 차이 구간과 Holm의 수준은 `interval_alpha_difference`(0.05). `stats.py`는 기본값 없이 인자로 받고, 호출부가 이 항목을 읽어 넘김 | Step 0 | 제안 |
 | 계산 비용 | 학습은 CIFAR 변형이 epoch당 약 67초(개발 머신의 MPS), 추론은 약 2700장/초. 그래서 파일럿 3개 약 51분, 본 학습 16개 약 4.5시간, 30 epoch 전체 재학습 약 9시간 | 측정 | 개발 머신에서 저장소 밖 스크립트로 잰 값. GPU 환경은 **미정** (6절) |
 
 ## 6. 열린 문제

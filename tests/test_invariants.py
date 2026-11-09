@@ -6,10 +6,10 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[1] / "src" / "roadleak"
 STEP7 = "step7"  # actual imputation을 만들 수 있는 유일한 모듈(step7.py 또는 step7/)
 # `counterfactual_imputation` contains "actual_imp", and the lock schema legitimately names the locked value
-# `counterfactual_imputation` contains "actual_imp", and `provenance/prereg.py` legitimately names the locked value
-# `placebo_size_rule`. Both identifiers are excluded on purpose; every other use of these words is banned.
+# `counterfactual_imputation` contains "actual_imp"; `placebo_size_rule` (a locked value) and `placebo_flat` (the
+# verdict reads that control's interval) are names, not code that builds a fill. Those three are excluded on purpose.
 ACTUAL = re.compile(
-    r"(?<!counterf)actual_imp|z_act|placebo(?!_size_rule)|leaked_part_scale|leak_scale|z_prime|zprime|baseline_(fill|imputation)",
+    r"(?<!counterf)actual_imp|z_act|placebo(?!(?:_size_rule|_flat)\b)|leaked_part_scale|leak_scale|z_prime|zprime|baseline_(fill|imputation)",
     re.IGNORECASE,
 )
 # quantus.ROAD 클래스 사용 (noisy_linear_imputation 함수는 허용)
@@ -68,3 +68,8 @@ def test_nli_solver_is_imported_only_by_imputation_and_step7():
         if p.relative_to(SRC).parts[0] not in ("imputation", STEP7) and any("imputation._nli" in m for m in _imports(p))
     ]
     assert not bad, f"풀이 함수(_nli)는 imputation과 step7만 쓴다: {bad}"
+
+
+def test_the_placebo_exclusion_does_not_hide_longer_names():
+    assert ACTUAL.search("placebo_flat_x") and ACTUAL.search("placebo_size_rule2")
+    assert not ACTUAL.search("is_placebo_flat") and not ACTUAL.search("placebo_size_rule")

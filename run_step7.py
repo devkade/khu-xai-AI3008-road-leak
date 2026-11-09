@@ -54,8 +54,9 @@ def run_step7(
     if sorted(m.id for m in models) != sorted(locked_ids):
         raise RuntimeError(f"models {sorted(m.id for m in models)} are not the locked gate-passed list {sorted(locked_ids)}")
     result = run_selfcheck(clearance, pairs=pairs, rankings=rankings, spec=spec, noise_seeds=noise_seeds, n_rows=selfcheck_rows)
+    leaked = leaked_imputations(clearance, scales)
     computed = 0
-    for imputation in leaked_imputations(clearance, scales):
+    for imputation in leaked:
         for model in models:
             if stop_after is not None and computed >= stop_after:
                 return {"selfcheck": result, "cells": computed, "interrupted": True}
@@ -69,5 +70,7 @@ def run_step7(
         if not reg.exists(paths.SELFCHECK):
             reg.write_once(paths.SELFCHECK, (json.dumps(result, indent=2, sort_keys=True) + "\n").encode())
         if not reg.exists(paths.ACTUAL_MANIFEST):
-            write_manifest(reg, "actual")
+            labels = {"by_scale": {f"{i.scale:g}": i.label for i in leaked if isinstance(i, ActualImputation)},
+                      "leak_control": next(i.label for i in leaked if isinstance(i, PlaceboImputation))}
+            write_manifest(reg, "actual", labels=labels)
     return {"selfcheck": result, "cells": computed, "interrupted": False}

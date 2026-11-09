@@ -111,16 +111,20 @@ uv sync --locked                      # .venv와 고정 버전 설치
 | `exposure` | `attribution/model_free.py`(`coverage`, `partially_covered_k`, 두 ranking), `exposure.py`(`exposure_ks`, `exposure_summary`, `leaked_part_ratio`), `imputation.leaked_part_size` | `b4d8ce5` |
 | `attribution` | `attribution/methods.py`(`attribution_maps`, `random_ranking`, `ig_completeness_gap`) | `3ae7e44` |
 | `data` | `data.py`(`build_splits`, `dataset_manifest`, `write_dataset_manifest`), `types.py`(`load_image_pairs`, `DatasetManifest.require`) | `3ae7e44` |
+| `verdict` | Step 9: bootstrap, Holm, response, order margin, 판정 0~5 | `features/verdict.md` |
 | `pairs` | Step 5: method 쌍 표, pairs.json, reference order | `features/pairs.md` |
+| `verdict` | Step 9: bootstrap, Holm, response, order margin, 판정 0~5 | `features/verdict.md` |
+| `verdict` | `analysis/stats.py`(`bootstrap`, `holm`, `response_by_method`, `order_margin_by_pair`), `analysis/verdict.py`(판정표) | PR #38 |
 | `pairs` | `analysis/pairs.py`(`order_certain_pairs`, `write_pairs`, `coverage_by_method`, `reference_order`) | PR #37 |
 | `pilot` | `pilot.py`(`summary_range_ks`, `pair_difference_intervals`, `write_prereg_v2`) | PR #36 |
 | `gate` | `models/gate.py`(`gate_pairs`, `gate_value`, `passes`, `write_gate`), `models/alpha.py`(`choose_alpha`, `alpha_report`, `non_target_clean_accuracy`) | PR #35 |
+| `verdict` | Step 9: bootstrap, Holm, response, order margin, 판정 0~5 | `features/verdict.md` |
 | `pairs` | Step 5: method 쌍 표, pairs.json, reference order | `features/pairs.md` |
 | `pilot` | Step 3: summary range, 쌍 구간과 N, prereg-v2 텍스트 | `features/pilot.md` |
 | `checks` | `checks/step1.py`(`run_checks`, `Reference`, `load_reference`, `official_compare_done`), `imputation`의 세 스칼라 함수 | `3ae7e44` |
 | `invariants` | `tests/test_invariants.py` | `3ae7e44` |
 
-**덮지 않는 것.** `analysis/verdict.py`는 아직 스텁입니다. Step 3·4·5·8·9의 파이프라인(학습, 파일럿, 쌍, 판정)은 코드가 생기면 drive를 추가해야 합니다. 실제 CIFAR-10 다운로드 경로, 실제 ResNet-18, GitHub Actions 러너 위에서의 실행은 이 skill이 확인하지 않습니다.
+**덮지 않는 것.** 실제 CIFAR-10 다운로드 경로, 실제 ResNet-18, GitHub Actions 러너 위에서의 실행은 이 skill이 확인하지 않습니다.
 
 ## 고칠 때
 
