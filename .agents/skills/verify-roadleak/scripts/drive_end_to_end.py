@@ -30,12 +30,15 @@ from roadleak.analysis.stats import (
     Levels,
     StatsError,
     bootstrap,
+    counterfactual_direction,
     interval,
     is_monotone,
     is_negative_control_flat,
     is_placebo_flat,
+    order_margin_by_pair,
     per_photo,
     response_by_method,
+    reversed_pairs,
     road_score_by_photo,
     sign_p_value,
 )
@@ -97,9 +100,15 @@ def main() -> int:
     gate_rows = json.loads((world.reg.dir / paths.GATE).read_text())
     n_pass = {role: sum(passes(ModelRole(g["role"]), g["gate"], prereg) for g in gate_rows if g["role"] == role.value)
               for role in (ModelRole.MAIN, ModelRole.NEGATIVE_CONTROL)}
-    gate_ok = (n_pass[ModelRole.MAIN] >= int(prereg["min_main_pass"])
-               and n_pass[ModelRole.NEGATIVE_CONTROL] >= int(prereg["min_negative_control_pass"]))
+
+    def enough(counts):
+        return (counts[ModelRole.MAIN] >= int(prereg["min_main_pass"])
+                and counts[ModelRole.NEGATIVE_CONTROL] >= int(prereg["min_negative_control_pass"]))
+
+    gate_ok = enough(n_pass)
     r.check("step 4 gate.json passes enough main and negative control models", gate_ok, str(n_pass))
+    r.check("step 4 counts both roles: no passing negative control, or no passing main model, is not enough",
+            not enough({**n_pass, ModelRole.NEGATIVE_CONTROL: 0}) and not enough({**n_pass, ModelRole.MAIN: 0}))
 
     # Step 5: pairs.json from the same counterfactual scores.
     per_pair = road_score_by_photo(cf, summary_ks=pilot_ks)  # the ROAD score is the accuracy over the summary range
@@ -132,8 +141,15 @@ def main() -> int:
     for m, frame in responses.items():
         values, models = per_photo(frame, "response")
         boots[m] = bootstrap(values, n_boot=n_boot, seed=0, clusters=models)
-    rows = {m: Interval(float(np.mean(d)), interval(d, alpha_eq), interval(d, alpha_diff), sign_p_value(d)) for m, d in boots.items()}
+    rows = {m: Interval(float(np.mean(d)), interval(d, alpha_eq), interval(d, alpha_diff), sign_p_value(d))
+            for m, d in boots.items()}
     r.check("step 8 computes a response interval per method", set(rows) == set(methods))
+    r.check("step 8 draws the prereg number of bootstrap samples and keeps the 90% inside the 95% interval",
+            all(len(d) == n_boot for d in boots.values())
+            and all(iv.ci95[0] < iv.ci90[0] < iv.ci90[1] < iv.ci95[1] for iv in rows.values()))
+    values, models = per_photo(responses["shortcut_first"], "response")
+    r.check("step 8 draws the models too: the draws differ from a draw of photos alone",
+            not np.array_equal(boots["shortcut_first"], bootstrap(values, n_boot=n_boot, seed=0)) and len(set(models)) == 2)
 
     # The three conditions of row 1, computed from the saved scores of scale 0.5, scale 1, the leak control and the
     # negative control model. The leak control and scale labels are the ones Step 7 stores.
@@ -141,31 +157,52 @@ def main() -> int:
     kw = {"methods": methods, "summary_ks": pilot_ks, "exposure": exposure_k}
     half = response_by_method(both, actual_label="actual-s0.5", **kw)
     control = response_by_method(both, actual_label="placebo", **kw)
-    conditions = {"monotone": is_monotone(half, responses, levels),
-                  "placebo_flat": is_placebo_flat(responses, control, levels)}
+    conditions = {"monotone": is_monotone(half, responses, levels, methods=methods),
+                  "placebo_flat": is_placebo_flat(responses, control, levels, methods=methods)}
     r.check("step 8 computes the monotone and leak control conditions from the saved scores",
-            all(isinstance(v, bool) for v in conditions.values()), str(conditions))
+            conditions == {"monotone": False, "placebo_flat": False}, str(conditions))
+    r.check("step 8 reads a different imputation for the leak control than for the leaked part",
+            not np.allclose(control["shortcut_first"]["response"].to_numpy(),
+                            responses["shortcut_first"]["response"].to_numpy()))
 
     # The negative control condition needs a model-level interval. The scaffold has one negative control model, so
     # the function must refuse instead of returning a number; the real run has four.
     nc_half = response_by_method(both, actual_label="actual-s0.5", model_role="negative_control", **kw)
     nc_one = response_by_method(both, actual_label="actual-s1", model_role="negative_control", **kw)
     try:
-        is_negative_control_flat(nc_half, nc_one, levels)
+        is_negative_control_flat(nc_half, nc_one, levels, methods=methods)
         refused = False
     except StatsError:
         refused = True
     r.check("step 8 refuses the negative control condition with one model", refused)
     conditions["negative_control_flat"] = True  # stands in for the four models of the real run
 
-    # Step 5's pair table: only its order-certain pairs go to the verdict. The scaffold has none, so the checks of
-    # rows 1 and 2 use a clearly named synthetic pair.
+    # Step 5's pair table: only its order-certain pairs go to the verdict. The scaffold's one pair is uncertain, so
+    # the margin of that pair is computed to check the wiring and left out of the judgement. Rows 1 and 2 use a
+    # clearly named synthetic pair.
     certain = [f"{p['a']}|{p['b']}" for p in pairs.pairs if p["certain"]]
-    synthetic = {"synthetic|pair": Interval(-0.05, (-0.09, -0.01), (-0.09, -0.01), 0.001)}
+    pair_names = [(p["a"], p["b"]) for p in pairs.pairs]
+    signs = counterfactual_direction(both, pairs=pair_names, summary_ks=pilot_ks)
+    margins = order_margin_by_pair(both, pairs=pair_names, summary_ks=pilot_ks, signs=signs, actual_label="actual-s1")
+    margin_draws = {}
+    for name, frame in margins.items():
+        values, models = per_photo(frame, "margin")
+        margin_draws[name] = bootstrap(values, n_boot=n_boot, seed=0, clusters=models)
+    r.check("step 8 computes the order margin of every step 5 pair with its counterfactual sign",
+            set(margins) == {f"{a}|{b}" for a, b in pair_names} and all(v in (1, -1) for v in signs.values()))
+    n_designed_pairs = 6  # 4절: Holm always counts the 6 pairs of 4 methods
+    real_reversed = reversed_pairs({k: v for k, v in margin_draws.items() if k in certain},
+                                   n_tests=n_designed_pairs, alpha=alpha_diff)
+    synthetic_draws = {"synthetic|pair": np.random.default_rng(0).normal(-0.2, 0.01, n_boot)}
+    synthetic = {k: Interval(float(d.mean()), interval(d, alpha_eq), interval(d, alpha_diff), sign_p_value(d))
+                 for k, d in synthetic_draws.items()}
+    fake_reversed = reversed_pairs(synthetic_draws, n_tests=n_designed_pairs, alpha=alpha_diff)
+    r.check("step 8 finds the reversed pairs among the certain ones: none in the scaffold, one synthetic",
+            real_reversed == [] and fake_reversed == ["synthetic|pair"])
 
     def decide(**kw):
         base = {"summary_range_ks": list(pilot_ks), "min_summary_range_ks": 1, "gate_ok": gate_ok,
-                "min_certain_pairs": 0, "equivalence_bound": bound, "alpha": alpha_diff, "methods": methods,
+                "min_certain_pairs": 0, "equivalence_bound": bound, "interval_alpha": alpha_diff, "methods": methods,
                 "certain_pairs": certain, "responses": rows, "order_margins": {}, "reversed_pairs": [],
                 **conditions}
         return verdict(VerdictInput(**{**base, **kw}))
@@ -186,7 +223,7 @@ def main() -> int:
     r.check("step 9: a flat response gives row 3", decide(responses=flat)[0] == 3)
     row0, _ = decide(min_certain_pairs=len(certain) + 1)
     r.check("step 9: the design gate on gives row 0", row0 == 0)
-    rev = {"certain_pairs": [*certain, "synthetic|pair"], "order_margins": synthetic, "reversed_pairs": ["synthetic|pair"]}
+    rev = {"certain_pairs": [*certain, "synthetic|pair"], "order_margins": synthetic, "reversed_pairs": fake_reversed}
     allow = {"monotone": True, "placebo_flat": True, "negative_control_flat": True}
     row1, _ = decide(**rev, **allow)
     row2, _ = decide(**rev, **{**allow, "monotone": False})
