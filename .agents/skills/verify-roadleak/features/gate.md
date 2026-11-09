@@ -8,11 +8,12 @@
 - **GT2.** shortcut만 읽는 모델의 gate는 1.
 - **GT3.** 검증 사진 중 대상 class만 씀. `validation_ids`를 주면 그 밖의 id는 거부. train(모델이 본 사진)도 test(측정 사진)도 쓰지 않음.
 - **GT4.** 임계값은 prereg의 `gate_main_min`(0.8)과 `gate_negative_control_max`(0.1). 코드에 상수로 두지 않음. 파일럿 역할은 기준이 없어 `GateError`.
+- **GT6.** α 규칙: 후보(`alpha_candidates`) 중 gate와 `alpha_max_clean_drop`을 모두 만족하는 **가장 큰 값**. 하락은 negative control 정확도에서 뺀다. 하나도 없으면 `AlphaError`.
 - **GT5.** `models/gate.json`은 한 번만 쓰고, 행 키는 `id`, `role`, `gate`, `checkpoint_sha256`(잠금이 읽는 그 키). 중복 id, 빈 목록, sha256 형식이 아니면 거부.
 
 ## How to get to it (user POV)
 
-- `roadleak.models.gate`의 `gate_pairs`, `gate_value`, `passes`, `gate_row`, `write_gate`.
+- `roadleak.models.gate`의 `gate_pairs`, `gate_value`, `passes`, `gate_row`, `write_gate`. α는 `roadleak.models.alpha`의 `choose_alpha`, `alpha_report`, `alpha_candidates`, `non_target_clean_accuracy`.
 - `roadleak.provenance.lock.write.select_gate_passed`가 `gate.json`과 prereg 임계값으로 통과 모델을 도출합니다.
 - 사용 Step. Step 4(통과 판정), Step 6(잠금이 목록을 읽음).
 
@@ -23,7 +24,9 @@ Preconditions: `doctor.sh`가 `DOCTOR OK`. 합성 이미지 8장(대상 class 3)
 - **GT1, GT2.** `PASS a model that reads the shortcut passes the main threshold gate 1.00`, `PASS a model that ignores the shortcut stays under the negative-control threshold gate 0.00`.
 - **GT3.** `PASS the gate uses the target class only 8 pairs of class 3`.
 - **GT4.** `PASS the main threshold is read from the prereg, not hard-coded 0.79 < gate_main_min 0.8`.
+- **GT6.** α 규칙: 후보(`alpha_candidates`) 중 gate와 `alpha_max_clean_drop`을 모두 만족하는 **가장 큰 값**. 하락은 negative control 정확도에서 뺀다. 하나도 없으면 `AlphaError`.
 - **GT5.** `PASS gate.json holds exactly the rows that were measured`, `PASS gate.json cannot be rewritten in the same run`.
+- **GT6.** `PASS the alpha rule picks the largest passing strength chosen 0.5`, `PASS a larger alpha with too much clean-accuracy drop loses`, `PASS when nothing passes, Step 3 gets an error, not a silent fallback`.
 
 ## Gotchas
 

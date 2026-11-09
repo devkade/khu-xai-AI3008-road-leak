@@ -111,7 +111,7 @@ uv sync --locked                      # .venv와 고정 버전 설치
 | `exposure` | `attribution/model_free.py`(`coverage`, `partially_covered_k`, 두 ranking), `exposure.py`(`exposure_ks`, `exposure_summary`, `leaked_part_ratio`), `imputation.leaked_part_size` | `b4d8ce5` |
 | `attribution` | `attribution/methods.py`(`attribution_maps`, `random_ranking`, `ig_completeness_gap`) | `3ae7e44` |
 | `data` | `data.py`(`build_splits`, `dataset_manifest`, `write_dataset_manifest`), `types.py`(`load_image_pairs`, `DatasetManifest.require`) | `3ae7e44` |
-| `gate` | `models/gate.py`(`gate_pairs`, `gate_value`, `passes`, `write_gate`) | `3ae7e44` |
+| `gate` | `models/gate.py`(`gate_pairs`, `gate_value`, `passes`, `write_gate`), `models/alpha.py`(`choose_alpha`, `alpha_report`, `non_target_clean_accuracy`) | PR #35 |
 | `checks` | `checks/step1.py`(`run_checks`, `Reference`, `load_reference`, `official_compare_done`), `imputation`의 세 스칼라 함수 | `3ae7e44` |
 | `invariants` | `tests/test_invariants.py` | `3ae7e44` |
 

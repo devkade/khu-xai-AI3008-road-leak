@@ -208,7 +208,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 | 대상 class | 3(고양이), 실행 전 고정 | Step 0 | 제안 |
 | watermark | 단색 마젠타 (255, 0, 255), 알파 블렌딩 x′ = (1−α)x + αp, 오른쪽 아래 | Step 0 | 색과 위치는 제안 |
 | watermark 크기 | 12×12 (제안서는 "작은 영역 R"이라고만 적음). 모델 없이 센 k가 12×12는 14개, 8×8은 6개(기준 10개 미달), 16×16은 24개. 실제 검증 사진 200장으로 Step 2에서 다시 확인 | Step 0 (팀 결정, #21) | **확인됨** (합성 사진 계산). Step 2의 재확인만 남음 |
-| α (watermark를 섞는 세기) | {0.3, 0.5} 중 gate ≥ 0.8이고 비대상 class의 clean 정확도 하락 ≤ 2%p(negative control model 대비)인 가장 큰 값 | Step 3 | **미정** (가장 작은 값을 쓰는 안도 있음. 큰 값은 leaked part가 커지는 상한 조건) |
+| α (watermark를 섞는 세기) | `alpha_candidates`({0.3, 0.5}) 중 gate ≥ `gate_main_min`(0.8)이고, 비대상 class의 clean 정확도가 negative control model보다 `alpha_max_clean_drop`(0.02) 넘게 낮지 않은 **가장 큰 값**. 하락은 `negative control 정확도 − 파일럿 정확도`로 잰다 | Step 3 (규칙은 Step 0, #21) | 규칙은 **확인됨**. 값은 Step 3에서 채움. 하나도 통과하지 못하면 오류로 멈춤 |
 | pc | 100%. 제안서 7절은 pc를 "shortcut과 label의 상관 비율"로 정의하므로, watermark가 대상 class 학습 사진 전부에 있고 다른 class에는 없다고 읽음 | Step 0 | 값은 출처(제안서 7절). 읽는 방식은 **해석** |
 | gate | watermark 제거(shortcut image → clean image) 시 예측이 바뀌는 비율. 검증 사진 중 대상 class 사진(약 500장)에서 재고, 학습에 쓴 train 사진과 측정에 쓰는 test 사진은 쓰지 않음. 주 조건 ≥ 0.8, negative control model ≤ 0.1 | Step 0 | 제안 |
 | method | Integrated Gradients, Guided Backprop, Saliency, Grad-CAM + random ranking | Step 0 | 출처(제안서 7절) |
@@ -233,7 +233,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 
 **정해야 하는 칸**
 
-- watermark 크기, α 규칙, exposure 기준, equivalence bound, 순서가 확실한 쌍의 최소 개수 N (5절의 **미정**).
+- equivalence bound의 값, 순서가 확실한 쌍의 최소 개수 N, σ=0.1에서의 exposure 기준 (5절의 **미정**). watermark 크기, α 규칙, exposure 기준(σ=0.01)은 #21에서 정했습니다.
 - **제안서와 달라지는 곳.** 제출한 제안서와 다르므로 팀 승인이 필요합니다.
   - 제안서 8절의 순위 차이(뒤바뀐 쌍의 비율)와 학습 seed로 정하는 허용 범위(equivalence bound)를 판정에 쓰지 않고 order margin과 고정 equivalence bound를 제안합니다. 제안서 둘째 반증 조건의 통계량이 달라집니다. 반전은 counterfactual imputation에서 순서가 확실한 쌍에서만 판정합니다(PR #16 리뷰).
   - 제안서 첫째 반증 조건(method 사이 response 차이)은 판정에서 빠지고 보조 분석이 됩니다. 정답 여부는 확률에 선형이 아니라서 response 차이로 순서 유지를 말할 수 없다는 리뷰(PR #16)를 따랐습니다.

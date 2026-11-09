@@ -13,6 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from common import Report, make_pairs, parse, scratch_repo
 
+from roadleak.models.alpha import alpha_report, choose_alpha
 from roadleak.models.gate import gate_pairs, gate_row, gate_value, passes, write_gate
 from roadleak.provenance.prereg import Prereg
 from roadleak.provenance.run import Run
@@ -20,7 +21,9 @@ from roadleak.types import ModelRole
 
 PREREG = Prereg.from_bytes(
     b"gate_main_min: {value: 0.8, status: proposal, step: 0}\n"
-    b"gate_negative_control_max: {value: 0.1, status: proposal, step: 0}\n",
+    b"gate_negative_control_max: {value: 0.1, status: proposal, step: 0}\n"
+    b"alpha_max_clean_drop: {value: 0.02, status: proposal, step: 0}\n"
+    b"alpha_candidates: {value: [0.3, 0.5], status: proposal, step: 0}\n",
     "working copy",
 )
 
@@ -71,6 +74,24 @@ def main() -> int:
         refused = "already exists" in str(e)
     r.check("gate.json cannot be rewritten in the same run", refused)
     r.check("the rows carry the keys the lock reads", all(set(row) == {"id", "role", "gate", "checkpoint_sha256"} for row in rows))
+
+    alphas = {
+        0.3: {"role": "pilot", "gate": 0.95, "clean_accuracy": 0.90},
+        0.5: {"role": "pilot", "gate": 0.97, "clean_accuracy": 0.885},
+        float("nan"): {"role": "negative_control", "gate": 0.0, "clean_accuracy": 0.90},
+    }
+    report = alpha_report(alphas, PREREG)
+    r.check("the alpha rule picks the largest passing strength", choose_alpha(alphas, PREREG) == 0.5,
+            f"chosen {report['chosen_alpha']} (gate >= {report['gate_min']}, drop <= {report['max_drop']})")
+    alphas[0.5]["clean_accuracy"] = 0.80
+    r.check("a larger alpha with too much clean-accuracy drop loses", choose_alpha(alphas, PREREG) == 0.3)
+    alphas[0.3]["gate"] = 0.5
+    no_alpha = False
+    try:
+        choose_alpha(alphas, PREREG)
+    except Exception as e:  # noqa: BLE001 - the refusal is the point
+        no_alpha = "no alpha passes" in str(e)
+    r.check("when nothing passes, Step 3 gets an error, not a silent fallback", no_alpha)
     return r.finish()
 
 
