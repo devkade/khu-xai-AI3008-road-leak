@@ -270,7 +270,7 @@ def test_the_road_score_is_the_accuracy_averaged_over_the_summary_range():
             rows.append(row("mA", "main", 2, 0, method, "counterfactual", k, 0.9, correct=correct))
             rows.append(row("mA", "main", 2, 0, method, "actual", k, 0.9, correct=1.0))
     table = road_score_by_photo(pd.DataFrame(rows), summary_ks=[10, 12])
-    assert sorted(table.columns) == ["pair_id", "ranking", "score"] and np.allclose(table["score"], 0.5)
+    assert sorted(table.columns) == ["model_id", "pair_id", "ranking", "score"] and np.allclose(table["score"], 0.5)
     with pytest.raises(StatsError, match="no 'placebo' scores"):
         road_score_by_photo(pd.DataFrame(rows), summary_ks=[10], imputation="placebo")
 

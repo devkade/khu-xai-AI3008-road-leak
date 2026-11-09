@@ -184,10 +184,10 @@ def road_score_by_photo(
     model_role: str = "main",
     imputation: str = "counterfactual",
 ) -> pd.DataFrame:
-    """The ROAD score per (photo, method): the accuracy `correct` averaged over models, seeds and the summary range k.
+    """The ROAD score per (model, photo, method): the accuracy `correct` averaged over seeds and the summary range k.
 
     Step 5 feeds this (as `score`) to `order_certain_pairs`, so the order-certain pairs are decided on the same score
-    the order margin uses (4절).
+    the order margin uses (4절), and the model column lets that interval draw the models too.
     """
     _check_columns(scores)
     rows = _role_rows(scores, model_role)
@@ -195,7 +195,7 @@ def road_score_by_photo(
     if rows.empty:
         raise StatsError(f"no '{imputation}' scores in the summary range")
     rows = rows.assign(correct=rows["correct"].astype(np.float64))
-    out = rows.groupby(["pair_id", "ranking"])["correct"].mean().reset_index()
+    out = rows.groupby(["model_id", "pair_id", "ranking"])["correct"].mean().reset_index()
     return out.rename(columns={"correct": "score"})
 
 
