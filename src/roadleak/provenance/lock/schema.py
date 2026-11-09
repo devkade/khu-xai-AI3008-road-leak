@@ -46,7 +46,7 @@ class OrderCertainPairs:
 
     def to_bytes(self) -> bytes:
         body = {"pairs": list(self.pairs), "n_certain": self.n_certain, "n_uncertain": self.n_uncertain}
-        return (json.dumps(body, indent=2, sort_keys=True) + "\n").encode()
+        return (json.dumps(body, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
 
     @classmethod
     def from_bytes(cls, b: bytes) -> OrderCertainPairs:
