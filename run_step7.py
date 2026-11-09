@@ -1,12 +1,13 @@
 """The only file outside step7/ that may import step7 (docs/experiment.md 3.2).
 
 Order: verify the delta-lock, read the locked values from their tags, run the Quantus self check, score the three
-imputations, then write the shard manifest once and hand it to the human to commit.
+imputations, then write the shard manifest once (with the self check result inside) and hand it to the human to
+commit. The manifest is the only git-visible file Step 7 writes, and it is written last in one atomic step, so a
+run that dies at any point leaves only git-ignored shards and resumes with the same command.
 """
 
 from __future__ import annotations
 
-import json
 from collections.abc import Sequence
 from typing import Any
 
@@ -64,13 +65,8 @@ def run_step7(
                 reg, model=model, pairs=pairs, rankings=rankings, imputation=imputation,
                 noise_seeds=noise_seeds, spec=spec, clearance=clearance,
             )
-    if finish:
-        # the self check is written before the manifest: if the process dies between the two, the next run must still
-        # be able to record it, and the manifest (which gates on the shards) is the last thing written
-        if not reg.exists(paths.SELFCHECK):
-            reg.write_once(paths.SELFCHECK, (json.dumps(result, indent=2, sort_keys=True) + "\n").encode())
-        if not reg.exists(paths.ACTUAL_MANIFEST):
-            labels = {"by_scale": {f"{i.scale:g}": i.label for i in leaked if isinstance(i, ActualImputation)},
-                      "leak_control": next(i.label for i in leaked if isinstance(i, PlaceboImputation))}
-            write_manifest(reg, "actual", labels=labels)
+    if finish and not reg.exists(paths.ACTUAL_MANIFEST):
+        labels = {"by_scale": {f"{i.scale:g}": i.label for i in leaked if isinstance(i, ActualImputation)},
+                  "leak_control": next(i.label for i in leaked if isinstance(i, PlaceboImputation))}
+        write_manifest(reg, "actual", labels=labels, selfcheck=result)
     return {"selfcheck": result, "cells": computed, "interrupted": False}

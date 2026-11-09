@@ -16,6 +16,7 @@ from lockworld import build_lock_ready_repo
 from roadleak import paths
 from roadleak.provenance.lock.read import DeltaLockValues, changed_since_lock
 from roadleak.provenance.lock.verify import DeltaLockClearance, verify_delta_lock
+from roadleak.scoring.collect import actual_selfcheck
 
 
 def raises(fn):
@@ -91,7 +92,7 @@ def main() -> int:
     r.check("pairs.json keeps the uncertain pair", values.order_certain_pairs.n_uncertain == 1,
             f"certain={values.order_certain_pairs.n_certain} uncertain={values.order_certain_pairs.n_uncertain}")
 
-    selfcheck = json.loads((reg.dir / paths.SELFCHECK).read_bytes())
+    selfcheck = actual_selfcheck(reg)
     r.check("Step 7 scale 1 matched Quantus within 1e-9", selfcheck["max_gap"] < 1e-9, f"max gap {selfcheck['max_gap']:.2e}")
 
     probe = subprocess.run([sys.executable, "-c", "import roadleak.step7.imputations"], capture_output=True, text=True, check=False)
