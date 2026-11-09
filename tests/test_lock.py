@@ -114,7 +114,9 @@ def test_a_lock_owned_value_cannot_be_read_from_the_working_copy(world):
 
 
 def test_the_step7_self_check_matched_quantus(world):
-    result = json.loads((world.reg.dir / paths.SELFCHECK).read_bytes())
+    from roadleak.scoring.collect import actual_selfcheck
+
+    result = actual_selfcheck(world.reg)
     assert result["max_gap"] < 1e-9, result
 
 
@@ -332,7 +334,27 @@ def test_an_empty_placebo_leak_is_refused(world, monkeypatch):
         imp.PlaceboImputation(world.clearance).apply(pair, erased_region(np.zeros(1024), 5, 0, 0), pair.clean.copy())
 
 
-def test_a_finished_step7_leaves_both_the_self_check_and_the_manifest(world):
-    """Crash ordering (self check before manifest) is not tested: both files exist after a clean finish."""
-    assert (world.reg.dir / paths.SELFCHECK).exists()
-    assert (world.reg.dir / paths.ACTUAL_MANIFEST).exists()
+def test_a_finished_step7_carries_the_self_check_inside_its_manifest(world):
+    body = json.loads((world.reg.dir / paths.ACTUAL_MANIFEST).read_bytes())
+    assert body["selfcheck"]["max_gap"] < 1e-9 and body["labels"]["leak_control"]
+
+
+def test_step7_resumes_after_dying_just_before_its_manifest(tmp_path, monkeypatch):
+    """The run dies after the last shard and before the manifest. Only git-ignored shards are on disk, so the same
+    command resumes: the delta-lock check passes and the manifest is written (.agents/skills/verify-step7-resume)."""
+    import run_step7 as s7
+
+    w = build_lock_ready_repo(tmp_path / "w", n_pairs=3, step7=False)
+    kw = {"models": w.models, "pairs": w.pairs, "rankings": w.rankings, "noise_seeds": w.seeds, "spec": w.spec,
+          "scales": (0.5, 1.0), "require_push": False, "selfcheck_rows": 2}
+
+    def die(*_args, **_kwargs):
+        raise KeyboardInterrupt("dies before the manifest")
+
+    with monkeypatch.context() as m:
+        m.setattr(s7, "write_manifest", die)
+        with pytest.raises(KeyboardInterrupt):
+            s7.run_step7(w.reg, **kw)
+    assert w.git("status", "--porcelain") == ""
+    assert s7.run_step7(w.reg, **kw)["cells"] == 0  # every shard was already there
+    assert (w.reg.dir / paths.ACTUAL_MANIFEST).exists()

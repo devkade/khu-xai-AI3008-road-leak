@@ -46,13 +46,24 @@ class ActualLabels:
     leak_control: str
 
 
-def write_manifest(run: Preregistered, kind: str, *, labels: Mapping[str, object] | None = None) -> str:
+def write_manifest(
+    run: Preregistered,
+    kind: str,
+    *,
+    labels: Mapping[str, object] | None = None,
+    selfcheck: Mapping[str, object] | None = None,
+) -> str:
     """sha256 of every shard under scores/<kind>/. Call once, after the last cell of that step.
 
-    The manifest of the actual scores must carry `labels` (`by_scale` and `leak_control`), see `ActualLabels`.
+    The manifest of the actual scores must carry `labels` (`by_scale` and `leak_control`, see `ActualLabels`) and
+    Step 7's Quantus `selfcheck` result. Both ride in this one file because it is Step 7's only git-visible output:
+    a second json written before it would dirty the tree, and a run that died between the two could not resume
+    (the delta-lock check refuses a dirty tree). One atomic write leaves nothing in between.
     """
     if kind == "actual" and (not labels or {"by_scale", "leak_control"} - set(labels)):
         raise ManifestError("the manifest of the actual scores needs labels with by_scale and leak_control")
+    if kind == "actual" and not selfcheck:
+        raise ManifestError("the manifest of the actual scores needs the selfcheck result")
     base = run.dir / (paths.COUNTERFACTUAL_DIR if kind == "counterfactual" else paths.ACTUAL_DIR)
     entries = {
         str(p.relative_to(base)): sha_bytes(p.read_bytes()) for p in sorted(base.rglob("*.parquet"))
@@ -60,6 +71,8 @@ def write_manifest(run: Preregistered, kind: str, *, labels: Mapping[str, object
     doc: dict[str, object] = {"kind": kind, "shards": entries}
     if labels:
         doc["labels"] = labels
+    if selfcheck:
+        doc["selfcheck"] = selfcheck
     body = (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode()
     rel = paths.COUNTERFACTUAL_MANIFEST if kind == "counterfactual" else paths.ACTUAL_MANIFEST
     run.write_once(rel, body)
@@ -74,6 +87,16 @@ def actual_labels(run: Preregistered) -> ActualLabels:
     if not labels or {"by_scale", "leak_control"} - set(labels):
         raise ManifestError(f"{paths.ACTUAL_MANIFEST} has no labels; it was written without the roles")
     return ActualLabels({float(k): v for k, v in labels["by_scale"].items()}, labels["leak_control"])
+
+
+def actual_selfcheck(run: Preregistered) -> Mapping[str, object]:
+    """Step 7's Quantus self check result, from the actual manifest."""
+    if not run.exists(paths.ACTUAL_MANIFEST):
+        raise ManifestError(f"{paths.ACTUAL_MANIFEST} is missing; Step 7 did not finish")
+    result = json.loads(run.read(paths.ACTUAL_MANIFEST)).get("selfcheck")
+    if not result:
+        raise ManifestError(f"{paths.ACTUAL_MANIFEST} has no selfcheck result")
+    return result
 
 
 def verify_manifest(run: Preregistered, kind: str) -> int:

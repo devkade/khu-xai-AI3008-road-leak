@@ -219,7 +219,7 @@ def test_the_actual_manifest_carries_the_roles_and_the_analysis_reads_them(run):
     from roadleak.scoring.collect import actual_labels
 
     labels = {"by_scale": {"0.5": "leak-a", "1": "leak-b"}, "leak_control": "control-x"}
-    write_manifest(run, "actual", labels=labels)
+    write_manifest(run, "actual", labels=labels, selfcheck={"max_gap": 0.0, "rows": 1})
     got = actual_labels(run)
     assert dict(got.by_scale) == {0.5: "leak-a", 1.0: "leak-b"} and got.leak_control == "control-x"
 
@@ -231,6 +231,8 @@ def test_an_actual_manifest_without_roles_is_refused(run):
         write_manifest(run, "actual")
     with pytest.raises(ManifestError, match="needs labels"):
         write_manifest(run, "actual", labels={"by_scale": {}})
+    with pytest.raises(ManifestError, match="selfcheck result"):
+        write_manifest(run, "actual", labels={"by_scale": {"1": "x"}, "leak_control": "y"})
 
 
 def test_the_roles_are_missing_when_step_7_has_not_finished(run):

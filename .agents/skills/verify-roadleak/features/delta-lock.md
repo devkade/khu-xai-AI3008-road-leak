@@ -11,7 +11,7 @@ Step 7 전에 잠금을 확인합니다. 태그 `delta-lock`이 있고, 태그�
 - **DL5.** leaked part가 있는 imputation은 clearance 없이 만들 수 없고, `step7` 밖에서는 정의할 수 없음(`DeltaLockRequired`).
 - **DL6.** 잠긴 경로(`imputation/`, `scoring/`, `step7/`, `analysis/verdict.py`)를 태그 뒤에 커밋하면 `LockError`. 그 밖의 파일은 통과하고 `changed_since_lock`이 보고함.
 - **DL7.** 값의 출처. summary range는 `prereg-v2`, equivalence bound와 통과 모델 목록은 `delta-lock`에서 읽음. `pairs.json`의 불확실한 쌍이 남아 있음.
-- **DL8.** Step 7 수락 검사. scale 1 actual imputation이 Quantus와 1e-9 안에서 같음(100행 중 표본). 결과는 `checks/step7-selfcheck.json`.
+- **DL8.** Step 7 수락 검사. scale 1 actual imputation이 Quantus와 1e-9 안에서 같음(100행 중 표본). 결과는 actual manifest(`scores/actual/manifest.json`)의 `selfcheck` 필드이고 `scoring.collect.actual_selfcheck`로 읽습니다.
 - **DL9.** `roadleak.step7`은 일반 모듈에서 import할 수 없음(`ImportError`).
 - **DL10.** CI는 `delta-lock` 태그가 있으면 **태그 안 코드**로 검사를 다시 돌림(`scripts/verify_delta_lock_from_tag.py`). 작업 트리의 `verify.py`를 약하게 고쳐도 CI는 태그의 검사기를 쓰므로 통과하지 못함. 태그가 없으면 "잠긴 것이 없다"로 통과.
 
@@ -29,7 +29,7 @@ Preconditions: `tests/lockworld.py`의 `build_lock_ready_repo`가 만드는 임�
 - **DL3.** `other.txt`를 만들고 호출. 출력 `PASS a dirty tree fails working tree has uncommitted changes`.
 - **DL6.** `src/roadleak/scoring/key.py`를 고쳐 커밋하면 `PASS a commit that touches a locked path fails`. 이어서 `docs/note.md`만 커밋하면 `PASS a commit outside the locked paths passes, and the change is reported`.
 - **DL7.** `DeltaLockValues`로 summary range와 bound를 읽고, `pairs.json`의 불확실한 쌍 수를 확인.
-- **DL8.** `checks/step7-selfcheck.json`의 `max_gap`이 1e-9보다 작음(관측값 3.3e-16).
+- **DL8.** actual manifest의 `selfcheck.max_gap`이 1e-9보다 작음(관측값 3.3e-16).
 - **DL9.** `uv run python -c "import roadleak.step7.imputations"`가 `ImportError`(`Step 7 code`).
 - **DL10.** `scripts/verify_delta_lock_from_tag.py`를 그 저장소에서 돌림. 출력 `PASS the CI verifier passes on a locked repository`. 이어서 잠긴 경로를 고치고 작업 트리 `verify.py`를 약하게 만든 뒤 다시 돌리면 `PASS a weakened working-tree verifier does not hide a locked-path change in CI`.
 - **DL4.** `lock.json`을 고쳐 커밋하고 호출. 출력 `PASS a lock.json that differs from the tag fails`.
