@@ -7,7 +7,7 @@ description: roadleak 저장소(ROAD 채움 누출 실험)의 코드 동작을 �
 
 이 저장소는 서버나 화면이 없는 Python 라이브러리와 실험 파이프라인입니다. 사용자가 만지는 표면은 `src/roadleak/`의 함수와 `uv run pytest`, 그리고 `docs/experiment.md`가 정한 Step입니다. 이 skill은 그 표면을 **실제 코드, 실제 git, 실제 Quantus와 Captum**으로 돌려 증거를 남깁니다. 단위 테스트는 이 증거를 대신하지 않습니다.
 
-적용 범위는 현재 구조(`feat/baseline-codebase`의 `src/roadleak/`)입니다. 구조가 바뀌면 `features/`의 명령과 이름을 같이 고칩니다. 아래 "고칠 때" 절을 봅니다.
+적용 범위는 현재 구조, 즉 main의 `src/roadleak/`입니다(`feat/baseline-codebase`는 main에 머지되었습니다). 구조가 바뀌면 `features/`의 명령과 이름을 같이 고칩니다. 아래 "고칠 때" 절을 봅니다.
 
 ## 지켜야 할 것
 
@@ -73,25 +73,25 @@ uv sync --locked                      # .venv와 고정 버전 설치
 
 | drive | 기술하는 코드 | 마지막 코드 변경 | 마지막 확인 |
 |---|---|---|---|
-| `imputation` | `imputation/__init__.py`, `types.py`(`erased_region`/`draw_stored_noise`/`ImagePair`) | `b4d8ce5` | `9e231bb` |
-| `scoring` | `scoring/{cells,collect,key}.py`, `provenance/run.py`(`write_once`) | `25a08a0` | `9e231bb` |
-| `lock` | `provenance/lock/*`, `step7/*`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `a049619` | `9e231bb` |
-| `exposure` | `attribution/model_free.py`, `exposure.py`, `imputation.leaked_part_size` | `b4d8ce5` | `9e231bb` |
-| `attribution` | `attribution/methods.py` | `f379135` | `9e231bb` |
-| `data` | `data.py`, `types.load_image_pairs`/`DatasetManifest.require` | `a703774` | `9e231bb` |
-| `gate` | `models/gate.py`, `models/alpha.py` | `afb1996` | `9e231bb` |
-| `checks` | `checks/step1.py` | `5423754` | `9e231bb` |
-| `pilot` | `pilot.py` | `32e2e61` | `9e231bb` |
-| `pairs` | `analysis/pairs.py` | `bbc71d2` | `9e231bb` |
-| `verdict` | `analysis/stats.py`, `analysis/verdict.py` | `4fd8dcb` | `9e231bb` |
-| `end_to_end` | 위 모듈 전체의 배선 | `89a5d77` | `9e231bb` |
-| `invariants` | `tests/test_invariants.py` | `fe943ea` | `9e231bb` |
+| `imputation` | `imputation/__init__.py`, `types.py`(`erased_region`/`draw_stored_noise`/`ImagePair`) | `b4d8ce5` | `d3f26c5` |
+| `scoring` | `scoring/{cells,collect,key}.py`, `provenance/run.py`(`write_once`) | `08aaf2d` | `d3f26c5` |
+| `lock` | `provenance/lock/*`, `step7/*`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `08aaf2d` | `d3f26c5` |
+| `exposure` | `attribution/model_free.py`, `exposure.py`, `imputation.leaked_part_size` | `b4d8ce5` | `d3f26c5` |
+| `attribution` | `attribution/methods.py` | `f379135` | `d3f26c5` |
+| `data` | `data.py`, `types.load_image_pairs`/`DatasetManifest.require` | `aef3a79` | `d3f26c5` |
+| `gate` | `models/gate.py`, `models/alpha.py` | `afb1996` | `d3f26c5` |
+| `checks` | `checks/step1.py` | `5423754` | `d3f26c5` |
+| `pilot` | `pilot.py` | `32e2e61` | `d3f26c5` |
+| `pairs` | `analysis/pairs.py` | `bbc71d2` | `d3f26c5` |
+| `verdict` | `analysis/stats.py`, `analysis/verdict.py` | `4fd8dcb` | `d3f26c5` |
+| `end_to_end` | 위 모듈 전체의 배선 | `89a5d77` | `d3f26c5` |
+| `invariants` | `tests/test_invariants.py` | `fe943ea` | `d3f26c5` |
 
-**덮지 않는 것.** 실제 학습(Step 4·PR8b, #22), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `9e231bb`는 열세 drive를 모두 한 번에 돌려 확인한 커밋입니다. CI는 `end_to_end` drive 하나만 돌립니다. 나머지 12개와 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
+**덮지 않는 것.** 실제 학습(Step 4·PR8b, #22), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `d3f26c5`는 열세 drive를 모두 한 번에 돌려 확인한 커밋입니다. CI는 `end_to_end` drive 하나만 돌립니다. 나머지 12개와 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
 
 
 ## 고칠 때
 
-- 이 skill이 가리키는 이름(`roadleak.scoring.cells.score_cells`, `roadleak.step7.lock.verify_delta_lock`, `roadleak.clearance.DeltaLockClearance` 등)은 구조 이식 때 바뀝니다. 이름이 바뀌면 drive가 `ImportError`로 실패하고 `FAIL`이 아니라 환경 오류로 보입니다. 그때는 `features/`와 drive를 새 이름으로 고칩니다.
+- 이 skill이 가리키는 이름(`roadleak.scoring.cells.score_cells`, `roadleak.provenance.lock.verify.verify_delta_lock`, 같은 모듈의 `DeltaLockClearance` 등)은 구조 이식 때 바뀝니다. 이름이 바뀌면 drive가 `ImportError`로 실패하고 `FAIL`이 아니라 환경 오류로 보입니다. 그때는 `features/`와 drive를 새 이름으로 고칩니다.
 - 알려진 결함이 고쳐지면 해당 drive의 `known(...)`이 `FIXED`를 내므로 그 줄을 `check(...)`로 바꿉니다.
 - 새 기능을 추가하면 `features/`에 파일을 더하고 drive를 만듭니다. 기능 목록의 유지는 `/maintain-verification-skill`로 맡길 수 있습니다.

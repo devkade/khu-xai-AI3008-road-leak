@@ -41,7 +41,7 @@ def main() -> int:
         counted[size] = (n, m)
         r.check(f"partially covered k on the experiment grid, {size}x{size}", n == expected, f"{n} (expected {expected})")
         r.check(f"partially covered k in the odd 5-49 window, {size}x{size}", m == old, f"{m} (expected {old})")
-    (out / "partially_covered_k.json").write_text(str(counted))
+    (out / "partially_covered_k.json").write_text(json.dumps(counted, indent=2, sort_keys=True))
 
     d = ShortcutDescriptor(size=12, alpha=0.5)
     many = make_pairs(out, 3, alpha=0.5)
