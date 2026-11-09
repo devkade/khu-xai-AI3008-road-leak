@@ -23,7 +23,7 @@ java="${JAVA:-java}"
 "$java" -version >/dev/null 2>&1 || { echo "ERROR no Java 11+: install one (brew install --cask temurin, or mise use java@21) or set JAVA"; exit 2; }
 
 # property -> expected result. KNOWN means the current code breaks it (a finding); FIXED is printed if it starts passing.
-props=("ManifestMeansComplete:pass" "ResumeNeverRefused:known")
+props=("ManifestMeansComplete:pass" "ResumeNeverRefused:pass")
 cp "$model/Step7Resume.tla" "$out/"
 rc=0
 for entry in "${props[@]}"; do

@@ -29,15 +29,14 @@ def main() -> int:
     real = s7.write_manifest
 
     def die(*_args, **_kwargs):
-        raise KeyboardInterrupt("process dies after the self check is written, before the manifest")
+        raise KeyboardInterrupt("process dies after the last shard, before the manifest")
 
     s7.write_manifest = die
     try:
         s7.run_step7(w.reg, **kw)
     except KeyboardInterrupt as e:
         print("step 1: run_step7 ->", e)
-    print("step 2: self check on disk:", (w.reg.dir / paths.SELFCHECK).exists(),
-          "manifest on disk:", (w.reg.dir / paths.ACTUAL_MANIFEST).exists())
+    print("step 2: manifest on disk:", (w.reg.dir / paths.ACTUAL_MANIFEST).exists())
     print("step 3: git status --porcelain:", w.git("status", "--porcelain"))
     s7.write_manifest = real
     try:
