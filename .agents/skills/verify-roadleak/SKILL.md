@@ -73,21 +73,21 @@ uv sync --locked                      # .venv와 고정 버전 설치
 
 | drive | 기술하는 코드 | 마지막 코드 변경 | 마지막 확인 |
 |---|---|---|---|
-| `imputation` | `imputation/__init__.py`, `types.py`(`erased_region`/`draw_stored_noise`/`ImagePair`) | `b4d8ce5` | `640fe82` |
-| `scoring` | `scoring/{cells,collect,key}.py`, `provenance/run.py`(`write_once`) | `25d3e5f` | `640fe82` |
-| `lock` | `provenance/lock/*`, `step7/*`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `25d3e5f` | `640fe82` |
-| `exposure` | `attribution/model_free.py`, `exposure.py`, `imputation.leaked_part_size` | `b4d8ce5` | `640fe82` |
-| `attribution` | `attribution/methods.py` | `f379135` | `640fe82` |
-| `data` | `data.py`, `types.load_image_pairs`/`DatasetManifest.require` | `aef3a79` | `640fe82` |
-| `gate` | `models/gate.py`, `models/alpha.py` | `afb1996` | `640fe82` |
-| `checks` | `checks/step1.py` | `5423754` | `640fe82` |
-| `pilot` | `pilot.py` | `32e2e61` | `640fe82` |
-| `pairs` | `analysis/pairs.py` | `bbc71d2` | `640fe82` |
-| `verdict` | `analysis/stats.py`, `analysis/verdict.py` | `4fd8dcb` | `640fe82` |
-| `end_to_end` | 위 모듈 전체의 배선 | `89a5d77` | `640fe82` |
-| `invariants` | `tests/test_invariants.py` | `fe943ea` | `640fe82` |
+| `imputation` | `imputation/__init__.py`, `types.py`(`erased_region`/`draw_stored_noise`/`ImagePair`) | `5eac320` | `5eac320` |
+| `scoring` | `scoring/{cells,collect,key}.py`, `provenance/run.py`(`write_once`) | `25d3e5f` | `5eac320` |
+| `lock` | `provenance/lock/*`, `steps/step7/*`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `5eac320` | `5eac320` |
+| `exposure` | `attribution/model_free.py`, `steps/step2_exposure.py`, `imputation.leaked_part_size` | `5eac320` | `5eac320` |
+| `attribution` | `attribution/methods.py` | `f379135` | `5eac320` |
+| `data` | `data.py`, `types.load_image_pairs`/`DatasetManifest.require` | `aef3a79` | `5eac320` |
+| `gate` | `steps/step4_gate.py`, `steps/step3_alpha.py` | `5eac320` | `5eac320` |
+| `checks` | `steps/step1_checks.py` | `5eac320` | `5eac320` |
+| `pilot` | `steps/step3_pilot.py` | `5eac320` | `5eac320` |
+| `pairs` | `steps/step5_pairs.py` | `5eac320` | `5eac320` |
+| `verdict` | `stats.py`, `steps/step9_verdict.py` | `5eac320` | `5eac320` |
+| `end_to_end` | 위 모듈 전체의 배선 | `5eac320` | `5eac320` |
+| `invariants` | `tests/test_invariants.py` | `5eac320` | `5eac320` |
 
-**덮지 않는 것.** 실제 학습(Step 4·PR8b, #22), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `640fe82`는 열세 drive를 모두 한 번에 돌려 확인한 커밋입니다. CI는 `end_to_end` drive 하나만 돌립니다. 나머지 12개와 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
+**덮지 않는 것.** 실제 학습(Step 4·PR8b, #22), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `5eac320`은 열세 drive를 모두 한 번에 돌려 확인한 커밋입니다. CI는 `end_to_end` drive 하나만 돌립니다. 나머지 12개와 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
 
 
 ## 고칠 때

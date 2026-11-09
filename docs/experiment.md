@@ -84,7 +84,7 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 4. WP7(Step 7 실행)과 WP8(Step 6 잠금)은 다른 사람이 맡습니다.
 5. **허용되는 모델 입력.** Step 3과 Step 5는 shortcut image, clean image, counterfactual imputation만 모델에 넣습니다. leaked part scale이 0이 아닌 채움과 placebo leaked part를 더한 채움은 actual imputation 계열이므로 Step 7 코드 안에서만 만듭니다. 다른 사진의 leaked part를 더해 response를 미리 보는 일도 하지 않습니다. 사실상 actual imputation이기 때문입니다.
 
-**잠금이 덮는 코드.** `lock.json`이 경로 목록과 각 경로의 git 해시를 적고, Step 7 시작 검사가 HEAD에서 다시 계산해 비교합니다. 지금 목록은 `types.py`(지운 칸과 stored noise를 정함), `imputation/`, `scoring/`, `step7/`, `analysis/verdict.py`, `run_step7.py`(어떤 모델을 어떤 값으로 돌릴지 정함)입니다. 판정표를 잠그는 이유는 규칙이 결과를 보기 전에 정해져야 하기 때문이고, `provenance/`는 넣지 않습니다. 검사기가 자기 자신을 잠글 수 없어서, 그 약화는 구조가 아니라 과정(Step 6과 7 작성자 분리, CI의 태그 검사, 태그 뒤 diff 리뷰)으로 막습니다. 이 목록 밖의 파일을 태그 뒤에 고치면 검사는 통과하지만 `changed_since_lock`이 바뀐 파일을 보고합니다. **(제안)**
+**잠금이 덮는 코드.** `lock.json`이 경로 목록과 각 경로의 git 해시를 적고, Step 7 시작 검사가 HEAD에서 다시 계산해 비교합니다. 지금 목록은 `types.py`(지운 칸과 stored noise를 정함), `imputation/`, `scoring/`, `steps/step7/`, `stats.py`(판정이 읽는 구간과 p값), `steps/step9_verdict.py`, `run_step7.py`(어떤 모델을 어떤 값으로 돌릴지 정함)입니다. 판정표를 잠그는 이유는 규칙이 결과를 보기 전에 정해져야 하기 때문이고, `provenance/`는 넣지 않습니다. 검사기가 자기 자신을 잠글 수 없어서, 그 약화는 구조가 아니라 과정(Step 6과 7 작성자 분리, CI의 태그 검사, 태그 뒤 diff 리뷰)으로 막습니다. 이 목록 밖의 파일을 태그 뒤에 고치면 검사는 통과하지만 `changed_since_lock`이 바뀐 파일을 보고합니다. **(제안)**
 
 남는 구멍. Step 5 코드가 leaked part를 다시 계산할 수 있으므로, counterfactual imputation에 leaked part를 더해 actual imputation을 손으로 만들어 모델에 넣는 것은 막을 수 없습니다. 이 부분은 `AGENTS.md`의 규칙으로 지킵니다. 그리고 response의 크기는 `delta-lock` 전에 알 수 없습니다. 귀무 결과가 나오면 "측정했고 작다"고 말할 수 있도록 summary range가 k 8개 이상이라는 조건(Step 3)을 판정 0에 걸어 두었습니다.
 
@@ -223,7 +223,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 | 채움 dtype | float64로 계산·저장, 모델 입력만 float32 | Step 0 | 제안 (2절의 dtype 동작 때문) |
 | NLI 이웃 가중치 | 직접 이웃 1/6, 대각 1/12 | Quantus | 출처(Quantus 코드) |
 | exposure 기준 | leaked part **전체 노름 ÷ noise 노름 ≥ `exposure_min_ratio`** (watermark를 덮은 정도는 조건에 넣지 않음). 값은 `configs/prereg.yaml`에서 읽음. σ=0.01에서 1.0이고, σ=0.01의 측정 비율이 5~13배라 배수를 1~3으로 바꿔도 exposure인 k가 같음. σ=0.1은 같은 배수에서 k가 13/14로 거의 줄지 않으므로 확장에서 따로 정함 | Step 0 (팀 결정, #21). σ별 값은 확장 전에 | **확인됨** (합성 사진 측정). σ=0.1의 기준은 **미정** |
-| summary range | exposure인 k 중 counterfactual imputation의 정답 class 확률이 `probability_window`(0.1~0.9) 안인 k가, random ranking을 뺀 4 method 중 `min_methods`(2)개 이상에서 나오는 k. k 8개 이상 | 조건은 Step 0, 확률 창과 k 목록은 Step 3(`pilot.py`, `prereg-v2`에 고정) | **확인됨** (규칙). 값은 Step 3. k가 8개 미만이면 `PilotError`로 Step 3 실패 |
+| summary range | exposure인 k 중 counterfactual imputation의 정답 class 확률이 `probability_window`(0.1~0.9) 안인 k가, random ranking을 뺀 4 method 중 `min_methods`(2)개 이상에서 나오는 k. k 8개 이상 | 조건은 Step 0, 확률 창과 k 목록은 Step 3(`steps/step3_pilot.py`, `prereg-v2`에 고정) | **확인됨** (규칙). 값은 Step 3. k가 8개 미만이면 `PilotError`로 Step 3 실패 |
 | 순서가 확실한 쌍의 최소 개수 N | 미정 | 조건은 Step 0, 값은 Step 3(파일럿의 counterfactual 점수 차이를 보고 `prereg-v2`에 고정) | **미정** (파일럿은 모델 1개라 구간이 거침. 6쌍 중 몇 쌍이 남는지 보고 정함. 처음에는 낮은 값으로 시작하는 편이 안전해 보임) |
 | leaked part scale | 0, 0.5, 1 | Step 0 | 제안 |
 | placebo leaked part | 초록 (0, 255, 0) watermark, 같은 크기와 위치. 각 (사진, method, k)에서 크기를 leaked part와 맞춤 | Step 0 (맞추는 규칙은 Step 6에서 잠금) | 제안 |

@@ -11,7 +11,7 @@
 
 ## How to get to it (user POV)
 
-- `roadleak.checks.step1`의 `run_checks`, `zero_leak_gap_for`, `load_reference`, `official_compare_done`. 스칼라 계산은 `roadleak.imputation`의 `identity_gap`, `zero_leak_gap`, `reference_gap`이 맡습니다. 풀이 배열 자체는 `imputation`과 `step7` 두 모듈 밖으로 나오지 않습니다(`tests/test_invariants.py`가 `_nli` import를 이 두 모듈로 제한합니다; `step7/imputations.py`도 `_nli`를 씁니다).
+- `roadleak.steps.step1_checks`의 `run_checks`, `zero_leak_gap_for`, `load_reference`, `official_compare_done`. 스칼라 계산은 `roadleak.imputation`의 `identity_gap`, `zero_leak_gap`, `reference_gap`이 맡습니다. 풀이 배열 자체는 `imputation`과 `step7` 두 모듈 밖으로 나오지 않습니다(`tests/test_invariants.py`가 `_nli` import를 이 두 모듈로 제한합니다; `step7/imputations.py`도 `_nli`를 씁니다).
 - 사용 Step. Step 1(측정기 점검). `official_compare_done`은 Step 3의 시작 조건을 "뜻"하지만, 지금 src/의 어떤 코드도 이 함수를 불러 Step 3을 막지 않습니다. `tests/test_step1.py`만 이 함수를 씁니다.
 
 ## Driving it with scripts/drive_checks.py

@@ -13,7 +13,7 @@
 
 ## How to get to it (user POV)
 
-- `roadleak.models.gate`의 `gate_pairs`, `gate_value`, `passes`, `gate_row`, `write_gate`. α는 `roadleak.models.alpha`의 `choose_alpha`, `alpha_report`, `alpha_candidates`, `non_target_clean_accuracy`.
+- `roadleak.steps.step4_gate`의 `gate_pairs`, `gate_value`, `passes`, `gate_row`, `write_gate`. α는 `roadleak.steps.step3_alpha`의 `choose_alpha`, `alpha_report`, `alpha_candidates`, `non_target_clean_accuracy`.
 - `roadleak.provenance.lock.write.select_gate_passed`가 `gate.json`과 prereg 임계값으로 통과 모델을 도출합니다. HEAD에 커밋된 `gate.json`이 있어야 하고, `n_main_models`/`n_negative_control_models`와 `min_main_pass`/`min_negative_control_pass` 개수 조건도 함께 봅니다.
 - 사용 Step. Step 4(통과 판정), Step 6(잠금이 목록을 읽음).
 
