@@ -174,12 +174,12 @@ def crop_and_flip(images: torch.Tensor, offsets: torch.Tensor, flips: torch.Tens
     """
     n, _c, h, w = images.shape
     padded = F.pad(images, (pad, pad, pad, pad))
-    out = torch.empty_like(images)
-    for i in range(n):
-        oy, ox = int(offsets[i, 0]), int(offsets[i, 1])
-        crop = padded[i, :, oy : oy + h, ox : ox + w]
-        out[i] = crop.flip(-1) if bool(flips[i]) else crop
-    return out
+    offsets, flips = offsets.to(images.device), flips.to(images.device)
+    rows = offsets[:, 0:1] + torch.arange(h, device=images.device)
+    cols = offsets[:, 1:2] + torch.arange(w, device=images.device)
+    cols = torch.where(flips[:, None], cols.flip(1), cols)
+    batch = torch.arange(n, device=images.device)[:, None, None]
+    return padded[batch, :, rows[:, :, None], cols[:, None, :]].permute(0, 3, 1, 2).contiguous()
 
 
 def apply_shortcut_batch(
@@ -239,6 +239,18 @@ def _latest_epoch_file(model_dir: Path) -> Path | None:
     return files[-1] if files else None
 
 
+def _check_resume(model_dir: Path, job: dict, config: dict, model_id: str, *, map_location="cpu") -> dict:
+    latest = _latest_epoch_file(model_dir)
+    if latest is None:
+        raise ResumeError(f"{model_id}: weights.pt exists but no epoch checkpoint records how it was trained")
+    ckpt = torch.load(latest, map_location=map_location, weights_only=False)
+    if ckpt["job"] != job:
+        raise ResumeError(f"{model_id}: checkpoint job {ckpt['job']} does not match the given job {job}")
+    if ckpt["config"] != config:
+        raise ResumeError(f"{model_id}: checkpoint config does not match the given config")
+    return ckpt
+
+
 def _write_epoch_checkpoint(
     model_dir: Path, epoch: int, model: nn.Module, optimizer: torch.optim.Optimizer,
     scheduler: torch.optim.lr_scheduler.LRScheduler, job: dict[str, Any], config: dict[str, Any],
@@ -257,6 +269,9 @@ def _write_epoch_checkpoint(
         tmp,
     )
     os.replace(tmp, path)
+    for older in model_dir.glob("epoch-*.pt"):
+        if older != path:
+            older.unlink()  # one epoch file (~2x the weights with momentum) is enough to resume; 19 models x 15 would not fit
 
 
 def _append_log(path: Path, row: dict[str, Any]) -> None:
@@ -292,10 +307,11 @@ def train(
     model_dir = Path(checkpoint_dir) / job.model_id
     model_dir.mkdir(parents=True, exist_ok=True)
     weights_path = model_dir / "weights.pt"
+    job_dict, cfg_dict = job.as_dict(), cfg.as_dict()
     if weights_path.exists():
+        _check_resume(model_dir, job_dict, cfg_dict, job.model_id)
         return sha_bytes(weights_path.read_bytes())
 
-    job_dict, cfg_dict = job.as_dict(), cfg.as_dict()
     device = torch.device(device)
 
     with _Deterministic():
@@ -307,11 +323,7 @@ def train(
         start_epoch = 0
         latest = _latest_epoch_file(model_dir)
         if latest is not None:
-            ckpt = torch.load(latest, map_location=device, weights_only=False)
-            if ckpt["job"] != job_dict:
-                raise ResumeError(f"{job.model_id}: checkpoint job {ckpt['job']} does not match the given job {job_dict}")
-            if ckpt["config"] != cfg_dict:
-                raise ResumeError(f"{job.model_id}: checkpoint config does not match the given config")
+            ckpt = _check_resume(model_dir, job_dict, cfg_dict, job.model_id, map_location=device)
             model.load_state_dict(ckpt["model"])
             optimizer.load_state_dict(ckpt["optimizer"])
             scheduler.load_state_dict(ckpt["scheduler"])

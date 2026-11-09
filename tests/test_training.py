@@ -179,3 +179,26 @@ def test_network_gives_a_4x4_layer4_on_32x32(tmp_path: Path) -> None:
     with torch.no_grad():
         model(x)
     assert captured["shape"][-2:] == (4, 4)
+
+
+def test_crop_and_flip_matches_a_per_image_crop() -> None:
+    gen = torch.Generator().manual_seed(1)
+    images = torch.rand(8, 3, H, W, generator=gen)
+    offsets = torch.randint(0, 9, (8, 2), generator=gen)
+    flips = torch.rand(8, generator=gen) < 0.5
+    padded = torch.nn.functional.pad(images, (4, 4, 4, 4))
+    want = torch.stack([
+        (c.flip(-1) if f else c)
+        for c, f in ((padded[i, :, oy : oy + H, ox : ox + W], bool(flips[i])) for i, (oy, ox) in enumerate(offsets.tolist()))
+    ])
+    assert torch.equal(crop_and_flip(images, offsets, flips), want)
+
+
+def test_a_finished_model_keeps_only_its_last_epoch_checkpoint(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    train(job, TINY_CFG, images, labels, tmp_path, "cpu")
+    assert sorted(p.name for p in (tmp_path / job.model_id).glob("epoch-*.pt")) == ["epoch-001.pt"]
+    weights_only = TrainJob("main-000", ModelRole.MAIN, seed=1, shortcut=None)
+    with pytest.raises(ResumeError):
+        train(weights_only, TINY_CFG, images, labels, tmp_path, "cpu")
