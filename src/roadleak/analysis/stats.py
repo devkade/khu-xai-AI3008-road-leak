@@ -248,12 +248,14 @@ def is_monotone(
 
 
 def is_placebo_flat(
-    leak: Mapping[str, pd.DataFrame], placebo: Mapping[str, pd.DataFrame], levels: Levels
+    leak: Mapping[str, pd.DataFrame], control: Mapping[str, pd.DataFrame], levels: Levels
 ) -> bool:
-    """The placebo leaked part does not move the model (4절): its scale 1 response has a 90% interval inside the bound,
-    and (leaked part minus placebo) has a 95% lower end above zero. Every method given must pass."""
+    """The leak control does not move the model (4절): its scale 1 response has a 90% interval inside the bound,
+    and (leaked part minus control) has a 95% lower end above zero. Every method given must pass.
+
+    `control` is the response of the leak control imputation, built by Step 7 and read from its saved scores."""
     _every(leak)
-    return all(_inside_bound(placebo[m], levels) and _above_zero(_difference(leak[m], placebo[m]), levels)
+    return all(_inside_bound(control[m], levels) and _above_zero(_difference(leak[m], control[m]), levels)
                for m in leak)
 
 
