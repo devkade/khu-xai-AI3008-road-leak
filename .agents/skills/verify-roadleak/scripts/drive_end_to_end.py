@@ -49,6 +49,7 @@ from roadleak.exposure import exposure_ks
 from roadleak.models.gate import passes
 from roadleak.pilot import summary_range_ks
 from roadleak.provenance.lock.read import DeltaLockValues
+from roadleak.scoring.collect import actual_labels
 from roadleak.types import ModelRole
 
 
@@ -120,20 +121,25 @@ def main() -> int:
     # Step 7 already ran inside the builder. Step 8 reads its shards from disk, so it never imports step7 code.
     actual_shards = sorted((world.reg.dir / paths.ACTUAL_DIR).rglob("*.parquet"))
     actual = pd.concat([pd.read_parquet(p) for p in actual_shards], ignore_index=True)
-    r.check("step 7 scores are readable for step 8", not actual.empty and "actual-s1" in set(actual["imputation"]))
+    labels = actual_labels(world.reg)  # the roles come from the manifest, so no label is spelled in this step
+    one_label, half_label = labels.by_scale[max(labels.by_scale)], labels.by_scale[min(labels.by_scale)]
+    r.check("step 7 scores are readable for step 8, with their roles in the manifest",
+            not actual.empty and {one_label, half_label, labels.leak_control} <= set(actual["imputation"])
+            and sorted(labels.by_scale) == sorted(float(x) for x in prereg["leaked_part_scales"]),
+            str({"by_scale": dict(labels.by_scale), "leak_control": labels.leak_control}))
 
     # 4절: the main-condition response at leaked part scale 1, paired per model, seed and photo, bootstrapped by model.
     exposure_k = {m: [k for k, on in exposure[m].items() if on] for m in methods}
     both = pd.concat([cf, actual], ignore_index=True)
     responses = response_by_method(both, methods=methods, summary_ks=pilot_ks, exposure=exposure_k,
-                                   actual_label="actual-s1")  # model_role defaults to "main"
+                                   actual_label=one_label)  # model_role defaults to "main"
     main_ids = {m.id for m in world.models if m.role.value == "main"}
     expected_rows = len(main_ids) * len(world.pairs) * len(set(pilot_ks) & set(exposure_k["shortcut_first"]))
     r.check("step 8 pairs counterfactual and actual for the main models only, per seed and photo",
             all(set(f["model_id"]) == main_ids and len(f) == expected_rows for f in responses.values()),
             str({m: len(f) for m, f in responses.items()}))
     wide_range = response_by_method(both, methods=methods, summary_ks=world.spec.ks, exposure=exposure_k,
-                                    actual_label="actual-s1")
+                                    actual_label=one_label)
     r.check("step 8 keeps only the exposure k of step 2 even when the summary range is wider",
             all(set(f["k"]) == set(exposure_k[m]) and set(exposure_k[m]) < set(world.spec.ks)
                 for m, f in wide_range.items()), str({m: sorted(set(f["k"])) for m, f in wide_range.items()}))
@@ -155,8 +161,8 @@ def main() -> int:
     # negative control model. The leak control and scale labels are the ones Step 7 stores.
     levels = Levels(n_boot=n_boot, alpha_equivalence=alpha_eq, alpha_difference=alpha_diff, bound=bound)
     kw = {"methods": methods, "summary_ks": pilot_ks, "exposure": exposure_k}
-    half = response_by_method(both, actual_label="actual-s0.5", **kw)
-    control = response_by_method(both, actual_label="placebo", **kw)
+    half = response_by_method(both, actual_label=half_label, **kw)
+    control = response_by_method(both, actual_label=labels.leak_control, **kw)
     conditions = {"monotone": is_monotone(half, responses, levels, methods=methods),
                   "placebo_flat": is_placebo_flat(responses, control, levels, methods=methods)}
     r.check("step 8 computes the monotone and leak control conditions from the saved scores",
@@ -167,8 +173,8 @@ def main() -> int:
 
     # The negative control condition needs a model-level interval. The scaffold has one negative control model, so
     # the function must refuse instead of returning a number; the real run has four.
-    nc_half = response_by_method(both, actual_label="actual-s0.5", model_role="negative_control", **kw)
-    nc_one = response_by_method(both, actual_label="actual-s1", model_role="negative_control", **kw)
+    nc_half = response_by_method(both, actual_label=half_label, model_role="negative_control", **kw)
+    nc_one = response_by_method(both, actual_label=one_label, model_role="negative_control", **kw)
     try:
         is_negative_control_flat(nc_half, nc_one, levels, methods=methods)
         refused = False
@@ -183,7 +189,7 @@ def main() -> int:
     certain = [f"{p['a']}|{p['b']}" for p in pairs.pairs if p["certain"]]
     pair_names = [(p["a"], p["b"]) for p in pairs.pairs]
     signs = counterfactual_direction(both, pairs=pair_names, summary_ks=pilot_ks)
-    margins = order_margin_by_pair(both, pairs=pair_names, summary_ks=pilot_ks, signs=signs, actual_label="actual-s1")
+    margins = order_margin_by_pair(both, pairs=pair_names, summary_ks=pilot_ks, signs=signs, actual_label=one_label)
     margin_draws = {}
     for name, frame in margins.items():
         values, models = per_photo(frame, "margin")
