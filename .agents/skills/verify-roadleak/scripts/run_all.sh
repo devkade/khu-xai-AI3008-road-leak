@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs doctor and every drive, then removes scratch state and keeps the evidence.
-# Usage: run_all.sh [drive ...]   drives: imputation scoring lock exposure invariants (default all)
+# Usage: run_all.sh [drive ...]   drives: imputation scoring lock exposure attribution data gate checks pilot pairs verdict invariants end_to_end (default all)
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(git -C "$here" rev-parse --show-toplevel)
