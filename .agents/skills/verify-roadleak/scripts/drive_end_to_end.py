@@ -31,6 +31,7 @@ from roadleak.analysis.stats import (
     interval,
     per_photo,
     response_by_method,
+    road_score_by_photo,
     sign_p_value,
 )
 from roadleak.analysis.verdict import Interval, VerdictInput, verdict
@@ -96,7 +97,7 @@ def main() -> int:
     r.check("step 4 gate.json passes enough main and negative control models", gate_ok, str(n_pass))
 
     # Step 5: pairs.json from the same counterfactual scores.
-    per_pair = cf.groupby(["pair_id", "ranking"])["p_correct"].mean().reset_index().rename(columns={"p_correct": "score"})
+    per_pair = road_score_by_photo(cf, summary_ks=pilot_ks)  # the ROAD score is the accuracy over the summary range
     pairs = order_certain_pairs(per_pair, names, n_boot=N_BOOT, seed=0)
     expected = len(names) * (len(names) - 1) // 2
     r.check("step 5 built the method-pair table", len(pairs.pairs) == expected,
