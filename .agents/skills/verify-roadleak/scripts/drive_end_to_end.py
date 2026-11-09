@@ -43,9 +43,6 @@ from roadleak.pilot import summary_range_ks
 from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.types import ModelRole
 
-# Not a prereg value: 4절 fixes B = 5000, the drive uses fewer draws to stay fast.
-N_BOOT = 200
-
 
 def main() -> int:
     args = parse()
@@ -62,6 +59,9 @@ def main() -> int:
     # Numbers come from where the real steps read them: prereg-v2 for the window, the delta-lock tag for the bound.
     window = tuple(float(x) for x in world.reg.prereg_at(paths.PREREG_V2_TAG)["probability_window"])
     bound = float(DeltaLockValues(world.clearance)["equivalence_bound"])
+    prereg1 = world.reg.prereg_at(paths.PREREG_V1_TAG)
+    n_boot = int(prereg1["bootstrap_draws"])
+    alpha_eq, alpha_diff = float(prereg1["interval_alpha_equivalence"]), float(prereg1["interval_alpha_difference"])
 
     # Step 1: instrument checks on the run's own pairs.
     run = world.reg
@@ -98,7 +98,7 @@ def main() -> int:
 
     # Step 5: pairs.json from the same counterfactual scores.
     per_pair = road_score_by_photo(cf, summary_ks=pilot_ks)  # the ROAD score is the accuracy over the summary range
-    pairs = order_certain_pairs(per_pair, names, n_boot=N_BOOT, seed=0)
+    pairs = order_certain_pairs(per_pair, names, n_boot=n_boot, seed=0)
     expected = len(names) * (len(names) - 1) // 2
     r.check("step 5 built the method-pair table", len(pairs.pairs) == expected,
             f"{pairs.n_certain} certain, {pairs.n_uncertain} uncertain of {expected}")
@@ -126,8 +126,8 @@ def main() -> int:
     boots = {}
     for m, frame in responses.items():
         values, models = per_photo(frame, "response")
-        boots[m] = bootstrap(values, n_boot=N_BOOT, seed=0, clusters=models)
-    rows = {m: Interval(float(np.mean(d)), interval(d, 0.10), interval(d), sign_p_value(d)) for m, d in boots.items()}
+        boots[m] = bootstrap(values, n_boot=n_boot, seed=0, clusters=models)
+    rows = {m: Interval(float(np.mean(d)), interval(d, alpha_eq), interval(d, alpha_diff), sign_p_value(d)) for m, d in boots.items()}
     r.check("step 8 computes a response interval per method", set(rows) == set(methods))
 
     # Step 5's pair table: only its order-certain pairs go to the verdict. The scaffold has none, so the checks of
@@ -137,7 +137,7 @@ def main() -> int:
 
     def decide(**kw):
         base = {"summary_range_ks": list(pilot_ks), "min_summary_range_ks": 1, "gate_ok": gate_ok,
-                "min_certain_pairs": 0, "equivalence_bound": bound, "methods": methods,
+                "min_certain_pairs": 0, "equivalence_bound": bound, "alpha": alpha_diff, "methods": methods,
                 "certain_pairs": certain, "responses": rows, "order_margins": {}, "reversed_pairs": [],
                 "monotone": True, "placebo_flat": True, "negative_control_flat": True}
         return verdict(VerdictInput(**{**base, **kw}))
