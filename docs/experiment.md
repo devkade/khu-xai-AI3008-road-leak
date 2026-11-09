@@ -166,6 +166,8 @@ Step 8과 Step 9가 쓰는 정의와 판정입니다.
 
 placebo leaked part는 같은 NLI를 통과시키므로 leaked part와 공간 분포가 같고, 바뀌는 것은 모델이 학습한 색(정보)뿐입니다. 고주파 무작위 성분처럼 모델이 원래 둔감한 성분을 쓰면 placebo가 약해서 leaked part가 특별해 보이게 되기 때문입니다 **(해석)**.
 
+세 조건은 method를 고르지 않고 **전부**에서 성립해야 합니다. 단조와 placebo 조건은 판정 대상 method 4개(random 제외) 각각에서, negative control 조건은 표대로 shortcut-first ranking과 random ranking에서 봅니다. 한 method라도 어기면 그 조건은 성립하지 않은 것으로 하고, 판정 1이 아니라 2로 갑니다 **(해석)**.
+
 사전에 적는 기대는 leaked part의 response > placebo leaked part의 response ≈ 0입니다. 선형 예측이 맞는지(scale 0과 1의 선으로 0.5를 맞히는지)는 판정에 쓰지 않고 탐색으로 냅니다. 모델이 비선형이어서 선형이 틀려도 인과가 아닌 것은 아니기 때문입니다.
 
 ### 대조군이 기대와 다르게 나왔을 때

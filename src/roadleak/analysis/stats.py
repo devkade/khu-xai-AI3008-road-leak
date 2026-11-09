@@ -248,8 +248,9 @@ def is_monotone(
     """The response grows with the leaked part scale (4절): for every method given, the scale 0.5 response has a
     95% lower end above zero and so does (scale 1 minus scale 0.5).
 
-    Every method in `methods` must pass, and both mappings must hold exactly those methods. Frames come from
-    `response_by_method` with the two `actual_label`s **(해석: 4절 does not say which methods)**.
+    Every method in `methods` must pass (no picking, 4절), and both mappings must hold exactly those methods. The
+    caller passes the four judged methods. Frames come from `response_by_method` with the two `actual_label`s, which
+    the caller reads from the manifest (`scoring.collect.actual_labels`).
     """
     _same_methods(methods, half, one)
     return all(_above_zero(half[m], levels) and _above_zero(_difference(one[m], half[m]), levels) for m in methods)

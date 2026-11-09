@@ -8,7 +8,8 @@ an interrupted run never leaves a half manifest behind (DESIGN.md D1).
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
 import pandas as pd
 
@@ -36,16 +37,43 @@ def _cells(models, noise_seeds, rankings, imputations):
                     yield m, s, r, imp
 
 
-def write_manifest(run: Preregistered, kind: str) -> str:
-    """sha256 of every shard under scores/<kind>/. Call once, after the last cell of that step."""
+@dataclass(frozen=True)
+class ActualLabels:
+    """Which `imputation` label of the saved scores plays which role. Step 7 writes it, the analysis reads it, so the
+    analysis never has to spell a label of an imputation that only Step 7 may build."""
+
+    by_scale: Mapping[float, str]  # leaked part scale -> label
+    leak_control: str
+
+
+def write_manifest(run: Preregistered, kind: str, *, labels: Mapping[str, object] | None = None) -> str:
+    """sha256 of every shard under scores/<kind>/. Call once, after the last cell of that step.
+
+    The manifest of the actual scores must carry `labels` (`by_scale` and `leak_control`), see `ActualLabels`.
+    """
+    if kind == "actual" and (not labels or {"by_scale", "leak_control"} - set(labels)):
+        raise ManifestError("the manifest of the actual scores needs labels with by_scale and leak_control")
     base = run.dir / (paths.COUNTERFACTUAL_DIR if kind == "counterfactual" else paths.ACTUAL_DIR)
     entries = {
         str(p.relative_to(base)): sha_bytes(p.read_bytes()) for p in sorted(base.rglob("*.parquet"))
     }
-    body = (json.dumps({"kind": kind, "shards": entries}, indent=2, sort_keys=True) + "\n").encode()
+    doc: dict[str, object] = {"kind": kind, "shards": entries}
+    if labels:
+        doc["labels"] = labels
+    body = (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode()
     rel = paths.COUNTERFACTUAL_MANIFEST if kind == "counterfactual" else paths.ACTUAL_MANIFEST
     run.write_once(rel, body)
     return sha_bytes(body)
+
+
+def actual_labels(run: Preregistered) -> ActualLabels:
+    """The roles of the saved actual scores, from their manifest (the manifest is committed, so git witnesses it)."""
+    if not run.exists(paths.ACTUAL_MANIFEST):
+        raise ManifestError(f"{paths.ACTUAL_MANIFEST} is missing; Step 7 did not finish")
+    labels = json.loads(run.read(paths.ACTUAL_MANIFEST)).get("labels")
+    if not labels or {"by_scale", "leak_control"} - set(labels):
+        raise ManifestError(f"{paths.ACTUAL_MANIFEST} has no labels; it was written without the roles")
+    return ActualLabels({float(k): v for k, v in labels["by_scale"].items()}, labels["leak_control"])
 
 
 def verify_manifest(run: Preregistered, kind: str) -> int:

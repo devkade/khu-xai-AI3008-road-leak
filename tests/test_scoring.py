@@ -213,3 +213,28 @@ def test_a_clearance_that_is_not_a_clearance_is_refused(run, pairs):
     with pytest.raises(DeltaLockRequired, match="only with a DeltaLockClearance"):
         score_cells(run, model=model(), pairs=pairs, rankings=maps(pairs), imputation=imputation,
                     noise_seeds=[1], spec=SPEC, clearance=object())
+
+
+def test_the_actual_manifest_carries_the_roles_and_the_analysis_reads_them(run):
+    from roadleak.scoring.collect import actual_labels
+
+    labels = {"by_scale": {"0.5": "leak-a", "1": "leak-b"}, "leak_control": "control-x"}
+    write_manifest(run, "actual", labels=labels)
+    got = actual_labels(run)
+    assert dict(got.by_scale) == {0.5: "leak-a", 1.0: "leak-b"} and got.leak_control == "control-x"
+
+
+def test_an_actual_manifest_without_roles_is_refused(run):
+    from roadleak.scoring.collect import ManifestError
+
+    with pytest.raises(ManifestError, match="needs labels"):
+        write_manifest(run, "actual")
+    with pytest.raises(ManifestError, match="needs labels"):
+        write_manifest(run, "actual", labels={"by_scale": {}})
+
+
+def test_the_roles_are_missing_when_step_7_has_not_finished(run):
+    from roadleak.scoring.collect import ManifestError, actual_labels
+
+    with pytest.raises(ManifestError, match="did not finish"):
+        actual_labels(run)
