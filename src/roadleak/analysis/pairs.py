@@ -40,12 +40,19 @@ def order_certain_pairs(
     n_boot: int = 5000,
     seed: int = 0,
 ) -> OrderCertainPairs:
-    """`pairs.json` from the counterfactual ROAD score of every (image pair, method)."""
+    """`pairs.json` from the counterfactual ROAD score of every (model, image pair, method).
+
+    The interval draws models and then image pairs inside each model (4절), so `row_means` carries `model_id`. A score
+    that is missing, NaN or duplicated is an error (`PilotError`), so a broken measurement never becomes an uncertain
+    pair that quietly leaves the reversal judgement.
+    """
     pairs = method_pairs(methods)
     intervals = pair_difference_intervals(row_means, pairs, n_boot=n_boot, seed=seed)
     rows = []
     for (a, b), row in intervals.items():
         lo, hi = row["ci"]
+        if not (np.isfinite(lo) and np.isfinite(hi)):
+            raise PairsError(f"the interval of {a} and {b} is not finite: ({lo}, {hi})")
         rows.append({"a": a, "b": b, "certain": bool(row["certain"]),
                      "counterfactual_diff_ci95": [float(lo), float(hi)]})
     return OrderCertainPairs.from_rows(rows)

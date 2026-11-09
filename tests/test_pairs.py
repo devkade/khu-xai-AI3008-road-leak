@@ -32,7 +32,7 @@ def row_means(diffs, pairs=40, seed=0, spread=0.01):
     for pair in range(pairs):
         base = 0.5 + rng.normal(0, spread)
         for method, offset in diffs.items():
-            rows.append({"pair_id": pair, "ranking": method, "score": base + offset})
+            rows.append({"model_id": "m0", "pair_id": pair, "ranking": method, "score": base + offset})
     return pd.DataFrame(rows)
 
 
@@ -110,3 +110,33 @@ def test_coverage_of_a_full_erase_is_one(pairs):
     full[erased_region(shortcut_first_map(descriptor), 20, 0, pairs[0].id).idx] = 1.0
     cover = coverage_by_method({"m": [full] * len(pairs)}, pairs, (20,), descriptor, tie_seed=0)
     assert cover["m"] == 1.0
+
+
+def test_model_disagreement_makes_a_pair_uncertain_that_photos_alone_would_decide():
+    rng = np.random.default_rng(2)
+    rows = []
+    for model in range(8):
+        offset = rng.choice([-0.05, 0.05])
+        for pair in range(30):
+            rows.append({"model_id": f"m{model}", "pair_id": pair, "ranking": "a", "score": 0.5 + offset + rng.normal(0, 0.01)})
+            rows.append({"model_id": f"m{model}", "pair_id": pair, "ranking": "b", "score": 0.5 + rng.normal(0, 0.01)})
+    pairs = order_certain_pairs(pd.DataFrame(rows), ["a", "b"], n_boot=500)
+    assert pairs.n_certain == 0 and pairs.n_uncertain == 1
+
+
+def test_a_broken_score_never_becomes_an_uncertain_pair():
+    from roadleak.pilot import PilotError
+
+    table = row_means({"a": 0.0, "b": -0.1})
+    table.loc[2, "score"] = float("nan")
+    with pytest.raises(PilotError, match="NaN score"):
+        order_certain_pairs(table, ["a", "b"], n_boot=50)
+    with pytest.raises(PilotError, match="no score for every method"):
+        order_certain_pairs(row_means({"a": 0.0, "b": -0.1}).drop(index=3), ["a", "b"], n_boot=50)
+
+
+def test_the_written_pairs_file_is_valid_json_without_nan():
+    import json
+
+    pairs = order_certain_pairs(row_means({"a": 0.0, "b": -0.1}), ["a", "b"], n_boot=100)
+    json.loads(pairs.to_bytes(), parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))

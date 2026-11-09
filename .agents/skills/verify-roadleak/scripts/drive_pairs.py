@@ -31,7 +31,7 @@ def row_means(offsets, pairs=40, seed=0, spread=0.01):
     for pair in range(pairs):
         base = 0.5 + rng.normal(0, spread)
         for method, offset in offsets.items():
-            rows.append({"pair_id": pair, "ranking": method, "score": base + offset})
+            rows.append({"model_id": "m0", "pair_id": pair, "ranking": method, "score": base + offset})
     return pd.DataFrame(rows)
 
 
