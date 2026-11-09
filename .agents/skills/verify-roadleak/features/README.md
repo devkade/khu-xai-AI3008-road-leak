@@ -42,4 +42,5 @@
 - [attribution](./attribution.md) Captum 4종, random 통제, IG completeness, map 해시.
 - [exposure geometry](./exposure-geometry.md) 모델 없는 Step 2 기하: coverage, 두 ranking, 부분 덮임 k 수.
 - [delta-lock](./delta-lock.md) 태그와 blob과 clean tree 검사, DeltaLockClearance 가드.
+- [train](./train.md) 학습 도구, 재개 결정론, predictor, Step 3/4 학습 계획.
 - [눈가림 불변식](./invariants.md) actual imputation, Quantus ROAD, step7 import를 어기는 코드를 검사가 잡는지.

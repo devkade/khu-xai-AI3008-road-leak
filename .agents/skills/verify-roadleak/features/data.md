@@ -9,7 +9,7 @@ Step 0이 정하는 데이터입니다. train 45,000과 validation 5,000(층화,
 - **DA3.** `build_splits`에는 seed 매개변수가 없습니다(`stratified_split`이 내부에서 `seed=0`을 고정). 같은 입력으로 두 번 부르면 같은 분할이 나옵니다(결정적). 다른 seed로 분할하는 것은 이 함수로는 할 수 없고, drive도 시험하지 않습니다.
 - **DA4.** test split은 대상 class만.
 - **DA5.** 이미지는 float64 [0,1]. uint8은 한 곳(`to_float64`)에서만 변환.
-- **DA6.** dataset manifest는 id당 sha256 하나이고 결정적(두 번 만들어도 같음). `write_once`라 두 번 못 씀. `write_dataset_manifest`는 모든 항목이 64자리 sha256 16진수인지도 검사합니다.
+- **DA6.** dataset manifest는 id당 sha256 하나이고 결정적(두 번 만들어도 같음). `write_once`라 두 번 못 씀. `write_dataset_manifest`는 모든 항목이 64자 문자열인지도 검사합니다(16진수인지는 보지 않음).
 - **DA7.** `Split.records()`가 내는 레코드에서 `load_image_pairs`로 쌍을 발급하고, 화소를 바꾸면 manifest 검사에서 거부. 레코드는 float64여야 하고 manifest는 `Run`이 발급한 것이어야 합니다.
 
 ## How to get to it (user POV)

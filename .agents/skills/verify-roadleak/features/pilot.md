@@ -8,7 +8,7 @@
 - **PL2.** k가 8개 미만이면 `PilotError`(Step 3 실패). 조용히 통과하지 않음.
 - **PL3.** 쌍 구간: method 쌍마다 counterfactual 점수 차이의 bootstrap 구간. 0을 포함하지 않으면 certain. 입력 표는 `model_id`, `pair_id`, `ranking`, `score` 열이 다 있어야 하고, NaN 점수나 같은 `(model_id, pair_id, ranking)`의 중복 행은 `PilotError`.
 - **PL4.** N은 certain 쌍의 수로 계산하고, 팀이 `prereg-v2`에 고정.
-- **PL5.** `write_prereg_v2`는 허용된 키(`summary_range_ks`, `probability_window`, `order_certain_min_n`, `alpha`, `watermark_size`)만 씀. 다른 키를 넣으면 `PilotError`. `watermark_size`는 Step 0이 정하지만 이 허용 목록에 있고, `min_methods`/`summary_min_ks`는 이제 prereg 키이지만 `steps/step3_pilot.py`는 아직 상수/기본값을 씁니다.
+- **PL5.** `write_prereg_v2`는 허용된 키(`summary_range_ks`, `probability_window`, `order_certain_min_n`, `alpha`, `watermark_size`)만 씀. 다른 키를 넣으면 `PilotError`. `watermark_size`는 Step 2가 정하고 `prereg-v2` 태그가 소유하므로 이 허용 목록에 있고(drive의 인라인 prereg는 `step: 0`으로 적지만 `configs/prereg.yaml`은 `step: 2`), `min_methods`/`summary_min_ks`는 이제 prereg 키이지만 `steps/step3_pilot.py`는 아직 상수/기본값을 씁니다.
 
 ## How to get to it (user POV)
 

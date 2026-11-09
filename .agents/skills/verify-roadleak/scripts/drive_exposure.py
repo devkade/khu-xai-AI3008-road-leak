@@ -7,6 +7,7 @@ ratios and counts, so a change in the rule shows up as a change in the numbers.
 
 import json
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -66,19 +67,21 @@ def main() -> int:
             f"coverage 0, leaked {leaked_part_size(pair, ring.idx, 0.01):.3f}, ring {int(ring_pixels.sum())} pixels")
     rankings = {"shortcut_first": shortcut_first_map(d), "shortcut_neighbor_first": shortcut_neighbor_first_map(d)}
     exposed = exposure_ks(many, rankings, GRID, sigma=0.01, min_ratio=float(MIN_RATIO), tie_seed=0)
-    first = sorted(k for k, on in exposed["shortcut_first"].items() if on)
-    r.check("the exposure rule marks only k that leave part of the area", bool(first) and 16 not in first, f"{first}")
+    exposure_first = sorted(k for k, on in exposed["shortcut_first"].items() if on)
+    r.check("the exposure rule marks only k that leave part of the area", bool(exposure_first) and 16 not in exposure_first,
+            f"{exposure_first}")
     at_0_1 = sum(exposure_ks(many, rankings, GRID, sigma=0.1, min_ratio=float(MIN_RATIO), tie_seed=0)["shortcut_first"].values())
     r.check("sigma=0.1 leaves fewer exposure k than sigma=0.01 at the same threshold",
-            at_0_1 <= len(first), f"{at_0_1} vs {len(first)} (measured, not assumed to be 0)")
+            at_0_1 <= len(exposure_first), f"{at_0_1} vs {len(exposure_first)} (measured, not assumed to be 0)")
     summary = exposure_summary(many, rankings, GRID, d, sigma=0.01, min_ratio=float(MIN_RATIO), tie_seed=0)
     (out / "exposure_summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True))
     r.check("the summary reports exposure counts per ranking",
-            summary["shortcut_first"]["n_exposure"] == len(first) > 0, f"{summary['shortcut_first']['n_exposure']} k")
+            summary["shortcut_first"]["n_exposure"] == len(exposure_first) > 0, f"{summary['shortcut_first']['n_exposure']} k")
 
+    ladder = [coverage(erased_region(first, k, 0, pair.id), d) for k in (1, 2, 3, 5, 10, 14, 16, 20, 30)]
     r.check("coverage is monotone in k for shortcut_first",
-            all(coverage(erased_region(first, a, 0, pair.id), d) <= coverage(erased_region(first, b, 0, pair.id), d)
-                for a, b in zip((1, 2, 3, 5, 10, 14, 16, 20), (2, 3, 5, 10, 14, 16, 20, 30), strict=True)))
+            ladder[0] > 0.0 and ladder[-1] == 1.0 and all(a <= b for a, b in pairwise(ladder)),
+            " ".join(f"{c:.3f}" for c in ladder))
     print(f"[exposure] impressions at 12x12: {rows}")
     return r.finish()
 

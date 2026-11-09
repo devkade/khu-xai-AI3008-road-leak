@@ -17,6 +17,7 @@ VIOLATIONS = {
     "code outside step7 imports step7": ("roadleak/ranking_extra.py", "from roadleak.steps.step7 import lock\n"),
     "actual imputation word in a step module beside step7": ("roadleak/steps/step5_extra.py", "z_act = None\n"),
     "a step module beside step7 imports step7": ("roadleak/steps/step5_peek.py", "from roadleak.steps.step7 import selfcheck\n"),
+    "the toolkit imports a step module": ("roadleak/ranking_steps.py", "from roadleak.steps import step4_gate\n"),
     "nli solver imported outside imputation and step7": ("roadleak/ranking_solver.py", "from roadleak.imputation._nli import solve\n"),
 }
 

@@ -13,7 +13,7 @@ watermark가 없었다면의 이웃으로 지운 칸을 채운 값(counterfactua
 
 ## How to get to it (user POV)
 
-- 라이브러리 함수 `roadleak.imputation.counterfactual_imputation`(z_cf를 만듦), `CounterfactualImputation`(`Imputation` 계약의 `label`/`descriptor()`/`apply(pair, region, z_cf)`를 구현하는 `@final` marker. z_cf를 그대로 돌려줌), `identity_gap`, `leaked_part_size`와 `roadleak.types`의 `erased_region`, `draw_stored_noise`.
+- 라이브러리 함수 `roadleak.imputation.counterfactual_imputation`(z_cf를 만듦), `CounterfactualImputation`(`Imputation` Protocol의 `label`/`descriptor()`/`apply(pair, region, z_cf)`를 구현하는 `@final` marker. z_cf를 그대로 돌려줌), `identity_gap`, `leaked_part_size`와 `roadleak.types`의 `erased_region`, `draw_stored_noise`.
 - 사용 Step. Step 1(항등식), Step 2(leaked part의 비율), Step 5(점수).
 
 ## Driving it with scripts/drive_imputation.py
@@ -23,14 +23,14 @@ Preconditions: `doctor.sh`가 `DOCTOR OK`. 합성 이미지 한 장(마젠타 12
 - **ID1.** 지운 칸 10, 100, 400개로 `identity_gap`을 잼. 출력 `PASS identity gap below 1e-9 in float64 max 2.78e-16`.
 - **ID2.** 오른쪽 아래 12×12를 전부 지운 `leaked_part_size(pair, idx, sigma)`. σ=0.01. 출력 `PASS ... exactly 0 when the whole watermark is erased`.
 - **ID3.** watermark 절반만 지움. 비율이 `1e-6`보다 큰지 봄. 출력 `PASS ... positive when half the watermark is erased`.
-- **ID4.** watermark 바로 위 두 줄만 지움. 출력 `PASS ... only the neighbours are erased 1.212e+01`.
+- **ID4.** watermark 바로 위 두 줄(행 18–19, 열 18–31, watermark 왼쪽 두 열 포함)만 지움. 출력 `PASS ... only the neighbours are erased 1.212e+01`.
 - **ID5, ID6.** `CounterfactualImputation().apply(pair, region, counterfactual_imputation(pair, region, noise, 0.01))`의 dtype, kept region, σ 배율을 확인. `region`은 `ErasedRegion`, `noise`는 `StoredNoise`입니다.
 
 한 줄 명령은 `.agents/skills/verify-roadleak/scripts/run_all.sh imputation`입니다. 증거는 `<run>/evidence/imputation/imputation.json`입니다.
 
 ## Gotchas
 
-- 항등식은 **float64에서만** 1e-9입니다. float32 입력이면 약 6e-8이라 실패합니다(`docs/experiment.md` 2절).
+- 항등식은 **float64에서만** 1e-9입니다. float32 입력은 풀이(`imputation._nli.solve`)가 `TypeError`로 거부합니다. float32로 계산하면 오차가 약 6e-8이라 기준을 넘는다는 것이 이유입니다(`docs/experiment.md` 2절).
 - Quantus는 `noise=0`이어도 전역 난수를 부릅니다. `imputation._nli.solve`가 호출 전후로 난수 상태를 저장하고 복원하므로 다른 코드의 난수가 흔들리지 않습니다.
 - ID2는 완전히 0이어야 하므로 `==`로 비교합니다. 허용 오차를 넣으면 이 기능의 핵심 주장을 약하게 검증하게 됩니다.
 - 이웃 칸 인덱스는 이미지 한 장(오른쪽 아래 12×12)에 맞춰져 있습니다. watermark 크기나 위치를 바꾸면 `ring` 인덱스를 고칩니다.

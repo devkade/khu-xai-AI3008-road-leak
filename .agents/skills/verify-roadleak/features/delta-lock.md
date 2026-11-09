@@ -22,7 +22,7 @@ Step 7 전에 잠금을 확인합니다. 태그 `delta-lock`이 있고, 태그�
 
 ## Driving it with scripts/drive_lock.py
 
-Preconditions: `tests/lockworld.py`의 `build_lock_ready_repo`가 만드는 임시 저장소. Step 0부터 7까지 한 번에 만들고(prereg-v1, prereg-v2, delta-lock 태그, 잠금, Step 7 점수와 manifest), 실제 저장소는 쓰지 않습니다. `require_push=False`로 부르는 것은 원격이 없는 임시 저장소이기 때문이고, 이 인자는 기본값이 없어 눈에 보입니다.
+Preconditions: `tests/lockworld.py`의 `build_lock_ready_repo`가 만드는 임시 저장소. Step 0부터 7까지 한 번에 만들고(prereg-v1, prereg-v2, delta-lock 태그, 잠금, Step 7 점수와 manifest), 실제 저장소는 쓰지 않습니다. 임시 저장소에는 bare 원격이 있고 태그도 push되지만, drive는 `require_push=False`로 불러 push 검사를 건너뜁니다. push 검사는 `tests/test_lock.py`가 `require_push=True`로 다룹니다. 이 인자는 기본값이 없어 눈에 보입니다.
 
 - **DL2.** 저장소는 태그와 잠금이 이미 된 채로 만들어지므로 먼저 호출. 출력 `PASS a locked world passes and issues a DeltaLockClearance lock commit <10자>`.
 - **DL1.** 태그를 지우고 다시 호출. 출력 `PASS no tag fails tag delta-lock is missing`.
@@ -34,7 +34,7 @@ Preconditions: `tests/lockworld.py`의 `build_lock_ready_repo`가 만드는 임�
 - **DL10.** `scripts/verify_delta_lock_from_tag.py`를 그 저장소에서 돌림. 출력 `PASS the CI verifier passes on a locked repository`. 이어서 잠긴 경로를 고치고 작업 트리 `verify.py`를 약하게 만든 뒤 다시 돌리면 `PASS a weakened working-tree verifier does not hide a locked-path change in CI`.
 - **DL4.** `lock.json`을 고쳐 커밋하고 호출. 출력 `PASS a lock.json that differs from the tag fails`. 이어서 `pairs.json`을 고치면 `PASS pairs.json edited after the tag fails`.
 - **DL5은 이 drive에 없습니다.** `Sneaky` 타입과 알 수 없는 imputation 거부는 `tests/test_scoring.py`가 다룹니다. 이 skill은 정적 검사로만 가드의 존재를 확인했습니다(위 DL5).
-- 코드에는 있지만 이 drive가 두드리지 않는 거부: run이름 불일치, 태그에 actual-imputation manifest가 커밋된 경우, push 거부(`verify.py:68-86`, `:113-116`).
+- 코드에는 있지만 이 drive가 두드리지 않는 거부: run이름 불일치, 태그에 actual-imputation manifest가 커밋된 경우, push 거부(모두 `verify_delta_lock` 안의 `LockError`).
 
 한 줄 명령은 `run_all.sh lock`입니다.
 
@@ -44,4 +44,4 @@ Preconditions: `tests/lockworld.py`의 `build_lock_ready_repo`가 만드는 임�
 - 잠금이 덮는 코드는 `paths.LOCKED_PATHS`가 정합니다. 지금은 `types.py`, `imputation/`, `scoring/`, `steps/step7/`, `stats.py`, `steps/step9_verdict.py`, `run_step7.py`입니다. `provenance/`는 잠그지 않습니다. 검사기가 자기 자신을 잠글 수 없으므로, `verify.py`를 약하게 고치는 것은 구조가 아니라 절차(작성자 분리, CI, 리뷰)로 막습니다(#19).
 - 실제 저장소에서 이 drive를 돌리지 않습니다. `delta-lock` 태그는 push하면 되돌리기 어렵습니다.
 - `Sneaky`는 actual imputation이 아닙니다. 진짜 actual imputation을 만드는 코드는 Step 7 패키지 안에서만 쓸 수 있습니다. `Sneaky`는 `tests/test_scoring.py`에만 있고 이 skill의 drive에는 없습니다.
-- 가드는 사고를 막고 의도는 막지 못합니다(`provenance/lock/verify.py:44`의 `DeltaLockClearance` docstring). 이 drive가 통과해도 "구조로 막혔다"가 아니라 "실수로는 안 된다"입니다.
+- 가드는 사고를 막고 의도는 막지 못합니다(`provenance/lock/verify.py`의 모듈과 `DeltaLockClearance` docstring). 이 drive가 통과해도 "구조로 막혔다"가 아니라 "실수로는 안 된다"입니다.
