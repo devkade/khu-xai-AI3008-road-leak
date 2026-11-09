@@ -73,3 +73,12 @@ def test_nli_solver_is_imported_only_by_imputation_and_step7():
 def test_the_placebo_exclusion_does_not_hide_longer_names():
     assert ACTUAL.search("placebo_flat_x") and ACTUAL.search("placebo_size_rule2")
     assert not ACTUAL.search("is_placebo_flat") and not ACTUAL.search("placebo_size_rule")
+
+
+def test_the_toolkit_does_not_import_the_steps():
+    bad = [
+        str(p.relative_to(SRC))
+        for p in _sources()
+        if p.relative_to(SRC).parts[0] != "steps" and any(m.startswith("roadleak.steps") for m in _imports(p))
+    ]
+    assert not bad, f"steps/ 밖의 도구가 Step 모듈을 import한다 (AGENTS.md 코드 구조): {bad}"
