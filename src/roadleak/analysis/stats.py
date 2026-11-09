@@ -3,6 +3,9 @@
 Every interval here resamples **models and image pairs independently**, because both are drawn again in a rerun.
 `bootstrap` returns draws so one resample feeds several statistics (a difference and its sign test share draws).
 
+No interval level or draw count has a default here: the callers read `bootstrap_draws` and the two interval alphas
+from the prereg (Step 0), so a number of 4절 never lives in this file.
+
 Two scores, as docs/experiment.md 4절 defines them. The response is a change in the correct-class **probability**
 (`p_correct`). The ROAD score is the **accuracy** averaged over the summary range (`correct`, lower is more
 faithful), so the method order, the order margin and the order-certain pairs are computed from `correct`.
@@ -19,8 +22,6 @@ from collections.abc import Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-ALPHA = 0.05
-
 
 class StatsError(RuntimeError):
     pass
@@ -29,7 +30,7 @@ class StatsError(RuntimeError):
 def bootstrap(
     values: np.ndarray,
     *,
-    n_boot: int = 5000,
+    n_boot: int,
     seed: int = 0,
     clusters: np.ndarray | None = None,
 ) -> np.ndarray:
@@ -62,7 +63,7 @@ def bootstrap(
     return draws
 
 
-def interval(draws: np.ndarray, alpha: float = ALPHA) -> tuple[float, float]:
+def interval(draws: np.ndarray, alpha: float) -> tuple[float, float]:
     """Percentile interval. `alpha` is two-sided: 0.05 gives the 95% interval."""
     if not 0 < alpha < 1:
         raise StatsError(f"alpha must lie in (0,1), got {alpha}")
@@ -78,7 +79,7 @@ def sign_p_value(draws: np.ndarray) -> float:
     return float(min(1.0, max(2 * min(below, above), 1.0 / (draws.size + 1))))
 
 
-def holm(p_values: Mapping[str, float], *, n_tests: int, alpha: float = ALPHA) -> set[str]:
+def holm(p_values: Mapping[str, float], *, n_tests: int, alpha: float) -> set[str]:
     """The Holm step-down set. `n_tests` is the designed count, not the number of keys still in play."""
     if not p_values:
         return set()
@@ -269,7 +270,7 @@ def order_margin_by_pair(
     return out
 
 
-def summarise(draws: Mapping[str, np.ndarray], *, alpha: float = ALPHA) -> dict[str, dict[str, float]]:
+def summarise(draws: Mapping[str, np.ndarray], *, alpha: float) -> dict[str, dict[str, float]]:
     """Estimate, interval and p-value for each named sample, in one table for the report."""
     return {
         name: {"estimate": float(np.mean(d)), "ci": interval(d, alpha), "p": sign_p_value(d)}

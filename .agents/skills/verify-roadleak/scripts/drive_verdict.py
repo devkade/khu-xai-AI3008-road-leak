@@ -34,7 +34,7 @@ def synthetic_scores(deltas, ks=(10, 12), photos=12):
 
 
 def make_interval(draws):
-    return Interval(float(np.mean(draws)), interval(draws, 0.10), interval(draws), sign_p_value(draws))
+    return Interval(float(np.mean(draws)), interval(draws, 0.10), interval(draws, 0.05), sign_p_value(draws))
 
 
 def main() -> int:
@@ -44,10 +44,10 @@ def main() -> int:
 
     draws = bootstrap(np.array([0.10, 0.11, 0.09, 0.12, 0.08]), n_boot=500, seed=0)
     r.check("the bootstrap is seeded", np.array_equal(draws, bootstrap(np.array([0.10, 0.11, 0.09, 0.12, 0.08]), n_boot=500, seed=0)))
-    ci = interval(draws)
+    ci = interval(draws, 0.05)
     r.check("the interval brackets the estimate", ci[0] < float(np.mean(draws)) < ci[1], f"{ci}")
 
-    rejected = holm({"a": 0.001, "b": 0.004, "c": 0.02, "d": 0.3}, n_tests=6)
+    rejected = holm({"a": 0.001, "b": 0.004, "c": 0.02, "d": 0.3}, n_tests=6, alpha=0.05)
     r.check("Holm stops at the first failure with the designed count", rejected == {"a", "b"}, str(sorted(rejected)))
 
     scores = synthetic_scores({"a": 0.05, "b": 0.0})
@@ -70,7 +70,7 @@ def main() -> int:
     # outside the bound on the low side but with a lower end below zero: not row 3, not row 4
     pivot = Interval(-0.02, (-0.05, 0.01), (-0.05, 0.01), 0.5)
     base = {"summary_range_ks": list(range(10)), "min_summary_range_ks": 8, "gate_ok": True,
-                "min_certain_pairs": 2, "equivalence_bound": 0.03, "methods": ["a"],
+                "min_certain_pairs": 2, "equivalence_bound": 0.03, "alpha": 0.05, "methods": ["a"],
                 "certain_pairs": ["a|b", "p2", "p3"], "order_margins": {"a|b": Interval(-0.05, (-0.09, -0.01), (-0.09, -0.01), 0.001)}, "reversed_pairs": [],
                 "monotone": True, "placebo_flat": True, "negative_control_flat": True}
     got = {}

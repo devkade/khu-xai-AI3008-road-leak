@@ -226,7 +226,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 | leaked part scale | 0, 0.5, 1 | Step 0 | 제안 |
 | placebo leaked part | 초록 (0, 255, 0) watermark, 같은 크기와 위치. 각 (사진, method, k)에서 크기를 leaked part와 맞춤 | Step 0 (맞추는 규칙은 Step 6에서 잠금) | 제안 |
 | equivalence bound | 0.03 고정 | 팀이 Step 0 전에 정하고 Step 6에서 잠금 | **미정** (제안서 8절은 학습 seed끼리의 흔들림에서 실험 전에 정한다고 적었고, GLOSSARY 정의도 같음) |
-| 구간 | 4절 | Step 0 | 제안 |
+| 구간 | 4절. bootstrap B는 `bootstrap_draws`(5000), 동등 구간의 양측 수준은 `interval_alpha_equivalence`(0.10), 차이 구간과 Holm의 수준은 `interval_alpha_difference`(0.05). 코드는 기본값 없이 이 항목을 읽어 넘김 | Step 0 | 제안 |
 | 계산 비용 | 학습은 CIFAR 변형이 epoch당 약 67초(개발 머신의 MPS), 추론은 약 2700장/초. 그래서 파일럿 3개 약 51분, 본 학습 16개 약 4.5시간, 30 epoch 전체 재학습 약 9시간 | 측정 | 개발 머신에서 저장소 밖 스크립트로 잰 값. GPU 환경은 **미정** (6절) |
 
 ## 6. 열린 문제

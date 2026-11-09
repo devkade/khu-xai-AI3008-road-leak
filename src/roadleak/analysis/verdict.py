@@ -42,6 +42,7 @@ class VerdictInput:
     gate_ok: bool
     min_certain_pairs: int
     equivalence_bound: float
+    alpha: float                               # the two-sided level of the 95% interval (prereg), Holm's level too
     methods: Sequence[str]                     # the designed methods; `responses` must hold exactly these
     certain_pairs: Sequence[str]               # "a|b" of every order-certain pair (pairs.json); its length is N
     responses: Mapping[str, Interval]          # method -> response over the summary range's exposure k
@@ -113,7 +114,7 @@ def verdict(data: VerdictInput) -> tuple[int, str]:
         )
 
     # Holm over the designed method count, then the 95% lower end: both must say "above zero"
-    passed = holm({m: iv.p for m, iv in data.responses.items()}, n_tests=len(data.methods))
+    passed = holm({m: iv.p for m, iv in data.responses.items()}, n_tests=len(data.methods), alpha=data.alpha)
     if any(data.responses[m].ci95[0] > 0 for m in passed):
         return VERDICT_RESPONSE_NO_REORDER, (
             "at least one method's response is above zero with Holm, and no order-certain pair reversed"

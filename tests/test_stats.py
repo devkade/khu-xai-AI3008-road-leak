@@ -45,11 +45,11 @@ def test_a_cluster_bootstrap_has_the_width_of_a_two_level_draw():
 
 def test_bootstrap_refuses_degenerate_input():
     with pytest.raises(StatsError, match="at least one value"):
-        bootstrap(np.array([]))
+        bootstrap(np.array([]), n_boot=10)
     with pytest.raises(StatsError, match="at least two clusters"):
-        bootstrap(np.array([1.0, 2.0]), clusters=np.array(["a", "a"]))
+        bootstrap(np.array([1.0, 2.0]), n_boot=10, clusters=np.array(["a", "a"]))
     with pytest.raises(StatsError, match="line up"):
-        bootstrap(np.array([1.0, 2.0]), clusters=np.array(["a"]))
+        bootstrap(np.array([1.0, 2.0]), n_boot=10, clusters=np.array(["a"]))
 
 
 def test_the_interval_is_percentile_based():
@@ -66,20 +66,20 @@ def test_the_sign_p_value_is_two_sided():
 
 def test_holm_stops_at_the_first_failure_and_uses_the_designed_count():
     p = {"a": 0.001, "b": 0.004, "c": 0.02, "d": 0.3}
-    rejected = holm(p, n_tests=6)
+    rejected = holm(p, n_tests=6, alpha=0.05)
     assert rejected == {"a", "b"}  # 0.02 > .05/4, so it and everything after fail
-    assert holm(p, n_tests=4) == {"a", "b", "c"}  # looser thresholds as the count drops: .0125, .0167, .025
-    assert holm({}, n_tests=6) == set()
+    assert holm(p, n_tests=4, alpha=0.05) == {"a", "b", "c"}  # looser thresholds as the count drops: .0125, .0167, .025
+    assert holm({}, n_tests=6, alpha=0.05) == set()
 
 
 def test_holm_stops_so_a_later_looser_threshold_cannot_rescue_a_test():
     """b and c both pass their own thresholds, but a fails in between, so c must not be rejected either."""
-    assert holm({"a": 0.03, "b": 0.004, "c": 0.04}, n_tests=3) == {"b"}  # a fails .05/2, so c never runs
+    assert holm({"a": 0.03, "b": 0.004, "c": 0.04}, n_tests=3, alpha=0.05) == {"b"}  # a fails .05/2, so c never runs
 
 
 def test_holm_refuses_a_count_smaller_than_the_tests():
     with pytest.raises(StatsError, match="smaller than"):
-        holm({"a": 0.01, "b": 0.02}, n_tests=1)
+        holm({"a": 0.01, "b": 0.02}, n_tests=1, alpha=0.05)
 
 
 def row(model, role, seed, photo, method, imputation, k, p, correct=None):
@@ -218,7 +218,7 @@ def test_a_counterfactual_tie_has_no_direction():
 
 
 def test_the_summary_reports_estimate_interval_and_p():
-    out = summarise({"a": np.array([1.0, 2.0, 3.0] * 20)})
+    out = summarise({"a": np.array([1.0, 2.0, 3.0] * 20)}, alpha=0.05)
     assert out["a"]["estimate"] == pytest.approx(2.0) and out["a"]["p"] < 0.05
 
 
@@ -228,11 +228,11 @@ def test_a_p_value_is_never_exactly_zero():
 
 def test_holm_needs_the_designed_count():
     with pytest.raises(TypeError):
-        holm({"a": 0.01})  # type: ignore[call-arg]
+        holm({"a": 0.01}, alpha=0.05)  # type: ignore[call-arg]
 
 
 def test_holm_rejects_exactly_on_the_threshold():
-    assert holm({"a": 0.05 / 2, "b": 0.5}, n_tests=2) == {"a"}
+    assert holm({"a": 0.05 / 2, "b": 0.5}, n_tests=2, alpha=0.05) == {"a"}
 
 
 def test_the_margin_uses_the_named_actual_imputation_and_the_summary_range():

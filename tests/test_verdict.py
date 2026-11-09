@@ -16,6 +16,7 @@ def base(**over):
         "gate_ok": True,
         "min_certain_pairs": 2,
         "equivalence_bound": 0.03,
+        "alpha": 0.05,
         "methods": ["ig", "gb"],
         "certain_pairs": ["ig|gb", "p2", "p3"],
         "responses": {"ig": iv(0.0, -0.01, 0.01), "gb": iv(0.0, -0.01, 0.01)},
