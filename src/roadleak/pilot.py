@@ -81,6 +81,19 @@ def require_summary_range(ks: Sequence[int]) -> tuple[int, ...]:
     return tuple(sorted(int(k) for k in ks))
 
 
+def _draw_means(by_model: Sequence[np.ndarray], n_boot: int, rng: np.random.Generator) -> np.ndarray:
+    """`n_boot` means. One model: resample its photos. Several: resample the models, then the photos inside each."""
+    if len(by_model) == 1:
+        diff = by_model[0]
+        return np.array([diff[rng.integers(0, diff.size, diff.size)].mean() for _ in range(n_boot)])
+    draws = np.empty(n_boot)
+    for b in range(n_boot):
+        picked = rng.integers(0, len(by_model), len(by_model))
+        parts = [by_model[m][rng.integers(0, by_model[m].size, by_model[m].size)] for m in picked]
+        draws[b] = np.concatenate(parts).mean()
+    return draws
+
+
 def pair_difference_intervals(
     row_means: pd.DataFrame,
     method_pairs: Sequence[tuple[str, str]],
@@ -91,21 +104,33 @@ def pair_difference_intervals(
 ) -> dict[tuple[str, str], dict[str, object]]:
     """Per method pair, the interval of the counterfactual score difference, and whether it excludes zero.
 
-    `row_means` has one row per (pair_id, ranking) with the ROAD score of that image pair, so the bootstrap resamples
-    image pairs, which is the unit the experiment varies.
+    `row_means` has one row per (model_id, pair_id, ranking) with the ROAD score of that image pair. The bootstrap
+    draws models and then image pairs inside each drawn model, because both are drawn again in a rerun (4절). The pilot
+    has one model, so there only the image pairs are drawn. A missing score, a NaN, or a second row for the same
+    (model_id, pair_id, ranking) is an error: it must not turn a pair into an uncertain one or average away.
     """
-    scores = row_means.pivot_table(index="pair_id", columns="ranking", values="score")
+    needed = {"model_id", "pair_id", "ranking", "score"}
+    if needed - set(row_means.columns):
+        raise PilotError(f"row_means is missing {sorted(needed - set(row_means.columns))}")
+    if row_means["score"].isna().any():
+        raise PilotError("row_means has a NaN score; a missing measurement is not averaged away")
+    if row_means.duplicated(["model_id", "pair_id", "ranking"]).any():
+        raise PilotError("row_means has two rows for one (model_id, pair_id, ranking)")
+    scores = row_means.pivot(index=["model_id", "pair_id"], columns="ranking", values="score")
     missing = [m for pair in method_pairs for m in pair if m not in scores.columns]
     if missing:
         raise PilotError(f"the pilot has no scores for {sorted(set(missing))}")
+    used = sorted({m for pair in method_pairs for m in pair})
+    if scores[used].isna().any().any():
+        raise PilotError("a (model_id, pair_id) has no score for every method of the pairs")
     rng = np.random.default_rng(seed)
-    n = len(scores)
-    if n < 2:
+    if len(scores) < 2:
         raise PilotError("a bootstrap over image pairs needs at least two pairs")
     out: dict[tuple[str, str], dict[str, object]] = {}
     for a, b in method_pairs:
-        diff = (scores[a] - scores[b]).to_numpy()
-        draws = np.array([diff[rng.integers(0, n, n)].mean() for _ in range(n_boot)])
+        diff = scores[a] - scores[b]
+        by_model = [g.to_numpy() for _, g in diff.groupby(level="model_id")]
+        draws = _draw_means(by_model, n_boot, rng)
         lo, hi = np.quantile(draws, [alpha / 2, 1 - alpha / 2])
         out[(a, b)] = {"diff": float(diff.mean()), "ci": (float(lo), float(hi)), "certain": bool(lo > 0 or hi < 0)}
     return out

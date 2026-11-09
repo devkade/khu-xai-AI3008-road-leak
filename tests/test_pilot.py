@@ -97,9 +97,9 @@ def test_the_pair_intervals_exclude_zero_only_when_the_difference_is_clear():
     rows = []
     for pair in range(40):
         a = 0.5 + rng.normal(0, 0.01)
-        rows.append({"pair_id": pair, "ranking": "a", "score": a})
-        rows.append({"pair_id": pair, "ranking": "b", "score": 0.4 + rng.normal(0, 0.01)})
-        rows.append({"pair_id": pair, "ranking": "c", "score": a})  # identical to a, so the difference is zero
+        rows.append({"model_id": "m0", "pair_id": pair, "ranking": "a", "score": a})
+        rows.append({"model_id": "m0", "pair_id": pair, "ranking": "b", "score": 0.4 + rng.normal(0, 0.01)})
+        rows.append({"model_id": "m0", "pair_id": pair, "ranking": "c", "score": a})  # identical to a, so the difference is zero
     table = pd.DataFrame(rows)
     intervals = pair_difference_intervals(table, [("a", "b"), ("a", "c")], n_boot=500, seed=1)
     assert intervals[("a", "b")]["certain"] is True
@@ -108,7 +108,7 @@ def test_the_pair_intervals_exclude_zero_only_when_the_difference_is_clear():
 
 
 def test_an_unknown_method_in_a_pair_is_refused():
-    table = pd.DataFrame([{"pair_id": i, "ranking": "a", "score": 0.5} for i in range(4)])
+    table = pd.DataFrame([{"model_id": "m0", "pair_id": i, "ranking": "a", "score": 0.5} for i in range(4)])
     with pytest.raises(PilotError, match="no scores for"):
         pair_difference_intervals(table, [("a", "b")], n_boot=10)
 
@@ -136,7 +136,7 @@ def test_decisions_from_pilot_bundle_the_three_values():
 
     scores = scores_table(prob)
     rng = np.random.default_rng(0)
-    table = pd.DataFrame([{"pair_id": i, "ranking": m, "score": 0.5 + rng.normal(0, 0.001)} for i in range(20)
+    table = pd.DataFrame([{"model_id": "m0", "pair_id": i, "ranking": m, "score": 0.5 + rng.normal(0, 0.001)} for i in range(20)
                           for m in ("a", "b")])
     intervals = pair_difference_intervals(table, [("a", "b")], n_boot=200)
     decisions = decisions_from_pilot(scores=scores, exposure=all_exposure(), window=(0.1, 0.9), methods=METHODS,
@@ -144,3 +144,51 @@ def test_decisions_from_pilot_bundle_the_three_values():
     assert decisions["summary_range_ks"] == list(range(1, 21))
     assert decisions["alpha"] == 0.5 and decisions["watermark_size"] == 12
     assert decisions["order_certain_min_n"] == count_certain_pairs(intervals)
+
+
+def _clean_table(models=("m0",), photos=20, seed=0):
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame([
+        {"model_id": m, "pair_id": p, "ranking": r, "score": base + rng.normal(0, 0.01)}
+        for m in models for p in range(photos) for r, base in (("a", 0.5), ("b", 0.4))])
+
+
+def test_a_nan_score_is_an_error_and_not_an_uncertain_pair():
+    table = _clean_table()
+    table.loc[3, "score"] = float("nan")
+    with pytest.raises(PilotError, match="NaN score"):
+        pair_difference_intervals(table, [("a", "b")], n_boot=50)
+
+
+def test_a_missing_row_is_an_error_and_not_an_uncertain_pair():
+    table = _clean_table().drop(index=5)
+    with pytest.raises(PilotError, match="no score for every method"):
+        pair_difference_intervals(table, [("a", "b")], n_boot=50)
+
+
+def test_two_rows_for_one_cell_are_an_error_and_not_an_average():
+    table = _clean_table()
+    twice = pd.concat([table, table.iloc[[0]].assign(score=0.9)])
+    with pytest.raises(PilotError, match="two rows for one"):
+        pair_difference_intervals(twice, [("a", "b")], n_boot=50)
+
+
+def test_the_model_column_is_required():
+    with pytest.raises(PilotError, match="missing"):
+        pair_difference_intervals(_clean_table().drop(columns="model_id"), [("a", "b")], n_boot=50)
+
+
+def test_the_models_are_drawn_too_so_model_disagreement_reaches_the_interval():
+    """Eight models disagree on the sign of the difference. Photos alone make it look certain, the model draw does not."""
+    rng = np.random.default_rng(2)
+    rows = []
+    for model in range(8):
+        offset = rng.choice([-0.05, 0.05])
+        for pair in range(30):
+            rows.append({"model_id": f"m{model}", "pair_id": pair, "ranking": "a", "score": 0.5 + offset + rng.normal(0, 0.01)})
+            rows.append({"model_id": f"m{model}", "pair_id": pair, "ranking": "b", "score": 0.5 + rng.normal(0, 0.01)})
+    table = pd.DataFrame(rows)
+    many = pair_difference_intervals(table, [("a", "b")], n_boot=1000, seed=0)[("a", "b")]
+    one_model_view = pair_difference_intervals(table.assign(model_id="m0").groupby(["model_id", "pair_id", "ranking"], as_index=False).score.mean(), [("a", "b")], n_boot=1000, seed=0)[("a", "b")]
+    assert one_model_view["certain"] is True  # the models averaged away: looks decided
+    assert many["certain"] is False and many["ci"][0] < 0 < many["ci"][1]

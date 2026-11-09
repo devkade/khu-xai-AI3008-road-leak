@@ -63,9 +63,9 @@ def main() -> int:
     table = []
     for pair in range(30):
         base = 0.5 + rng.normal(0, 0.01)
-        table.append({"pair_id": pair, "ranking": "a", "score": base})
-        table.append({"pair_id": pair, "ranking": "b", "score": 0.4 + rng.normal(0, 0.01)})
-        table.append({"pair_id": pair, "ranking": "c", "score": base})
+        table.append({"model_id": "m0", "pair_id": pair, "ranking": "a", "score": base})
+        table.append({"model_id": "m0", "pair_id": pair, "ranking": "b", "score": 0.4 + rng.normal(0, 0.01)})
+        table.append({"model_id": "m0", "pair_id": pair, "ranking": "c", "score": base})
     intervals = pair_difference_intervals(pd.DataFrame(table), [("a", "b"), ("a", "c")], n_boot=500, seed=1)
     r.check("a clear difference is certain and a zero difference is not",
             intervals[("a", "b")]["certain"] and not intervals[("a", "c")]["certain"])
