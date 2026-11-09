@@ -32,6 +32,7 @@
 
 - [Counterfactual imputation](./counterfactual-imputation.md) 채움 계산, 분해 항등식, leaked part의 크기, 이웃만 지운 경우.
 - [ROAD 점수와 재개](./road-scoring-resume.md) 샤드 쓰기, 행 수 검사, 이어 하기, 오래된 샤드 재사용 결함.
+- [end-to-end](./end-to-end.md) Step 0~9를 한 번에 도는 배선 확인.
 - [verdict](./verdict.md) Step 9: 통계와 판정표 0~5.
 - [pairs](./pairs.md) Step 5: method 쌍 표, pairs.json, reference order.
 - [pilot](./pilot.md) Step 3: summary range, 쌍 구간과 N, prereg-v2.

@@ -6,7 +6,7 @@
 
 - **VE1.** bootstrap: 행(사진)을, clusters를 주면 모델 단위로 다시 뽑음. seed로 결정적.
 - **VE2.** 구간은 percentile, p값은 양측 sign. Holm은 **설계된 개수**(6쌍, 4 method)를 쓰고 첫 실패에서 멈춤.
-- **VE3.** response = actual − counterfactual, summary range ∩ exposure인 k에서 사진별로 짝지음.
+- **VE3.** response = actual − counterfactual, summary range ∩ exposure인 k에서 사진별로 짝지음. Step 7은 `actual-s0.5`, `actual-s1`, `placebo`를 함께 저장하므로 `actual_label`("actual-s1")로 하나를 고릅니다. 접두어가 두 개 이상을 가리키면 오류입니다.
 - **VE4.** order margin = counterfactual 부호 × actual 차이. 음수면 반전.
 - **VE5.** 판정 0~5: 설계 미충족 → 반전+세 조건 → 반전만 → 어느 method도 response 없음 → response 있고 반전 없음 → 판정 불가.
 
@@ -21,7 +21,7 @@
 Preconditions: `doctor.sh`가 `DOCTOR OK`. 합성 구간과 합성 점수 표.
 
 - **VE1, VE2.** `PASS the bootstrap is seeded`, `PASS Holm stops at the first failure with the designed count`.
-- **VE3, VE4.** `PASS response is actual minus counterfactual`, `PASS a reversed pair has a negative order margin`.
+- **VE3, VE4.** `PASS response is actual minus counterfactual`, `PASS the verdict reads the scale-1 actual imputation and refuses an ambiguous prefix`, `PASS a reversed pair has a negative order margin`.
 - **VE5.** `PASS rows 0 to 5 are reachable in order` (각 행을 실제로 만듦), `PASS an interval exactly on the bound counts as inside`.
 - 증거: `<run>/evidence/verdict/verdict_rows.json`.
 

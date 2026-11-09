@@ -47,84 +47,48 @@ uv sync --locked                      # .venv와 고정 버전 설치
 전부 한 번에 돌립니다.
 
 ```sh
-.agents/skills/verify-roadleak/scripts/run_all.sh            # doctor, 4개 drive, 정리
-.agents/skills/verify-roadleak/scripts/run_all.sh lock       # 하나만 (imputation scoring lock invariants)
+.agents/skills/verify-roadleak/scripts/run_all.sh            # doctor, 13개 drive, 정리
+.agents/skills/verify-roadleak/scripts/run_all.sh lock       # 하나만 (imputation scoring lock exposure attribution data gate checks pilot pairs verdict end_to_end invariants)
 ```
 
-각 drive는 한 기능을 맡고 `PASS`, `FAIL`, `KNOWN`, `FIXED`를 한 줄씩 냅니다. 하나라도 `FAIL`이면 종료 코드 1입니다.
+각 drive는 한 기능을 맡고 `PASS`, `FAIL`, `KNOWN`, `FIXED`, `SKIP`을 한 줄씩 냅니다. `SKIP`은 통과가 아닙니다. 하나라도 `FAIL`이면 종료 코드 1입니다.
 
 | drive | 기능 | 파일 |
 |---|---|---|
-| `imputation` | counterfactual imputation, 항등식, leaked part의 크기 | `features/counterfactual-imputation.md` |
-| `scoring` | ROAD 루프, 샤드, 재개, 오래된 샤드 재사용 결함 | `features/road-scoring-resume.md` |
-| `lock` | delta-lock 검사와 DeltaLockClearance 가드 | `features/delta-lock.md` |
-| `invariants` | 눈가림과 Quantus ROAD 금지를 어기는 코드를 일부러 넣어 검사가 잡는지 | `features/invariants.md` |
-
-기능마다 사용자 입장의 진입점, 정확한 명령, 관찰할 상태가 `features/`에 있습니다. 하나만 고쳤어도 기능 파일을 읽고 해당 drive를 돌립니다. 기능 목록(`features/README.md`)에 없는 경로를 돌렸다면 검증했다고 말하지 않습니다.
-
-## Evidence
-
-위치는 `${VERIFY_ROADLEAK_OUT:-/tmp/verify-roadleak}/<날짜-시각-pid>/evidence/`입니다.
-
-- `doctor.txt`와 `<drive>.log`. 명령 출력 그대로입니다.
-- `<drive>/<drive>.json`. 검사 이름, 상태, 상세 값.
-- `imputation/`, `scoring/`에는 점수 CSV 같은 부산물이 남습니다.
-
-증명의 기준은 이렇습니다.
-
-- **실제 경로.** `roadleak.scoring.cells.score_cells`, `roadleak.scoring.collect.collect`, `verify_delta_lock`처럼 공개 함수를 부릅니다. 내부 setter나 테스트 전용 훅을 쓰지 않습니다.
-- **행동과 결과를 같이.** 예를 들어 잠금 실패는 예외 메시지와 함께 "샤드가 생기지 않았다"까지 확인합니다.
-- **부작용.** 파일과 git 상태를 읽어서 확인합니다.
-- **통과만 믿지 않습니다.** 검사가 정말 실패를 잡는지는 코드를 일부러 약하게 만들어 `FAIL`이 나는지로 확인합니다(예. `verify_delta_lock`의 clean tree 검사를 끈 사본으로 `drive_lock.py`를 돌리면 `FAIL a dirty tree fails`, 종료 코드 1).
-
-## Cleanup
-
-```sh
-.agents/skills/verify-roadleak/scripts/cleanup.sh <run-dir>
-```
-
-`run_all.sh`가 끝에서 자동으로 부릅니다. 임시 git 저장소와 샤드 같은 `scratch/` 디렉터리만 지우고 `evidence/`는 남깁니다. 프로세스를 이름으로 죽이지 않습니다. 실행하는 프로세스가 없습니다.
-
-## Helpers
-
-| 스크립트 | 쓰임 |
-|---|---|
-| `scripts/doctor.sh` | 읽기 전용 점검 |
-| `scripts/run_all.sh [drive...]` | doctor, drive, 정리 |
-| `scripts/drive_<name>.py --out <dir>` | 한 기능을 구동하고 `<dir>/<name>.json`을 씀 |
-| `scripts/cleanup.sh <run-dir>` | scratch만 삭제 |
-| `scripts/common.py` | 합성 이미지 쌍, 예측기, `Report` |
-
-## 격리
-
-같은 저장소에서 두 번 동시에 돌려도 안전합니다. run 디렉터리 이름에 시각과 pid가 들어가고 모든 쓰기는 `--out` 아래 `scratch/`에서 합니다. 저장소의 `out/`, 태그, 커밋은 건드리지 않습니다.
+| `imputation` | counterfactual imputation, 항등식, leaked part의 비율 | `features/counterfactual-imputation.md` |
+| `scoring` | ROAD 루프, 샤드, 재개, 셀 키 | `features/road-scoring-resume.md` |
+| `lock` | delta-lock 검사, 태그의 검사기로 도는 CI, Step 7 봉인 | `features/delta-lock.md` |
+| `exposure` | Step 2: coverage, ranking 둘, exposure 규칙 | `features/exposure-geometry.md` |
+| `attribution` | Captum 4종, random 통제, IG completeness, map 해시 | `features/attribution.md` |
+| `data` | 분할, dataset manifest, 레코드 → 발급된 쌍 | `features/data.md` |
+| `gate` | gate 측정과 α 규칙, `gate.json` | `features/gate.md` |
+| `checks` | Step 1: 항등식, 누출 0 비트 일치, 정의 기반 구현 비교 | `features/step1-checks.md` |
+| `pilot` | Step 3: summary range, 쌍 구간과 N, `prereg-v2` | `features/pilot.md` |
+| `pairs` | Step 5: method 쌍 표, `pairs.json`, reference order | `features/pairs.md` |
+| `verdict` | Step 9: bootstrap, Holm, response, order margin, 판정 0~5 | `features/verdict.md` |
+| `end_to_end` | Step 0~9를 임시 저장소에서 한 번에 | `features/end-to-end.md` |
+| `invariants` | 눈가림과 Quantus ROAD 금지를 어기는 코드를 검사가 잡는지 | `features/invariants.md` |
 
 ## 이 skill이 기술하는 코드
 
-각 drive가 기술하는 코드와, 그 코드가 마지막으로 확인된 커밋입니다. 형식 검증의 유지 규칙은 다음과 같습니다: 이 목록 밖의 파일이 바뀌어도 drive는 통과할 수 있으므로, 아래 파일이 바뀌면 이표의 커밋을 올리기 전에 drive가 그 변경을 여전히 기술하는지 확인합니다.
+| drive | 기술하는 코드 | 마지막 코드 변경 | 마지막 확인 |
+|---|---|---|---|
+| `imputation` | `imputation/__init__.py`, `types.py`(`erased_region`/`draw_stored_noise`/`ImagePair`) | `b4d8ce5` | `9e231bb` |
+| `scoring` | `scoring/{cells,collect,key}.py`, `provenance/run.py`(`write_once`) | `25a08a0` | `9e231bb` |
+| `lock` | `provenance/lock/*`, `step7/*`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `a049619` | `9e231bb` |
+| `exposure` | `attribution/model_free.py`, `exposure.py`, `imputation.leaked_part_size` | `b4d8ce5` | `9e231bb` |
+| `attribution` | `attribution/methods.py` | `f379135` | `9e231bb` |
+| `data` | `data.py`, `types.load_image_pairs`/`DatasetManifest.require` | `a703774` | `9e231bb` |
+| `gate` | `models/gate.py`, `models/alpha.py` | `afb1996` | `9e231bb` |
+| `checks` | `checks/step1.py` | `5423754` | `9e231bb` |
+| `pilot` | `pilot.py` | `32e2e61` | `9e231bb` |
+| `pairs` | `analysis/pairs.py` | `bbc71d2` | `9e231bb` |
+| `verdict` | `analysis/stats.py`, `analysis/verdict.py` | `4fd8dcb` | `9e231bb` |
+| `end_to_end` | 위 모듈 전체의 배선 | `89a5d77` | `9e231bb` |
+| `invariants` | `tests/test_invariants.py` | `fe943ea` | `9e231bb` |
 
-| drive | 기술하는 코드 | 마지막 확인 커밋 |
-|---|---|---|
-| `imputation` | `imputation/__init__.py`(`counterfactual_imputation`, `leaked_part_size`, `identity_gap`), `types.py`(`erased_region`, `draw_stored_noise`) | `3ae7e44` |
-| `scoring` | `scoring/cells.py`, `scoring/collect.py`, `scoring/key.py`, `provenance/run.py`(`write_once`) | `3ae7e44` |
-| `lock` | `provenance/lock/{schema,write,read,verify}.py`, `step7/{__init__,imputations,selfcheck}.py`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `3ae7e44` |
-| `exposure` | `attribution/model_free.py`(`coverage`, `partially_covered_k`, 두 ranking), `exposure.py`(`exposure_ks`, `exposure_summary`, `leaked_part_ratio`), `imputation.leaked_part_size` | `b4d8ce5` |
-| `attribution` | `attribution/methods.py`(`attribution_maps`, `random_ranking`, `ig_completeness_gap`) | `3ae7e44` |
-| `data` | `data.py`(`build_splits`, `dataset_manifest`, `write_dataset_manifest`), `types.py`(`load_image_pairs`, `DatasetManifest.require`) | `3ae7e44` |
-| `verdict` | Step 9: bootstrap, Holm, response, order margin, 판정 0~5 | `features/verdict.md` |
-| `pairs` | Step 5: method 쌍 표, pairs.json, reference order | `features/pairs.md` |
-| `verdict` | Step 9: bootstrap, Holm, response, order margin, 판정 0~5 | `features/verdict.md` |
-| `verdict` | `analysis/stats.py`(`bootstrap`, `holm`, `response_by_method`, `order_margin_by_pair`), `analysis/verdict.py`(판정표) | PR #38 |
-| `pairs` | `analysis/pairs.py`(`order_certain_pairs`, `write_pairs`, `coverage_by_method`, `reference_order`) | PR #37 |
-| `pilot` | `pilot.py`(`summary_range_ks`, `pair_difference_intervals`, `write_prereg_v2`) | PR #36 |
-| `gate` | `models/gate.py`(`gate_pairs`, `gate_value`, `passes`, `write_gate`), `models/alpha.py`(`choose_alpha`, `alpha_report`, `non_target_clean_accuracy`) | PR #35 |
-| `verdict` | Step 9: bootstrap, Holm, response, order margin, 판정 0~5 | `features/verdict.md` |
-| `pairs` | Step 5: method 쌍 표, pairs.json, reference order | `features/pairs.md` |
-| `pilot` | Step 3: summary range, 쌍 구간과 N, prereg-v2 텍스트 | `features/pilot.md` |
-| `checks` | `checks/step1.py`(`run_checks`, `Reference`, `load_reference`, `official_compare_done`), `imputation`의 세 스칼라 함수 | `3ae7e44` |
-| `invariants` | `tests/test_invariants.py` | `3ae7e44` |
+**덮지 않는 것.** 실제 학습(Step 4·PR8b, #22), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `9e231bb`는 열세 drive를 모두 한 번에 돌려 확인한 커밋입니다. CI는 `end_to_end` drive 하나만 돌립니다. 나머지 12개와 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
 
-**덮지 않는 것.** 실제 CIFAR-10 다운로드 경로, 실제 ResNet-18, GitHub Actions 러너 위에서의 실행은 이 skill이 확인하지 않습니다.
 
 ## 고칠 때
 
