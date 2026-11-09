@@ -29,7 +29,7 @@ def synthetic_scores(deltas, ks=(10, 12), photos=12):
             for photo in range(photos):
                 for imputation, p in (("counterfactual", 0.5), ("actual", 0.5 + delta)):
                     rows.append({"model_id": "m0", "model_role": "main", "noise_seed": 2, "pair_id": photo,
-                                 "ranking": method, "k": k, "imputation": imputation, "p_correct": p})
+                                 "ranking": method, "k": k, "imputation": imputation, "p_correct": p, "correct": p > 0.5})
     return pd.DataFrame(rows)
 
 
@@ -59,7 +59,7 @@ def main() -> int:
         for method, cf, actual in (("a", 0.6, 0.5), ("b", 0.4, 0.55)):
             for imputation, p in (("counterfactual", cf), ("actual", actual)):
                 rows.append({"model_id": "m0", "model_role": "main", "noise_seed": 2, "pair_id": photo,
-                             "ranking": method, "k": 10, "imputation": imputation, "p_correct": p})
+                             "ranking": method, "k": 10, "imputation": imputation, "p_correct": p, "correct": p > 0.5})
     frame = pd.DataFrame(rows)
     signs = counterfactual_direction(frame, pairs=[("a", "b")], summary_ks=[10])
     margins = order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs=signs)

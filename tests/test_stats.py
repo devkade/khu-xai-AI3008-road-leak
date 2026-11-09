@@ -13,6 +13,7 @@ from roadleak.analysis.stats import (
     order_margin_by_pair,
     per_photo,
     response_by_method,
+    road_score_by_photo,
     sign_p_value,
     summarise,
 )
@@ -81,9 +82,9 @@ def test_holm_refuses_a_count_smaller_than_the_tests():
         holm({"a": 0.01, "b": 0.02}, n_tests=1)
 
 
-def row(model, role, seed, photo, method, imputation, k, p):
+def row(model, role, seed, photo, method, imputation, k, p, correct=None):
     return {"model_id": model, "model_role": role, "noise_seed": seed, "pair_id": photo, "ranking": method,
-            "imputation": imputation, "k": k, "p_correct": p}
+            "imputation": imputation, "k": k, "p_correct": p, "correct": (p > 0.5) if correct is None else correct}
 
 
 def scores_frame(actual_minus_cf, methods=("m0", "m1"), ks=(10, 12), photos=3, models=(("mA", "main"),), seeds=(2,)):
@@ -170,45 +171,48 @@ def test_a_method_without_exposure_k_in_the_range_is_refused():
 
 
 def margin_frame(cf_diffs, actual_diffs):
-    """Photos with their own counterfactual a-b difference and actual a-b difference (b stays at 0.5)."""
+    """Photos with their own counterfactual and actual a-b difference of the ROAD score (accuracy), each in -1, 0, 1.
+
+    The probability is 0.5 everywhere on purpose: the order margin must come from `correct`, not from `p_correct`.
+    """
     rows = []
     for photo, (cf, actual) in enumerate(zip(cf_diffs, actual_diffs, strict=True)):
-        for method, c, a in (("a", 0.5 + cf, 0.5 + actual), ("b", 0.5, 0.5)):
-            rows.append(row("mA", "main", 2, photo, method, "counterfactual", 10, c))
-            rows.append(row("mA", "main", 2, photo, method, "actual", 10, a))
+        for imputation, diff in (("counterfactual", cf), ("actual", actual)):
+            rows.append(row("mA", "main", 2, photo, "a", imputation, 10, 0.5, correct=float(diff > 0)))
+            rows.append(row("mA", "main", 2, photo, "b", imputation, 10, 0.5, correct=float(diff < 0)))
     return pd.DataFrame(rows)
 
 
 def test_the_order_margin_carries_the_counterfactual_sign():
-    frame = margin_frame([0.1] * 3, [-0.05] * 3)  # a was ahead in counterfactual and is behind in actual
+    frame = margin_frame([1] * 3, [-1] * 3)  # a was ahead in counterfactual and is behind in actual
     signs = counterfactual_direction(frame, pairs=[("a", "b")], summary_ks=[10])
     margins = order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs=signs)
-    assert signs == {"a|b": 1} and np.allclose(margins["a|b"]["margin"], -0.05)
+    assert signs == {"a|b": 1} and np.allclose(margins["a|b"]["margin"], -1)
 
 
 def test_a_pair_sign_of_minus_one_flips_the_margin():
-    frame = margin_frame([-0.1] * 3, [-0.05] * 3)  # b was ahead; a|b actual difference is still negative: order kept
+    frame = margin_frame([-1] * 3, [-1] * 3)  # b was ahead; a|b actual difference is still negative: order kept
     signs = counterfactual_direction(frame, pairs=[("a", "b")], summary_ks=[10])
     margins = order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs=signs)
-    assert signs == {"a|b": -1} and np.allclose(margins["a|b"]["margin"], 0.05)
+    assert signs == {"a|b": -1} and np.allclose(margins["a|b"]["margin"], 1)
 
 
 def test_a_reversal_of_the_whole_pair_is_not_hidden_by_photos_with_the_other_sign():
-    """cf a-b = [+.3,+.3,-.1,-.1] (a ahead on average), actual a-b = -0.1 for all: the pair reversed."""
-    frame = margin_frame([0.3, 0.3, -0.1, -0.1], [-0.1] * 4)
+    """cf a-b = [+1,+1,+1,-1] (a ahead on average), actual a-b = -1 for all: the pair reversed."""
+    frame = margin_frame([1, 1, 1, -1], [-1] * 4)
     signs = counterfactual_direction(frame, pairs=[("a", "b")], summary_ks=[10])
     margin = order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs=signs)["a|b"]["margin"]
-    assert signs == {"a|b": 1} and np.allclose(margin, -0.1) and margin.mean() < 0
+    assert signs == {"a|b": 1} and np.allclose(margin, -1) and margin.mean() < 0
 
 
 def test_the_margin_sign_must_be_given_for_every_pair():
-    frame = margin_frame([0.1], [0.1])
+    frame = margin_frame([1], [1])
     with pytest.raises(StatsError, match="sign of"):
         order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs={})
 
 
 def test_a_counterfactual_tie_has_no_direction():
-    frame = margin_frame([0.0, 0.0], [0.1, 0.1])
+    frame = margin_frame([0, 0], [1, 1])
     with pytest.raises(StatsError, match="is a tie"):
         counterfactual_direction(frame, pairs=[("a", "b")], summary_ks=[10])
 
@@ -233,20 +237,41 @@ def test_holm_rejects_exactly_on_the_threshold():
 
 def test_the_margin_uses_the_named_actual_imputation_and_the_summary_range():
     rows = []
-    for k, actual_a in ((10, 0.4), (20, 0.9)):  # k=20 is outside the summary range and must not enter
-        for method, cf, a in (("a", 0.6, actual_a), ("b", 0.4, 0.5)):
-            rows.append(row("mA", "main", 2, 0, method, "counterfactual", k, cf))
-            rows.append(row("mA", "main", 2, 0, method, "actual-s1", k, a))
-            rows.append(row("mA", "main", 2, 0, method, "placebo", k, 0.0))
+    for k, a_correct in ((10, 0.0), (20, 1.0)):  # k=20 is outside the summary range and must not enter
+        for method, cf, actual in (("a", 1.0, a_correct), ("b", 0.0, 1.0 if a_correct == 0.0 else 0.0)):
+            rows.append(row("mA", "main", 2, 0, method, "counterfactual", k, 0.5, correct=cf))
+            rows.append(row("mA", "main", 2, 0, method, "actual-s1", k, 0.5, correct=actual))
+            rows.append(row("mA", "main", 2, 0, method, "placebo", k, 0.5, correct=0.0))
     frame = pd.DataFrame(rows)
     margins = order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs={"a|b": 1}, actual_label="actual-s1")
-    assert list(margins["a|b"]["k"]) == [10] and np.allclose(margins["a|b"]["margin"], -0.1)
+    assert list(margins["a|b"]["k"]) == [10] and np.allclose(margins["a|b"]["margin"], -1)
     with pytest.raises(StatsError, match="named exactly"):
         order_margin_by_pair(frame, pairs=[("a", "b")], summary_ks=[10], signs={"a|b": 1})
 
 
+def test_the_order_comes_from_accuracy_not_from_the_probability():
+    """The probability says a is ahead, the accuracy says b is: the direction follows the accuracy."""
+    rows = []
+    for photo in range(3):
+        for method, p, correct in (("a", 0.9, 0.0), ("b", 0.2, 1.0)):
+            rows.append(row("mA", "main", 2, photo, method, "counterfactual", 10, p, correct=correct))
+    assert counterfactual_direction(pd.DataFrame(rows), pairs=[("a", "b")], summary_ks=[10]) == {"a|b": -1}
+
+
+def test_the_road_score_is_the_accuracy_averaged_over_the_summary_range():
+    rows = []
+    for k, correct in ((10, 1.0), (12, 0.0), (20, 0.0)):  # k=20 lies outside the summary range
+        for method in ("a", "b"):
+            rows.append(row("mA", "main", 2, 0, method, "counterfactual", k, 0.9, correct=correct))
+            rows.append(row("mA", "main", 2, 0, method, "actual", k, 0.9, correct=1.0))
+    table = road_score_by_photo(pd.DataFrame(rows), summary_ks=[10, 12])
+    assert sorted(table.columns) == ["pair_id", "ranking", "score"] and np.allclose(table["score"], 0.5)
+    with pytest.raises(StatsError, match="no 'placebo' scores"):
+        road_score_by_photo(pd.DataFrame(rows), summary_ks=[10], imputation="placebo")
+
+
 def test_a_locked_direction_that_differs_from_the_computed_one_is_refused():
-    frame = margin_frame([0.1] * 3, [0.1] * 3)
+    frame = margin_frame([1] * 3, [1] * 3)
     pairs = [("a", "b")]
     assert counterfactual_direction(frame, pairs=pairs, summary_ks=[10], locked={"a|b": 1}) == {"a|b": 1}
     with pytest.raises(StatsError, match="locked direction"):

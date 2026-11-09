@@ -3,6 +3,10 @@
 Every interval here resamples **models and image pairs independently**, because both are drawn again in a rerun.
 `bootstrap` returns draws so one resample feeds several statistics (a difference and its sign test share draws).
 
+Two scores, as docs/experiment.md 4절 defines them. The response is a change in the correct-class **probability**
+(`p_correct`). The ROAD score is the **accuracy** averaged over the summary range (`correct`, lower is more
+faithful), so the method order, the order margin and the order-certain pairs are computed from `correct`.
+
 Holm is applied over the six method pairs *and* over the four methods, always with the full count even when some
 pairs are uncertain: an adjusted threshold that shrinks because a pair dropped is the same selection bias the
 pre-registration exists to prevent.
@@ -93,7 +97,7 @@ def holm(p_values: Mapping[str, float], *, n_tests: int, alpha: float = ALPHA) -
 
 
 KEY_COLUMNS = ["model_id", "noise_seed", "pair_id", "k"]
-SCORE_COLUMNS = {"model_id", "model_role", "noise_seed", "pair_id", "ranking", "imputation", "k", "p_correct"}
+SCORE_COLUMNS = {"model_id", "model_role", "noise_seed", "pair_id", "ranking", "imputation", "k", "p_correct", "correct"}
 
 
 def _check_columns(scores: pd.DataFrame) -> None:
@@ -109,11 +113,11 @@ def _role_rows(scores: pd.DataFrame, model_role: str) -> pd.DataFrame:
     return rows
 
 
-def _wide(rows: pd.DataFrame, columns: Sequence[str]) -> pd.DataFrame:
+def _wide(rows: pd.DataFrame, columns: Sequence[str], value: str = "p_correct") -> pd.DataFrame:
     """One row per (model, noise seed, photo, k). A second row for the same key is an error, never an average."""
     if rows.duplicated(KEY_COLUMNS + list(columns)).any():
         raise StatsError("two score rows share a model, noise seed, photo, k and imputation")
-    return rows.set_index(KEY_COLUMNS + list(columns))["p_correct"].unstack(list(columns))
+    return rows.set_index(KEY_COLUMNS + list(columns))[value].astype(np.float64).unstack(list(columns))
 
 
 def per_photo(frame: pd.DataFrame, column: str) -> tuple[np.ndarray, np.ndarray]:
@@ -167,6 +171,28 @@ def response_by_method(
     return out
 
 
+def road_score_by_photo(
+    scores: pd.DataFrame,
+    *,
+    summary_ks: Sequence[int],
+    model_role: str = "main",
+    imputation: str = "counterfactual",
+) -> pd.DataFrame:
+    """The ROAD score per (photo, method): the accuracy `correct` averaged over models, seeds and the summary range k.
+
+    Step 5 feeds this (as `score`) to `order_certain_pairs`, so the order-certain pairs are decided on the same score
+    the order margin uses (4절).
+    """
+    _check_columns(scores)
+    rows = _role_rows(scores, model_role)
+    rows = rows[(rows["imputation"] == imputation) & rows["k"].isin({int(k) for k in summary_ks})]
+    if rows.empty:
+        raise StatsError(f"no '{imputation}' scores in the summary range")
+    rows = rows.assign(correct=rows["correct"].astype(np.float64))
+    out = rows.groupby(["pair_id", "ranking"])["correct"].mean().reset_index()
+    return out.rename(columns={"correct": "score"})
+
+
 def counterfactual_direction(
     scores: pd.DataFrame,
     *,
@@ -175,7 +201,9 @@ def counterfactual_direction(
     model_role: str = "main",
     locked: Mapping[str, int] | None = None,
 ) -> dict[str, int]:
-    """Per pair, +1 when the first method is ahead in the counterfactual score on average, -1 when behind.
+    """Per pair, the sign of the mean counterfactual ROAD score difference (first minus second), +1 or -1.
+
+    The ROAD score is the accuracy `correct` (4절), not the probability.
 
     One sign for the whole pair (all models, photos and k), the order Step 5 locks. A tie has no direction. When
     `locked` holds the directions from the locked `pairs.json`, a different computed sign is an error.
@@ -185,7 +213,7 @@ def counterfactual_direction(
     rows = rows[(rows["imputation"] == "counterfactual") & rows["k"].isin({int(k) for k in summary_ks})]
     if rows.empty:
         raise StatsError("no counterfactual scores in the summary range")
-    table = rows.groupby("ranking")["p_correct"].mean()
+    table = rows.assign(correct=rows["correct"].astype(np.float64)).groupby("ranking")["correct"].mean()
     out: dict[str, int] = {}
     for a, b in pairs:
         for method in (a, b):
@@ -210,7 +238,9 @@ def order_margin_by_pair(
     actual_label: str = "actual",
     model_role: str = "main",
 ) -> dict[str, pd.DataFrame]:
-    """Per pair, the order margin: the actual difference times the pair's counterfactual sign (`signs`, +1 or -1).
+    """Per pair, the order margin: the actual ROAD score difference times the pair's counterfactual sign (`signs`).
+
+    The ROAD score is the accuracy `correct` (4절), not the probability; `signs` is +1 or -1.
 
     The sign belongs to the pair (`counterfactual_direction`, or the direction locked in `pairs.json`), never to one
     photo: a per-photo sign would turn a reversal of the whole pair into noise around zero. A positive margin keeps
@@ -222,7 +252,7 @@ def order_margin_by_pair(
     rows = rows[rows["k"].isin({int(k) for k in summary_ks})]
     if rows.empty:
         raise StatsError("no scores in the summary range")
-    wide = _wide(rows, ["ranking", "imputation"])
+    wide = _wide(rows, ["ranking", "imputation"], value="correct")
     out: dict[str, pd.DataFrame] = {}
     for a, b in pairs:
         name = f"{a}|{b}"
