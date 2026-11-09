@@ -73,21 +73,21 @@ uv sync --locked                      # .venv와 고정 버전 설치
 
 | drive | 기술하는 코드 | 마지막 코드 변경 | 마지막 확인 |
 |---|---|---|---|
-| `imputation` | `imputation/__init__.py`, `types.py`(`erased_region`/`draw_stored_noise`/`ImagePair`) | `b4d8ce5` | `2b3d4ba` |
-| `scoring` | `scoring/{cells,collect,key}.py`, `provenance/run.py`(`write_once`) | `25a08a0` | `2b3d4ba` |
-| `lock` | `provenance/lock/*`, `step7/*`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `a049619` | `2b3d4ba` |
-| `exposure` | `attribution/model_free.py`, `exposure.py`, `imputation.leaked_part_size` | `b4d8ce5` | `2b3d4ba` |
-| `attribution` | `attribution/methods.py` | `f379135` | `2b3d4ba` |
-| `data` | `data.py`, `types.load_image_pairs`/`DatasetManifest.require` | `a703774` | `2b3d4ba` |
-| `gate` | `models/gate.py`, `models/alpha.py` | `f0bfc5a` | `2b3d4ba` |
-| `checks` | `checks/step1.py` | `5423754` | `2b3d4ba` |
-| `pilot` | `pilot.py` | `a66f4d3` | `2b3d4ba` |
-| `pairs` | `analysis/pairs.py` | `ae7c952` | `2b3d4ba` |
-| `verdict` | `analysis/stats.py`, `analysis/verdict.py` | `2b3d4ba` | `2b3d4ba` |
-| `end_to_end` | 위 모듈 전체의 배선 | `2b3d4ba` | `2b3d4ba` |
-| `invariants` | `tests/test_invariants.py` | `11b9bb3` | `2b3d4ba` |
+| `imputation` | `imputation/__init__.py`, `types.py`(`erased_region`/`draw_stored_noise`/`ImagePair`) | `b4d8ce5` | `52461c7` |
+| `scoring` | `scoring/{cells,collect,key}.py`, `provenance/run.py`(`write_once`) | `25a08a0` | `52461c7` |
+| `lock` | `provenance/lock/*`, `step7/*`, `run_step7.py`, `scripts/verify_delta_lock_from_tag.py` | `a049619` | `52461c7` |
+| `exposure` | `attribution/model_free.py`, `exposure.py`, `imputation.leaked_part_size` | `b4d8ce5` | `52461c7` |
+| `attribution` | `attribution/methods.py` | `f379135` | `52461c7` |
+| `data` | `data.py`, `types.load_image_pairs`/`DatasetManifest.require` | `a703774` | `52461c7` |
+| `gate` | `models/gate.py`, `models/alpha.py` | `f0bfc5a` | `52461c7` |
+| `checks` | `checks/step1.py` | `5423754` | `52461c7` |
+| `pilot` | `pilot.py` | `a66f4d3` | `52461c7` |
+| `pairs` | `analysis/pairs.py` | `ae7c952` | `52461c7` |
+| `verdict` | `analysis/stats.py`, `analysis/verdict.py` | `52461c7` | `52461c7` |
+| `end_to_end` | 위 모듈 전체의 배선 | `52461c7` | `52461c7` |
+| `invariants` | `tests/test_invariants.py` | `11b9bb3` | `52461c7` |
 
-**덮지 않는 것.** 실제 학습(Step 4·PR8b, #22), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `2b3d4ba`는 열세 drive를 모두 한 번에 돌려 확인한 커밋입니다. CI는 `end_to_end` drive 하나만 돌립니다. 나머지 12개와 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
+**덮지 않는 것.** 실제 학습(Step 4·PR8b, #22), 실제 파일럿 실행, 실제 CIFAR 다운로드, 실제 ResNet-18, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `52461c7`는 열세 drive를 모두 한 번에 돌려 확인한 커밋입니다. CI는 `end_to_end` drive 하나만 돌립니다. 나머지 12개와 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
 
 
 ## 고칠 때
