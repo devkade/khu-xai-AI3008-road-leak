@@ -1,6 +1,6 @@
 # 눈가림 불변식
 
-`tests/test_invariants.py`는 actual imputation과 placebo 채움이 `steps/step7/` 밖에 없고, `quantus.ROAD` 클래스를 쓰지 않고, step7이나 NLI 풀이를 밖에서 import하지 않음을 검사합니다. 이 drive는 일부러 어기는 코드를 넣어 검사가 실제로 잡는지 확인합니다.
+`tests/test_invariants.py`는 actual imputation과 placebo 채움이 `steps/step7/` 밖에 없고, `quantus.ROAD` 클래스를 쓰지 않고, step7이나 NLI 풀이를 밖에서 import하지 않고, 도구가 `steps/`를 import하지 않음을 검사합니다. 이 drive는 일부러 어기는 코드를 넣어 검사가 실제로 잡는지 확인합니다.
 
 ## Sub-features
 
@@ -12,6 +12,7 @@
 - **IV6.** `imputation`과 `step7` 밖이 `imputation._nli`를 import하면 실패함.
 - **IV7.** `placebo` carve-out이 더 긴 이름을 가리지 않는지 확인하는 정적 테스트(`test_the_placebo_exclusion_does_not_hide_longer_names`, `fe943ea`에서 추가). `placebo_flat_x`, `placebo_size_rule2`는 잡히고 `is_placebo_flat`, `placebo_size_rule`은 잡히지 않아야 합니다. drive가 이 테스트를 따로 두드리지는 않고, pytest 집계(6 passed)에만 들어있습니다.
 - **IV8.** `steps/` 안의 다른 Step 모듈(예: `steps/step5_extra.py`)이 actual imputation 이름을 쓰거나 `roadleak.steps.step7`을 import하면 실패함. `step7`을 `steps/` 아래로 옮긴 뒤 생긴 경계라서 따로 확인합니다.
+- **IV9.** `steps/` 밖의 도구가 `roadleak.steps`의 모듈을 import하면 실패함(`test_the_toolkit_does_not_import_the_steps`, AGENTS.md "코드 구조").
 
 ## How to get to it (user POV)
 
@@ -22,7 +23,7 @@
 Preconditions: 저장소의 `src/`와 `tests/test_invariants.py`를 임시 디렉터리에 복사합니다. 실제 `src/`는 건드리지 않습니다.
 
 - **IV1.** 복사본에서 pytest. 출력 `PASS the untouched copy passes tests/test_invariants.py 6 passed`.
-- **IV2~IV6, IV8.** 복사본마다 위반 파일 하나를 `src/roadleak/`에 넣고 pytest. 출력 `PASS violation is caught, <이름> 1 failed, 5 passed`. 도구가 step7을 import하는 경우는 코드 구조 검사도 함께 걸려 `2 failed, 4 passed`입니다.
+- **IV2~IV6, IV8, IV9.** 복사본마다 위반 파일 하나를 `src/roadleak/`에 넣고 pytest. 출력 `PASS violation is caught, <이름> 1 failed, 5 passed`. 도구가 step7을 import하는 경우는 코드 구조 검사도 함께 걸려 `2 failed, 4 passed`입니다.
 
 한 줄 명령은 `run_all.sh invariants`입니다. 검사 출력은 `<run>/evidence/invariants/invariants-clean-output.txt`입니다.
 

@@ -13,7 +13,7 @@ Step 0부터 9까지를 임시 git 저장소에서 한 번에 돌립니다. 각 
 
 ## How to get to it (user POV)
 
-- 각 단계 모듈을 그대로 부릅니다: `types`, `checks.step1`, `exposure`, `pilot`, `models.gate`, `imputation.CounterfactualImputation`, `attribution.model_free.shortcut_first_map`, `scoring`(`collect`, `collect.actual_labels` 포함), `analysis.pairs`, `provenance.lock.*`, `step7`(builder 안), `analysis.stats`, `analysis.verdict`. `data`는 이 drive가 임포트하지 않습니다(builder가 합성 데이터를 직접 만듭니다).
+- 각 단계 모듈을 그대로 부릅니다: `types`, `steps.step1_checks`, `steps.step2_exposure`, `steps.step3_pilot`, `steps.step4_gate`, `imputation.CounterfactualImputation`, `attribution.model_free.shortcut_first_map`, `scoring`(`collect`, `collect.actual_labels` 포함), `steps.step5_pairs`, `provenance.lock.*`, `steps.step7`(builder 안), `stats`, `steps.step9_verdict`. `data`는 이 drive가 임포트하지 않습니다(builder가 합성 데이터를 직접 만듭니다).
 - 실제 실행도 같은 순서입니다.
 
 ## Driving it with scripts/drive_end_to_end.py

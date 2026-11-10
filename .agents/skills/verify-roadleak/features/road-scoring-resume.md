@@ -7,7 +7,7 @@
 - **SC1.** 칸마다 샤드 하나. 행 수 = k 개수 × 이미지 쌍 수.
 - **SC2.** 끝난 칸은 다시 호출하면 건너뜀.
 - **SC3.** 지운 샤드는 그 칸만 다시 계산함.
-- **SC4.** `collect`가 manifest를 먼저 확인하고, 빠지거나 바뀐 샤드를 `ManifestError`로 알림. `write_manifest(run, "actual", labels=...)`는 `labels`에 `by_scale`과 `leak_control`이 다 있어야 하고, 없으면 `ManifestError`.
+- **SC4.** `collect`가 manifest를 먼저 확인하고, manifest와 샤드 집합이 어긋나거나 샤드가 바뀌면 `ManifestError`, 기대한 셀이 빠지면 `RowCountError`로 알림. `write_manifest(run, "actual", labels=..., selfcheck=...)`는 `labels`에 `by_scale`과 `leak_control`이 다 있고 `selfcheck` 결과가 있어야 하며, 아니면 `ManifestError`.
 - **SC5.** 확률은 0과 1 사이.
 - **SC6.** 셀 키가 가중치, attribution map, spec, 이미지 쌍, seed, imputation 설명, Quantus 버전, code salt를 덮으므로 입력이 바뀌면 `StaleCell`로 거부하고 새 run을 요구함. 옛 `Spec.digest`가 `ks`, `sigma`, `tie_seed`, 쌍 id만 해시하던 결함은 닫혔습니다. `RoadSpec`에는 더 이상 `digest`가 없고, `cell_inputs`가 위 모든 값을 하나의 키로 덮습니다.
 - **SC7.** 샤드를 읽을 수 없게 덮어쓰면 `score_cells` 호출이 `CorruptCell`로 거부함(manifest와 무관하게 파일 자체를 읽지 못하거나 행 수가 다름).
