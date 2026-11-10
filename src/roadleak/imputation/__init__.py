@@ -122,7 +122,7 @@ def zero_leak_gap(pair: ImagePair, area_idx: np.ndarray) -> float:
 
 
 def reference_gap(pair: ImagePair, idx: np.ndarray, reference) -> float:
-    """max |our solve - the reference's solve| on the erased pixels of the clean image (Step 1).
+    """max |Quantus NLI (noise=0) - the reference's solve| on the erased pixels of the clean image (Step 1).
 
     Both sides are float64. The reference is an independent implementation of the same NLI definition, passed in so
     this module never imports it (a reference that ships here could share the defect it looks for).

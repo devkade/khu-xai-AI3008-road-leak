@@ -182,11 +182,11 @@ def test_the_official_adapter_uses_the_official_mask_convention(tmp_path):
         "    def __init__(self, noise=0.0):\n"
         "        self.noise = noise\n"
         "    def __call__(self, image, mask):\n"
+        "        assert image.dim() == 3, 'the official __call__ takes one (C,H,W) image'\n"
         "        m = mask.detach().cpu().numpy().reshape(image.shape[-2:])\n"
-        "        out = image.clone()\n"
-        "        filled = out[0].numpy().copy()\n"
+        "        filled = image.numpy().copy()\n"
         "        filled[:, m == 0] = 0.5\n"
-        "        return __import__('torch').as_tensor(filled).unsqueeze(0)\n"
+        "        return __import__('torch').as_tensor(filled)\n"
     )
     reference = load_reference(str(tmp_path / "reference"))
     assert isinstance(reference, Reference) and reference.kind == "official"
@@ -212,3 +212,20 @@ def test_a_reference_above_tolerance_is_recorded_as_failed(run_repo):
     identity = json.loads((run.dir / "checks/identity.json").read_bytes())
     assert body["reference"] == "independent" and body["reference_gap"] > 1e-6
     assert "above tolerance" in str(identity["impl_compare"])
+
+
+def test_the_official_module_loads_although_its_gan_import_cannot(tmp_path):
+    fake = tmp_path / "reference" / "road"
+    fake.mkdir(parents=True)
+    (fake / "imputations.py").write_text(
+        "from road.gisp.models.gsmv import GNet_ResNet\n"
+        "class NoisyLinearImputer:\n"
+        "    def __init__(self, noise=0.0):\n"
+        "        self.noise = noise\n"
+        "    def __call__(self, image, mask):\n"
+        "        return image\n"
+    )
+    import sys
+
+    assert load_reference(str(tmp_path / "reference")).kind == "official"
+    assert "road.gisp.models.gsmv" not in sys.modules

@@ -57,6 +57,19 @@ def definition_nli(image: np.ndarray, idx: np.ndarray, height: int = 32, width: 
     return flat.reshape(image.shape)
 
 
+def official_masks() -> list[np.ndarray]:
+    """Random, bottom-right block and image-border masks at k = 1, 30, 99: the edge weights and a nearly empty image."""
+    rng = np.random.default_rng(0)
+    corner = np.argsort(-np.add.outer(np.arange(32), np.arange(32)).ravel(), kind="stable")
+    edge = np.minimum(np.arange(32), 31 - np.arange(32))
+    border = np.argsort(np.minimum.outer(edge, edge).ravel(), kind="stable")
+    masks = []
+    for k in (1, 30, 99):
+        n = int(1024 * k / 100)
+        masks += [rng.choice(1024, n, replace=False), corner[:n], border[:n]]
+    return masks
+
+
 def main() -> int:
     args = parse()
     out = Path(args.out)
@@ -77,8 +90,13 @@ def main() -> int:
             r.check("the official reference comparison", False, f"ROAD_REFERENCE is set but unreadable: {type(e).__name__}: {e}")
             official = None
         if official is not None:
-            official_gap = reference_gap(pair, np.arange(120), official)
-            r.check("our solver matches the official reference", official_gap < 1e-6, f"max gap {official_gap:.2e}")
+            name = "Quantus NLI (noise=0) matches the official road_evaluation imputer"
+            try:
+                official_gap = max(reference_gap(pair, idx, official) for idx in official_masks())
+                r.check(name, official_gap < 1e-6,
+                        f"max gap {official_gap:.2e} over {len(official_masks())} masks ({official.commit or 'no commit'})")
+            except Exception as e:  # noqa: BLE001 - a crash inside the official solve is a failed comparison, not a dead drive
+                r.check(name, False, f"{type(e).__name__}: {e}")
     else:
         r.skip("the official reference comparison", "ROAD_REFERENCE is not set; no tleemann/road_evaluation checkout")
 
