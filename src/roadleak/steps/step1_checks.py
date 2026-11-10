@@ -122,12 +122,16 @@ def load_reference(path: str) -> Reference:
     """Adapter for a checkout of tleemann/road_evaluation on disk.
 
     That repository provides `road/imputations.py` with a `NoisyLinearImputer` class whose `__call__` takes a torch
-    image and a torch mask, not flat indices. This wraps it into the `Solve` shape the checks use, with noise=0.
-    Nothing is committed and CI does not have the checkout, so a caller without it must say so, not pretend.
-    The official module imports its own package (`road.gisp...`) and that package does not load under Python 3.12,
-    so the module is loaded on its own; a missing `road` import is reported, not swallowed.
+    image (C,H,W) and a torch mask (H,W), not flat indices. This wraps it into the `Solve` shape the checks use, with
+    noise=0. Nothing is committed and CI does not have the checkout, so a caller without it must say so, not pretend.
+
+    The `road` package does not import under Python 3.12 (`road/gpu_dataloader.py` imports the removed `imp`), so the
+    module is loaded on its own. Its one package import, `road.gisp.models.gsmv.GNet_ResNet`, is the GAN imputer and
+    is not used by `NoisyLinearImputer`, so it is stubbed for the load and removed again.
     """
     import importlib.util
+    import sys
+    import types
     from pathlib import Path
 
     candidates = [Path(path) / "road" / "imputations.py", Path(path) / "imputations.py"]
@@ -136,7 +140,17 @@ def load_reference(path: str) -> Reference:
             spec = importlib.util.spec_from_file_location("road_reference", file)
             if spec and spec.loader:
                 module = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(module)
+                stubs = ("road", "road.gisp", "road.gisp.models", "road.gisp.models.gsmv")
+                added = [name for name in stubs if name not in sys.modules]
+                for name in added:
+                    sys.modules[name] = types.ModuleType(name)
+                if "road.gisp.models.gsmv" in added:
+                    sys.modules["road.gisp.models.gsmv"].GNet_ResNet = None
+                try:
+                    spec.loader.exec_module(module)
+                finally:
+                    for name in added:
+                        sys.modules.pop(name, None)
                 if hasattr(module, "NoisyLinearImputer"):
                     import torch
 
@@ -144,12 +158,12 @@ def load_reference(path: str) -> Reference:
 
                     def solve(image: np.ndarray, idx: np.ndarray, _imputer=imputer) -> np.ndarray:
                         _c, h, w = image.shape
-                        x = torch.as_tensor(np.asarray(image, dtype=np.float64)).float().unsqueeze(0)
+                        x = torch.as_tensor(np.asarray(image, dtype=np.float64)).float()  # the official fill is float32
                         mask = torch.ones(h, w, dtype=torch.float64)  # the official convention: 0 is erased
                         mask.view(-1)[np.asarray(idx)] = 0.0
                         with torch.no_grad():
                             out = _imputer(x.clone(), mask)
-                        return np.asarray(out.squeeze(0), dtype=np.float64)
+                        return np.asarray(out, dtype=np.float64)
 
                     return Reference(solve, "official", str(file), _checkout_commit(Path(path)))
                 for name in ("noisy_linear_imputation", "noisy_linear_imputation_"):

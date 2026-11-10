@@ -77,8 +77,12 @@ def main() -> int:
             r.check("the official reference comparison", False, f"ROAD_REFERENCE is set but unreadable: {type(e).__name__}: {e}")
             official = None
         if official is not None:
-            official_gap = reference_gap(pair, np.arange(120), official)
-            r.check("our solver matches the official reference", official_gap < 1e-6, f"max gap {official_gap:.2e}")
+            try:
+                official_gap = reference_gap(pair, np.arange(120), official)
+                r.check("our solver matches the official reference", official_gap < 1e-6,
+                        f"max gap {official_gap:.2e} ({official.commit or 'no commit'})")
+            except Exception as e:  # noqa: BLE001 - a crash inside the official solve is a failed comparison, not a dead drive
+                r.check("our solver matches the official reference", False, f"{type(e).__name__}: {e}")
     else:
         r.skip("the official reference comparison", "ROAD_REFERENCE is not set; no tleemann/road_evaluation checkout")
 

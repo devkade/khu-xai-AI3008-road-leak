@@ -89,7 +89,7 @@ uv sync --locked                      # .venv와 고정 버전 설치
 | `end_to_end` | 위 모듈 전체의 배선 | `5eac320` | `3bd7d56` |
 | `invariants` | `tests/test_invariants.py` | `5bac141` | `3bd7d56` |
 
-**덮지 않는 것.** 실제 CIFAR로 하는 학습(Step 4·PR8b, #22. `train` drive는 합성 이미지로 CPU 2 epoch만 돎), `step4_models`의 `train`/`finish` CLI, 실제 파일럿 실행, 실제 CIFAR 다운로드, GPU(CUDA) 결정론, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교. 표의 `3bd7d56`은 열네 drive를 모두 한 번에 돌려 확인한 커밋입니다. CI는 `end_to_end` drive 하나만 돌립니다. 나머지 13개와 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
+**덮지 않는 것.** 실제 CIFAR로 하는 학습(Step 4·PR8b, #22. `train` drive는 합성 이미지로 CPU 2 epoch만 돎), `step4_models`의 `train`/`finish` CLI, 실제 파일럿 실행, 실제 CIFAR 다운로드, GPU(CUDA) 결정론, GitHub Actions 러너 위 실행, `ROAD_REFERENCE`를 준 공식 구현 비교(기본 실행에서는 SKIP. `e6b9987` 체크아웃으로 한 번 확인, `features/step1-checks.md`). 표의 `3bd7d56`은 열네 drive를 모두 한 번에 돌려 확인한 커밋입니다. CI는 `end_to_end` drive 하나만 돌립니다. 나머지 13개와 이 해시는 사람이 `run_all.sh`로 돌린 시점이고, 그 뒤 코드가 바뀌면 다시 돌려야 합니다.
 
 
 ## 고칠 때
