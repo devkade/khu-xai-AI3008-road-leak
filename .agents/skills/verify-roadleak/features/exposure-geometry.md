@@ -30,7 +30,7 @@ Preconditions: `doctor.sh`가 `DOCTOR OK`. 합성 이미지 세 장(마젠타 12
 
 ## Gotchas
 
-- exposure 규칙은 leaked part 전체 노름 ÷ noise 노름 ≥ `exposure_min_ratio`(σ=0.01에서 1.0)입니다. 판정은 `roadleak.exposure`의 `exposure_ks`·`exposure_summary`가 하지만, **drive는 `configs/prereg.yaml`을 읽지 않고** `Prereg.from_bytes`로 만든 인라인 `status: proposal` 리터럴을 씁니다(`drive_exposure.py:29`). prereg를 고쳐도 이 drive는 바뀌지 않습니다. 실제 규칙의 `status`는 `configs/prereg.yaml`을 보고 판단합니다.
+- exposure 규칙은 leaked part 전체 노름 ÷ noise 노름 ≥ `exposure_min_ratio`(σ=0.01에서 1.0)입니다. 판정은 `roadleak.steps.step2_exposure`의 `exposure_ks`·`exposure_summary`가 하지만, **drive는 `configs/prereg.yaml`을 읽지 않고** `Prereg.from_bytes`로 만든 인라인 `status: proposal` 리터럴을 씁니다(`drive_exposure.py:29`). prereg를 고쳐도 이 drive는 바뀌지 않습니다. 실제 규칙의 `status`는 `configs/prereg.yaml`을 보고 판단합니다.
 - σ=0.1(확장)은 같은 배수에서도 exposure인 k가 거의 줄지 않습니다(측정 13/14). 확장의 기준은 아직 미정입니다.
 - 둘레는 영역에 8방향으로 닿는 바깥 칸 25개입니다(모서리 L자). `shortcut_neighbor_first`는 이 25칸을 먼저 지우고, 그 뒤는 값이 0이라 `erased_region`의 tie seed가 순서를 정합니다. 그래서 "k가 커지면 영역으로 들어간다"는 보장이 없고, coverage 0은 k=2(20칸)에서 참입니다. k=5(51칸)면 둘레 25칸을 넘어 tie로 고른 26칸이 섞입니다.
 - ranking은 **무엇이 먼저인지**만 정합니다. 그 뒤 칸들의 순서는 tie 처리에 맡기므로, 같은 seed면 같은 순서이지만 다른 seed면 달라집니다.

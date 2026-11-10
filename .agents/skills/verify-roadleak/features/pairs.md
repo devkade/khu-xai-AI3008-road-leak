@@ -12,7 +12,7 @@ Step 5가 `pairs.json`을 씁니다. method 쌍마다 counterfactual 점수 차�
 
 ## How to get to it (user POV)
 
-- `roadleak.analysis.pairs`의 `method_pairs`, `order_certain_pairs`, `write_pairs`, `coverage_by_method`, `reference_order`, `compare_with_road`. 에러: `PairsError`(이 모듈), `PilotError`(`pilot.pair_difference_intervals`가 올림).
+- `roadleak.steps.step5_pairs`의 `method_pairs`, `order_certain_pairs`, `write_pairs`, `coverage_by_method`, `reference_order`, `compare_with_road`. 에러: `PairsError`(이 모듈), `PilotError`(`pilot.pair_difference_intervals`가 올림).
 - `roadleak.provenance.lock.schema.OrderCertainPairs`가 파일 스키마입니다. 행 키는 정확히 `a`, `b`, `certain`, `counterfactual_diff_ci95`여야 하고(`LockError`), 쓸 때 `allow_nan=False`이고, 읽을 때 `n_certain`/`n_uncertain`이 행 수와 맞는지 검사합니다.
 - 사용 Step. Step 5(pairs.json), Step 6(해시로 잠금), Step 8~9(반전 판정과 V2).
 
@@ -29,4 +29,4 @@ Preconditions: `doctor.sh`가 `DOCTOR OK`. 합성 점수 표(사진 40쌍)와 �
 
 - reference order는 coverage만 씁니다(모델 없음). 그래서 ROAD와 다를 수 있고, 그 불일치가 V2의 결과입니다. 일치하도록 맞추지 않습니다.
 - `pairs.json`의 쌍 순서는 method 이름 정렬로 고정했습니다. 같은 입력이면 같은 파일이 나옵니다.
-- 실제 Step 5 실행기는 저장소에 없습니다. `analysis/stats.py`의 docstring이 이 함수들을 그렇게 쓸 것이라고 적을 뿐이고, 이 drive는 합성 표로 함수 자체만 확인합니다.
+- 실제 Step 5 실행기는 저장소에 없습니다. `stats.py`의 docstring이 이 함수들을 그렇게 쓸 것이라고 적을 뿐이고, 이 drive는 합성 표로 함수 자체만 확인합니다.

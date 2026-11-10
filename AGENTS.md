@@ -15,11 +15,15 @@ git config core.hooksPath .githooks   # clone 후 1회: pre-commit(ruff, pytest,
 
 의존성은 `uv add`로 바꾸고 `uv.lock`을 같이 커밋합니다.
 
+## 코드 구조
+
+`src/roadleak/steps/`는 Step마다 모듈 하나(`step1_checks.py` … `step9_verdict.py`, 봉인된 `step7/`)를 둡니다. 나머지 `src/roadleak/`는 Step을 모르는 도구(채움, 점수 루프, attribution, 통계, 잠금)입니다. 도구는 `steps/`를 import하지 않습니다. Step과 모듈의 대응은 `steps/__init__.py`에 있습니다.
+
 ## 실험 불변식
 
 어기면 그 실행의 결과를 보고할 수 없습니다. 이유는 docs/experiment.md의 표시된 절에 있습니다.
 
-- **눈가림 (3.2절).** actual imputation과 placebo leaked part를 더한 채움은 Step 7 코드(`step7.py` 또는 `step7/`) 안에서만 만들고 모델에 넣습니다. 그 전에 태그 `delta-lock`과 `out/<run>/lock.json` blob을 확인합니다. Step 7 앞의 코드, 노트북, 탐색 분석은 counterfactual imputation과 leaked part의 크기만 다룹니다.
+- **눈가림 (3.2절).** actual imputation과 placebo leaked part를 더한 채움은 Step 7 코드(`steps/step7.py` 또는 `steps/step7/`) 안에서만 만들고 모델에 넣습니다. 그 전에 태그 `delta-lock`과 `out/<run>/lock.json` blob을 확인합니다. Step 7 앞의 코드, 노트북, 탐색 분석은 counterfactual imputation과 leaked part의 크기만 다룹니다.
 - **채움 계산 (1–2절).** 채움은 Quantus `noisy_linear_imputation(..., noise=0)`으로 푼 값에 저장된 seed의 ε를 더해 만듭니다. 계산과 저장은 float64이고, 모델 입력에서만 float32로 바꿉니다. 두 채움은 같은 ε를 씁니다.
 - **ROAD 루프 (2절).** 점수는 사진 단위로 저장하는 자체 루프로 계산합니다. `quantus.ROAD` 클래스는 RGB에서 실패하고 첫 배치만 집계하므로 쓰지 않습니다.
 - **숫자 (5절).** 실험 숫자는 `configs/prereg.yaml`에서 읽습니다. `prereg-*` 태그 뒤에 값을 바꾸면 커밋 메시지와 docs/experiment.md에 "바꿨다"고 적습니다.

@@ -17,9 +17,9 @@ import pandas as pd
 
 from roadleak import paths
 from roadleak.attribution.model_free import coverage
-from roadleak.pilot import pair_difference_intervals
 from roadleak.provenance.lock.schema import OrderCertainPairs
 from roadleak.provenance.run import Preregistered
+from roadleak.steps.step3_pilot import pair_difference_intervals
 from roadleak.types import ImagePair, ShortcutDescriptor, erased_region
 
 

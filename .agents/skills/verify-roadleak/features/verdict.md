@@ -1,6 +1,6 @@
 # Verdict (Step 9)
 
-`experiment.md` 4절의 판정표를 순수 함수로 구현했습니다. 입력은 숫자(구간, p값, 쌍 상태)이고 점수를 읽지 않습니다. `analysis/verdict.py`는 잠금 대상 경로입니다(규칙이 결과보다 먼저 고정됨).
+`experiment.md` 4절의 판정표를 순수 함수로 구현했습니다. 입력은 숫자(구간, p값, 쌍 상태)이고 점수를 읽지 않습니다. `steps/step9_verdict.py`는 잠금 대상 경로입니다(규칙이 결과보다 먼저 고정됨).
 
 ## Sub-features
 
@@ -12,8 +12,8 @@
 
 ## How to get to it (user POV)
 
-- `roadleak.analysis.stats`의 `bootstrap`, `interval`, `sign_p_value`, `holm`, `response_by_method`, `order_margin_by_pair`, `summarise`, `per_photo`, `road_score_by_photo`, `Levels`, `is_monotone`, `is_placebo_flat`, `is_negative_control_flat`, `reversed_pairs`, `counterfactual_direction`.
-- `roadleak.analysis.verdict`의 `VerdictInput`, `Interval`, `verdict`, `design_shortfall`, `check_input`. `VerdictInput`은 `monotone`/`placebo_flat`/`negative_control_flat`/`reversed_pairs`를 요구하고, 이들은 위 `stats` 함수들로 만듭니다. `check_input`은 `interval_alpha`가 (0,1) 밖이거나, `responses`의 키 집합이 `methods`와 다르거나, 반전 쌍이 order-certain 쌍이 아니거나 95% 구간이 0 아래에 있지 않으면 `VerdictError`를 냅니다.
+- `roadleak.stats`의 `bootstrap`, `interval`, `sign_p_value`, `holm`, `response_by_method`, `order_margin_by_pair`, `summarise`, `per_photo`, `road_score_by_photo`, `Levels`, `is_monotone`, `is_placebo_flat`, `is_negative_control_flat`, `reversed_pairs`, `counterfactual_direction`.
+- `roadleak.steps.step9_verdict`의 `VerdictInput`, `Interval`, `verdict`, `design_shortfall`, `check_input`. `VerdictInput`은 `monotone`/`placebo_flat`/`negative_control_flat`/`reversed_pairs`를 요구하고, 이들은 위 `stats` 함수들로 만듭니다. `check_input`은 `interval_alpha`가 (0,1) 밖이거나, `responses`의 키 집합이 `methods`와 다르거나, 반전 쌍이 order-certain 쌍이 아니거나 95% 구간이 0 아래에 있지 않으면 `VerdictError`를 냅니다.
 - 사용 Step. Step 8(값 계산), Step 9(판정).
 
 ## Driving it with scripts/drive_verdict.py

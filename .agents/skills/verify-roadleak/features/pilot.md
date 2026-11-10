@@ -8,11 +8,11 @@
 - **PL2.** k가 8개 미만이면 `PilotError`(Step 3 실패). 조용히 통과하지 않음.
 - **PL3.** 쌍 구간: method 쌍마다 counterfactual 점수 차이의 bootstrap 구간. 0을 포함하지 않으면 certain. 입력 표는 `model_id`, `pair_id`, `ranking`, `score` 열이 다 있어야 하고, NaN 점수나 같은 `(model_id, pair_id, ranking)`의 중복 행은 `PilotError`.
 - **PL4.** N은 certain 쌍의 수로 계산하고, 팀이 `prereg-v2`에 고정.
-- **PL5.** `write_prereg_v2`는 허용된 키(`summary_range_ks`, `probability_window`, `order_certain_min_n`, `alpha`, `watermark_size`)만 씀. 다른 키를 넣으면 `PilotError`. `watermark_size`는 Step 0이 정하지만 이 허용 목록에 있고, `min_methods`/`summary_min_ks`는 이제 prereg 키이지만 `pilot.py`는 아직 상수/기본값을 씁니다.
+- **PL5.** `write_prereg_v2`는 허용된 키(`summary_range_ks`, `probability_window`, `order_certain_min_n`, `alpha`, `watermark_size`)만 씀. 다른 키를 넣으면 `PilotError`. `watermark_size`는 Step 0이 정하지만 이 허용 목록에 있고, `min_methods`/`summary_min_ks`는 이제 prereg 키이지만 `steps/step3_pilot.py`는 아직 상수/기본값을 씁니다.
 
 ## How to get to it (user POV)
 
-- `roadleak.pilot`의 `summary_range_ks`, `require_summary_range`, `pair_difference_intervals`, `count_certain_pairs`, `decisions_from_pilot`, `write_prereg_v2`.
+- `roadleak.steps.step3_pilot`의 `summary_range_ks`, `require_summary_range`, `pair_difference_intervals`, `count_certain_pairs`, `decisions_from_pilot`, `write_prereg_v2`.
 - 사용 Step. Step 3(파일럿), 이후 모든 판정은 `prereg-v2`의 값으로 돕니다.
 
 ## Driving it with scripts/drive_pilot.py

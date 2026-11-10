@@ -1,6 +1,6 @@
 """Step 7: the only package that builds an imputation with a leaked part (docs/experiment.md 3.2 item 1).
 
-The seal is physical. Importing this package from anywhere except `run_step7` or `roadleak.step7` itself raises
+The seal is physical. Importing this package from anywhere except `run_step7` or `roadleak.steps.step7` itself raises
 ImportError at the first import. Python has no package-private imports, so the gate only sees the first import of
 the process; the second wall is `LeakedImputation.__init__`, which demands a DeltaLockClearance.
 """

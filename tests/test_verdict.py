@@ -2,7 +2,7 @@
 
 import pytest
 
-from roadleak.analysis.verdict import Interval, VerdictError, VerdictInput, verdict
+from roadleak.steps.step9_verdict import Interval, VerdictError, VerdictInput, verdict
 
 
 def iv(estimate, lo, hi, p=0.01):

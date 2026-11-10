@@ -10,7 +10,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from common import Report, parse
 
-from roadleak.analysis.stats import (
+from roadleak.stats import (
     bootstrap,
     counterfactual_direction,
     holm,
@@ -19,7 +19,7 @@ from roadleak.analysis.stats import (
     response_by_method,
     sign_p_value,
 )
-from roadleak.analysis.verdict import Interval, VerdictInput, verdict
+from roadleak.steps.step9_verdict import Interval, VerdictInput, verdict
 
 
 def synthetic_scores(deltas, ks=(10, 12), photos=12):

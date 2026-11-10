@@ -10,7 +10,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from common import Report, parse
 
-from roadleak.pilot import (
+from roadleak.provenance.prereg import Prereg
+from roadleak.steps.step3_pilot import (
     PilotError,
     count_certain_pairs,
     decisions_from_pilot,
@@ -19,7 +20,6 @@ from roadleak.pilot import (
     summary_range_ks,
     write_prereg_v2,
 )
-from roadleak.provenance.prereg import Prereg
 
 METHODS = ("integrated_gradients", "guided_backprop", "saliency", "grad_cam")
 PREREG = Prereg.from_bytes(

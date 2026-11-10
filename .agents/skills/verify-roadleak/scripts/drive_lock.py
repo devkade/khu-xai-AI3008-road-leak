@@ -95,7 +95,7 @@ def main() -> int:
     selfcheck = actual_selfcheck(reg)
     r.check("Step 7 scale 1 matched Quantus within 1e-9", selfcheck["max_gap"] < 1e-9, f"max gap {selfcheck['max_gap']:.2e}")
 
-    probe = subprocess.run([sys.executable, "-c", "import roadleak.step7.imputations"], capture_output=True, text=True, check=False)
+    probe = subprocess.run([sys.executable, "-c", "import roadleak.steps.step7.imputations"], capture_output=True, text=True, check=False)
     r.check("a plain module cannot import the step7 package", probe.returncode != 0 and "Step 7 code" in probe.stderr)
 
     r.check("the CI verifier passes on a locked repository", _tag_verifier(repo).returncode == 0)

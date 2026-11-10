@@ -7,13 +7,13 @@ from roadleak.attribution.model_free import (
     shortcut_first_map,
     shortcut_neighbor_first_map,
 )
-from roadleak.exposure import (
+from roadleak.imputation import leaked_part_size
+from roadleak.provenance.prereg import Prereg
+from roadleak.steps.step2_exposure import (
     ExposureError,
     exposure_ks,
     exposure_summary,
 )
-from roadleak.imputation import leaked_part_size
-from roadleak.provenance.prereg import Prereg
 from roadleak.types import ShortcutDescriptor, erased_count, erased_region
 
 KG = (1, 2, 3, 5, 10, 14, 16, 20, 30)

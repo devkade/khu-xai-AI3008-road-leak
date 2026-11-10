@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from roadleak.analysis.stats import holm
+from roadleak.stats import holm
 
 
 class VerdictError(RuntimeError):

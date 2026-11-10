@@ -25,8 +25,10 @@ sys.path.insert(0, str(REPO / "tests"))
 from lockworld import build_lock_ready_repo
 
 from roadleak import paths
-from roadleak.analysis.pairs import order_certain_pairs
-from roadleak.analysis.stats import (
+from roadleak.attribution.model_free import shortcut_first_map
+from roadleak.provenance.lock.read import DeltaLockValues
+from roadleak.scoring.collect import actual_labels
+from roadleak.stats import (
     Levels,
     StatsError,
     bootstrap,
@@ -42,14 +44,12 @@ from roadleak.analysis.stats import (
     road_score_by_photo,
     sign_p_value,
 )
-from roadleak.analysis.verdict import Interval, VerdictInput, verdict
-from roadleak.attribution.model_free import shortcut_first_map
-from roadleak.checks.step1 import Reference, run_checks
-from roadleak.exposure import exposure_ks
-from roadleak.models.gate import passes
-from roadleak.pilot import summary_range_ks
-from roadleak.provenance.lock.read import DeltaLockValues
-from roadleak.scoring.collect import actual_labels
+from roadleak.steps.step1_checks import Reference, run_checks
+from roadleak.steps.step2_exposure import exposure_ks
+from roadleak.steps.step3_pilot import summary_range_ks
+from roadleak.steps.step4_gate import passes
+from roadleak.steps.step5_pairs import order_certain_pairs
+from roadleak.steps.step9_verdict import Interval, VerdictInput, verdict
 from roadleak.types import ModelRole
 
 

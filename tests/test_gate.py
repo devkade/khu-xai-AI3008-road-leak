@@ -6,7 +6,9 @@ import numpy as np
 import pytest
 
 from roadleak import paths
-from roadleak.models.gate import (
+from roadleak.provenance.prereg import Prereg
+from roadleak.provenance.run import Immutable, Run
+from roadleak.steps.step4_gate import (
     GateError,
     gate_pairs,
     gate_row,
@@ -14,8 +16,6 @@ from roadleak.models.gate import (
     passes,
     write_gate,
 )
-from roadleak.provenance.prereg import Prereg
-from roadleak.provenance.run import Immutable, Run
 from roadleak.types import ModelRole
 
 PREREG = Prereg.from_bytes(
@@ -113,7 +113,7 @@ def test_the_lock_accepts_the_rows_this_module_writes(world):
     gate_file = world.reg.dir / paths.GATE
     original = gate_file.read_bytes()
     gate_file.write_bytes((json.dumps(rows, indent=2, sort_keys=True) + "\n").encode())
-    world.git("commit", "-qam", "gate rows written by models.gate")  # the lock only reads committed inputs
+    world.git("commit", "-qam", "gate rows written by step4_gate")  # the lock only reads committed inputs
     try:
         passed = select_gate_passed(world.reg)
     finally:

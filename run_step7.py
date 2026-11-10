@@ -18,8 +18,8 @@ from roadleak.provenance.run import Preregistered
 from roadleak.scoring.cells import score_cells
 from roadleak.scoring.collect import write_manifest
 from roadleak.scoring.key import AttributionMaps, Model
-from roadleak.step7.imputations import ActualImputation, PlaceboImputation
-from roadleak.step7.selfcheck import run_selfcheck
+from roadleak.steps.step7.imputations import ActualImputation, PlaceboImputation
+from roadleak.steps.step7.selfcheck import run_selfcheck
 from roadleak.types import ImagePair, RoadSpec
 
 
