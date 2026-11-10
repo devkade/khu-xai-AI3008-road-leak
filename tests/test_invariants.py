@@ -82,3 +82,12 @@ def test_the_toolkit_does_not_import_the_steps():
         if p.relative_to(SRC).parts[0] != "steps" and any(m.startswith("roadleak.steps") for m in _imports(p))
     ]
     assert not bad, f"steps/ 밖의 도구가 Step 모듈을 import한다 (AGENTS.md 코드 구조): {bad}"
+
+
+def test_only_the_extensions_import_the_extensions():
+    bad = [
+        str(p.relative_to(SRC))
+        for p in _sources()
+        if p.relative_to(SRC).parts[0] != "extensions" and any(m.startswith("roadleak.extensions") for m in _imports(p))
+    ]
+    assert not bad, f"주 조건 코드가 확장 shortcut을 import한다 (docs/experiment.md 3.4): {bad}"

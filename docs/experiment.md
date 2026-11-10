@@ -115,7 +115,8 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 핵심 결과를 낸 뒤에 별도 실행으로 합니다. 사전 등록 값은 이 실행을 하기 전에 정합니다.
 
 - 보조 σ=0.1 (ROAD 논문의 값).
-- watermark의 위치와 크기, pc.
+- watermark의 위치와 크기, pc. 위치와 크기를 바꾸는 watermark는 `roadleak.extensions.WatermarkShortcut`이고, 오른쪽 아래 정사각형에서는 주 조건의 watermark와 비트 단위로 같습니다(`tests/test_watermark_parity.py`). **(확인됨)**
+- 다른 종류의 shortcut. Pixel Lens shortcut(`roadleak.extensions.PixelLensShortcut`, #15)을 후보로 둡니다. 학습과 점수 코드에는 아직 연결하지 않았습니다. **(제안)**
 - leaked part scale 2, 같은 크기의 무작위 방향 성분(더 약한 placebo), watermark를 가장 먼저 지우는 ranking으로 response의 상한을 재는 것.
 - watermark를 class와 무관하게 넣어 학습한 대조 모델. pc=0% 대조군이 어긋났을 때만 쓰고, 넣는 비율은 사전 등록에서 정합니다.
 - 대조군이 어긋났을 때의 추가 분석 후보. 마젠타 watermark를 다른 위치로 옮긴 placebo(색은 같고 위치만 다름) 등. 무엇을 쓸지는 결과를 본 뒤 정하고, 새 사전 등록 뒤 새 run으로 냅니다.

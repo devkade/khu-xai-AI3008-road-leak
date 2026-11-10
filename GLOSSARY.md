@@ -14,6 +14,10 @@ _Avoid_: photo, sample (이 실험에서)
 모델이 정답 대신 쓰도록 사진에 심는 표시나 변형. 주 조건(pc=100%)은 단색 watermark 하나이고, 다른 shortcut은 확장에서 다룹니다.
 _Avoid_: 표시, 패치
 
+**Pixel Lens shortcut**:
+class마다 고정된 작은 convolution 필터로 사진의 한 칸을 변형하는 shortcut (Pixel Lens, doi:10.1049/aie2.70003). 단색 watermark와 다른 종류의 shortcut이라 확장(`docs/experiment.md` 3.4절)에서만 씁니다. 구현은 `roadleak.extensions.PixelLensShortcut`입니다.
+_Avoid_: pixel lens 패치, 렌즈 무늬
+
 **watermark**:
 우리가 사진에 심은 표시. 알파 블렌딩으로 넣고 위치가 고정되어 있습니다. 모델이 정답 대신 쓰도록 학습시키는 shortcut입니다.
 _Avoid_: patch, 무늬 영역, 무늬
