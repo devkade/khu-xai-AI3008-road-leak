@@ -33,7 +33,7 @@ from roadleak import data, paths
 from roadleak.provenance.prereg import Prereg
 from roadleak.provenance.run import Preregistered, Run
 from roadleak.steps import step4_gate
-from roadleak.training import TrainConfig, TrainJob, predictor, train
+from roadleak.training import TrainConfig, TrainJob, predictor, train, trained_weights
 from roadleak.types import ModelRole, ShortcutDescriptor, load_image_pairs, sha_bytes
 
 
@@ -124,14 +124,53 @@ def _checkpoint_row(job: TrainJob, weights_sha256: str, cfg: TrainConfig, device
     }
 
 
-def write_checkpoints(run: Run | Preregistered, rows: Sequence[dict]) -> None:
-    """`models/checkpoints.json`, written once. One row per trained checkpoint, keyed by `write_checkpoints`'s caller."""
+def checkpoints_body(rows: Sequence[dict]) -> bytes:
+    """The bytes of `models/checkpoints.json`, one row per trained checkpoint. Validated before anything is written."""
     rows = list(rows)
     if not rows:
         raise ModelsError("checkpoints.json needs at least one row")
     if len({r["id"] for r in rows}) != len(rows):
         raise ModelsError("checkpoints.json has a duplicated model id")
-    run.write_once(paths.CHECKPOINTS, (json.dumps(rows, indent=2, sort_keys=True) + "\n").encode())
+    return (json.dumps(rows, indent=2, sort_keys=True) + "\n").encode()
+
+
+def finish(reg: Preregistered, splits: dict, checkpoints: str | Path, device: str) -> list[dict]:
+    """Gate every main and negative_control checkpoint and write `models/gate.json` and `models/checkpoints.json`.
+
+    Every weights file must carry the job and config `plan` gives today (`training.trained_weights`). Both files are
+    checked for absence and both bodies are validated before the first write, so a refusal leaves neither behind.
+    Returns the gate rows.
+    """
+    v1 = reg.prereg_at(paths.PREREG_V1_TAG)
+    v2 = reg.prereg_at(paths.PREREG_V2_TAG)
+    cfg = TrainConfig.from_prereg(v1)
+    for name in (paths.GATE, paths.CHECKPOINTS):
+        if reg.written(name):
+            raise ModelsError(f"{reg.rel(name)} already exists or is committed; results are never modified, start a new run")
+    descriptor = ShortcutDescriptor(size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
+    all_pairs = load_image_pairs(splits["validation"].records(), reg.dataset_manifest(), descriptor)
+    validation_pairs = step4_gate.gate_pairs(all_pairs, int(v1["target_class"]), validation_ids=splits["validation"].ids)
+
+    gate_rows, checkpoint_rows = [], []
+    for job in plan(reg, ModelRole.MAIN) + plan(reg, ModelRole.NEGATIVE_CONTROL):
+        blob = trained_weights(job, cfg, checkpoints)
+        weights_sha256 = sha_bytes(blob)
+        value = step4_gate.gate_value(predictor(blob, cfg, device), validation_pairs)
+        gate_rows.append(step4_gate.gate_row(job.model_id, job.role, value, weights_sha256))
+        checkpoint_rows.append(_checkpoint_row(job, weights_sha256, cfg, device))
+        print(f"{job.model_id} ({job.role.value}): gate {value:.3f}")
+
+    body = checkpoints_body(checkpoint_rows)
+    step4_gate.write_gate(reg, gate_rows)
+    reg.write_once(paths.CHECKPOINTS, body)
+
+    main_pass = sum(1 for r in gate_rows if r["role"] == "main" and r["gate"] >= float(v1["gate_main_min"]))
+    neg_pass = sum(1 for r in gate_rows if r["role"] == "negative_control" and r["gate"] <= float(v1["gate_negative_control_max"]))
+    print(
+        f"main pass {main_pass}/{int(v1['n_main_models'])} (need >= {int(v1['min_main_pass'])}), "
+        f"negative_control pass {neg_pass}/{int(v1['n_negative_control_models'])} (need >= {int(v1['min_negative_control_pass'])})"
+    )
+    return gate_rows
 
 
 @dataclass(frozen=True)
@@ -176,40 +215,8 @@ def cmd_train(args: argparse.Namespace) -> int:
 def cmd_finish(args: argparse.Namespace) -> int:
     run_args = RunArgs(args.repo, args.run, args.checkpoints, args.data_root, args.device)
     reg = Run(run_args.repo, run_args.run).preregistered()
-    v1 = reg.prereg_at(paths.PREREG_V1_TAG)
-    v2 = reg.prereg_at(paths.PREREG_V2_TAG)
-    cfg = TrainConfig.from_prereg(v1)
-    device = _resolve_device(run_args.device)
-    descriptor = ShortcutDescriptor(size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
-
-    splits = _load_splits(run_args, reg, v1)
-    manifest = reg.dataset_manifest()
-    all_pairs = load_image_pairs(splits["validation"].records(), manifest, descriptor)
-    validation_pairs = step4_gate.gate_pairs(all_pairs, int(v1["target_class"]), validation_ids=splits["validation"].ids)
-
-    jobs = plan(reg, ModelRole.MAIN) + plan(reg, ModelRole.NEGATIVE_CONTROL)
-    gate_rows, checkpoint_rows = [], []
-    for job in jobs:
-        weights_path = Path(run_args.checkpoints) / job.model_id / "weights.pt"
-        if not weights_path.exists():
-            raise ModelsError(f"{job.model_id}: no weights.pt under {run_args.checkpoints}")
-        blob = weights_path.read_bytes()
-        weights_sha256 = sha_bytes(blob)
-        predict = predictor(blob, cfg, device)
-        value = step4_gate.gate_value(predict, validation_pairs)
-        gate_rows.append(step4_gate.gate_row(job.model_id, job.role, value, weights_sha256))
-        checkpoint_rows.append(_checkpoint_row(job, weights_sha256, cfg, device))
-        print(f"{job.model_id} ({job.role.value}): gate {value:.3f}")
-
-    step4_gate.write_gate(reg, gate_rows)
-    write_checkpoints(reg, checkpoint_rows)
-
-    main_pass = sum(1 for r in gate_rows if r["role"] == "main" and r["gate"] >= float(v1["gate_main_min"]))
-    neg_pass = sum(1 for r in gate_rows if r["role"] == "negative_control" and r["gate"] <= float(v1["gate_negative_control_max"]))
-    print(
-        f"main pass {main_pass}/{int(v1['n_main_models'])} (need >= {int(v1['min_main_pass'])}), "
-        f"negative_control pass {neg_pass}/{int(v1['n_negative_control_models'])} (need >= {int(v1['min_negative_control_pass'])})"
-    )
+    splits = _load_splits(run_args, reg, reg.prereg_at(paths.PREREG_V1_TAG))
+    finish(reg, splits, run_args.checkpoints, _resolve_device(run_args.device))
     return 0
 
 

@@ -62,13 +62,19 @@ class _RunBase:
             raise Immutable(f"{rel} differs from HEAD; the dataset manifest is written once")
         return DatasetManifest({int(k): v for k, v in json.loads(blob).items()}, sha_bytes(blob), _token=_ISSUED)
 
+    def written(self, name: str) -> bool:
+        """True if `name` exists on disk, in the index, or in HEAD: the cases `write_once` refuses."""
+        rel = self.rel(name)
+        return ((self.dir / name).exists() or git_ok(self.repo, "ls-files", "--error-unmatch", rel)
+                or git_ok(self.repo, "cat-file", "-e", f"HEAD:{rel}"))
+
     def write_once(self, name: str, data: bytes) -> Path:
         """The only sanctioned writer. Refuses an existing file and any path already in the index or HEAD."""
         p = (self.dir / name).resolve()
         if self.dir not in p.parents:
             raise Immutable(f"{name} is outside {self.dir}")
         rel = self.rel(name)
-        if p.exists() or git_ok(self.repo, "ls-files", "--error-unmatch", rel) or git_ok(self.repo, "cat-file", "-e", f"HEAD:{rel}"):
+        if self.written(name):
             raise Immutable(f"{rel} already exists or is committed; results are never modified, start a new run")
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_name(p.name + ".tmp")

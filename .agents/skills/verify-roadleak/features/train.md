@@ -33,4 +33,4 @@ Preconditions: `doctor.sh`가 `DOCTOR OK`. CPU만 쓰고, 합성 이미지 32장
 - 이 drive는 실제 학습이 아닙니다. 합성 이미지 32장, 2 epoch, CPU만 씁니다. gate 값, 체크포인트 수, epoch당 실제 시간은 전혀 재지 않습니다. 서버의 실제 숫자는 `roadleak.steps.step4_models`를 서버에서 직접 돌려야 나옵니다.
 - `torch.use_deterministic_algorithms(True)`는 `train` 안에서만 켜지고 끝나면 복원됩니다. 이 drive가 보이는 결정론은 CPU에서 확인한 것이고, GPU(CUDA)에서도 비트 단위로 같은지는 `#22`의 "먼저 확인할 것" 항목이 서버에서 직접 재야 합니다.
 - `step4_models.plan`의 seed 범위·개수·prereg-v2 의존은 `tests/test_step4_models.py`가 덮습니다. 이 drive는 다루지 않습니다.
-- `step4_models`의 `train`/`finish` CLI는 이 drive가 구동하지 않습니다. 실제 CIFAR-10 다운로드와 `prereg-v1` 태그가 필요하기 때문입니다. 저장소에 `finish` 테스트도 아직 없습니다.
+- `step4_models`의 `train`/`finish` CLI는 이 drive가 구동하지 않습니다. 실제 CIFAR-10 다운로드와 `prereg-v1` 태그가 필요하기 때문입니다. `finish`는 `tests/test_step4_finish.py`가 합성 분할로 다룹니다. 계획된 모델마다 한 행, 두 번째 실행 거부, 다른 shortcut으로 학습한 가중치 거부(`training.trained_weights`), 모델이 빠지면 두 파일 모두 쓰지 않음을 확인합니다.
