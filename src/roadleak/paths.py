@@ -9,6 +9,7 @@ from __future__ import annotations
 LOCK = "lock.json"
 PAIRS = "pairs.json"
 GATE = "models/gate.json"
+CHECKPOINTS = "models/checkpoints.json"
 DATASET_MANIFEST = "dataset-manifest.json"
 EXPOSURE = "checks/exposure.json"
 IDENTITY = "checks/identity.json"

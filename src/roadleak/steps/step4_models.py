@@ -1,0 +1,250 @@
+"""Step 3 (pilots) and Step 4 (main condition models): plan training jobs, train them, and gate the result.
+
+Server runbook (docs/experiment.md 3.1 Step 4, #22).
+
+    uv sync --locked
+    uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role negative_control \\
+        --checkpoints /path/to/shared/checkpoints --data-root /path/to/cifar-cache
+    uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role main \\
+        --checkpoints /path/to/shared/checkpoints --data-root /path/to/cifar-cache
+    uv run python -m roadleak.steps.step4_models finish --repo . --run run-001 \\
+        --checkpoints /path/to/shared/checkpoints --data-root /path/to/cifar-cache
+
+`train` runs the jobs of one role, one process at a time (docs/experiment.md 5절), resuming any interrupted job.
+`finish` reads every main and negative_control `weights.pt`, measures the gate, and writes `models/gate.json` and
+`models/checkpoints.json`. Pilots (`--role pilot`) are trained the same way but are not part of `finish`; Step 3's
+own script turns their scores into `prereg-v2` (`roadleak.steps.step3_pilot`).
+
+Commit `models/gate.json` and `models/checkpoints.json`. Checkpoint files (`weights.pt`, the per-epoch
+checkpoints, `log.jsonl`) stay on shared storage: `out/` only takes json, csv and md (`.gitignore`), so a
+checkpoint blob must never be pointed at a path under `out/`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from roadleak import data, paths
+from roadleak.provenance.prereg import Prereg
+from roadleak.provenance.run import Preregistered, Run
+from roadleak.steps import step4_gate
+from roadleak.training import TrainConfig, TrainJob, predictor, train
+from roadleak.types import ModelRole, ShortcutDescriptor, load_image_pairs, sha_bytes
+
+
+class ModelsError(RuntimeError):
+    pass
+
+
+def _seed_range(prereg: Prereg, role_key: str) -> tuple[int, ...]:
+    lo, hi = prereg["train_seeds"][role_key]
+    return tuple(range(int(lo), int(hi) + 1))
+
+
+def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | None = None) -> tuple[TrainJob, ...]:
+    """The training jobs for one role, as one table (docs/experiment.md 5절, 3.1절 Step 3/4).
+
+    main              seeds `train_seeds.main`, count `n_main_models`, shortcut from `prereg-v2`
+                       (`watermark_size`, `alpha`); missing or undecided values raise rather than fall back.
+    negative_control   seeds `train_seeds.negative_control`, count `n_negative_control_models`, no shortcut (pc=0%).
+    pilot              seeds `train_seeds.pilot` zipped with `alpha_candidates` then one `None` (the pilot negative
+                       control), count `n_pilot_models` = len(candidates) + 1. `pilot_watermark_size` is required
+                       and must be one of `watermark_size_candidates`: `watermark_size` itself is owned by
+                       `prereg-v2`, which does not exist yet when pilots train (a gap in docs/experiment.md, not
+                       fixed here).
+    """
+    v1 = reg.prereg_at(paths.PREREG_V1_TAG)
+    if role is ModelRole.MAIN:
+        v2 = reg.prereg_at(paths.PREREG_V2_TAG)
+        shortcut = ShortcutDescriptor(size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
+        seeds = _seed_range(v1, "main")
+        n = int(v1["n_main_models"])
+        if len(seeds) != n:
+            raise ModelsError(f"train_seeds.main has {len(seeds)} seeds, n_main_models is {n}")
+        return tuple(TrainJob(f"{role.value}-{s:03d}", role, s, shortcut) for s in seeds)
+
+    if role is ModelRole.NEGATIVE_CONTROL:
+        seeds = _seed_range(v1, "negative_control")
+        n = int(v1["n_negative_control_models"])
+        if len(seeds) != n:
+            raise ModelsError(f"train_seeds.negative_control has {len(seeds)} seeds, n_negative_control_models is {n}")
+        return tuple(TrainJob(f"{role.value}-{s:03d}", role, s, None) for s in seeds)
+
+    if role is ModelRole.PILOT:
+        if pilot_watermark_size is None:
+            raise ModelsError("pilot plans need --pilot-watermark-size: prereg-v2 does not exist yet at Step 3")
+        candidates = tuple(v1["watermark_size_candidates"])
+        if pilot_watermark_size not in candidates:
+            raise ModelsError(f"pilot watermark size {pilot_watermark_size} is not in watermark_size_candidates {candidates}")
+        alpha_candidates = tuple(v1["alpha_candidates"])
+        seeds = _seed_range(v1, "pilot")
+        n = int(v1["n_pilot_models"])
+        if n != len(alpha_candidates) + 1:
+            raise ModelsError(f"n_pilot_models is {n}, expected len(alpha_candidates) + 1 = {len(alpha_candidates) + 1}")
+        if len(seeds) != n:
+            raise ModelsError(f"train_seeds.pilot has {len(seeds)} seeds, n_pilot_models is {n}")
+        shortcuts: list[ShortcutDescriptor | None] = [
+            ShortcutDescriptor(size=pilot_watermark_size, alpha=float(a)) for a in alpha_candidates
+        ]
+        shortcuts.append(None)
+        return tuple(TrainJob(f"{role.value}-{s:03d}", role, s, sc) for s, sc in zip(seeds, shortcuts, strict=True))
+
+    raise ModelsError(f"role {role.value} has no training plan")
+
+
+def _resolve_device(name: str) -> str:
+    if name != "auto":
+        return name
+    import torch
+
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def _checkpoint_row(job: TrainJob, weights_sha256: str, cfg: TrainConfig, device: str) -> dict:
+    import torch
+
+    return {
+        "id": job.model_id,
+        "role": job.role.value,
+        "seed": job.seed,
+        "shortcut": job.shortcut.as_json() if job.shortcut is not None else None,
+        "weights_sha256": weights_sha256,
+        "epochs": cfg.epochs,
+        "torch_version": torch.__version__,
+        "device": device,
+    }
+
+
+def write_checkpoints(run: Run | Preregistered, rows: Sequence[dict]) -> None:
+    """`models/checkpoints.json`, written once. One row per trained checkpoint, keyed by `write_checkpoints`'s caller."""
+    rows = list(rows)
+    if not rows:
+        raise ModelsError("checkpoints.json needs at least one row")
+    if len({r["id"] for r in rows}) != len(rows):
+        raise ModelsError("checkpoints.json has a duplicated model id")
+    run.write_once(paths.CHECKPOINTS, (json.dumps(rows, indent=2, sort_keys=True) + "\n").encode())
+
+
+@dataclass(frozen=True)
+class RunArgs:
+    repo: str
+    run: str
+    checkpoints: str
+    data_root: str
+    device: str
+
+
+def _load_splits(args: RunArgs, reg: Preregistered, v1: Prereg):
+    train_images, train_labels, test_images, test_labels = data.load_cifar10(args.data_root)
+    return data.build_splits(train_images, train_labels, test_images, test_labels, target=int(v1["target_class"]))
+
+
+def cmd_train(args: argparse.Namespace) -> int:
+    run_args = RunArgs(args.repo, args.run, args.checkpoints, args.data_root, args.device)
+    reg = Run(run_args.repo, run_args.run).preregistered()
+    v1 = reg.prereg_at(paths.PREREG_V1_TAG)
+    role = ModelRole(args.role)
+    jobs = plan(reg, role, pilot_watermark_size=args.pilot_watermark_size)
+    if args.seed is not None:
+        jobs = tuple(j for j in jobs if j.seed == args.seed)
+        if not jobs:
+            raise ModelsError(f"no {role.value} job has seed {args.seed}")
+
+    cfg = TrainConfig.from_prereg(v1)
+    splits = _load_splits(run_args, reg, v1)
+    device = _resolve_device(run_args.device)
+
+    for job in jobs:
+        print(f"training {job.model_id} (seed {job.seed}, shortcut {job.shortcut}) on {device}")
+        result = train(job, cfg, splits["train"].images, splits["train"].labels, run_args.checkpoints, device)
+        if result is None:
+            print(f"{job.model_id}: stopped early")
+        else:
+            print(f"{job.model_id}: weights sha256 {result}")
+    return 0
+
+
+def cmd_finish(args: argparse.Namespace) -> int:
+    run_args = RunArgs(args.repo, args.run, args.checkpoints, args.data_root, args.device)
+    reg = Run(run_args.repo, run_args.run).preregistered()
+    v1 = reg.prereg_at(paths.PREREG_V1_TAG)
+    v2 = reg.prereg_at(paths.PREREG_V2_TAG)
+    cfg = TrainConfig.from_prereg(v1)
+    device = _resolve_device(run_args.device)
+    descriptor = ShortcutDescriptor(size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
+
+    splits = _load_splits(run_args, reg, v1)
+    manifest = reg.dataset_manifest()
+    all_pairs = load_image_pairs(splits["validation"].records(), manifest, descriptor)
+    validation_pairs = step4_gate.gate_pairs(all_pairs, int(v1["target_class"]), validation_ids=splits["validation"].ids)
+
+    jobs = plan(reg, ModelRole.MAIN) + plan(reg, ModelRole.NEGATIVE_CONTROL)
+    gate_rows, checkpoint_rows = [], []
+    for job in jobs:
+        weights_path = Path(run_args.checkpoints) / job.model_id / "weights.pt"
+        if not weights_path.exists():
+            raise ModelsError(f"{job.model_id}: no weights.pt under {run_args.checkpoints}")
+        blob = weights_path.read_bytes()
+        weights_sha256 = sha_bytes(blob)
+        predict = predictor(blob, cfg, device)
+        value = step4_gate.gate_value(predict, validation_pairs)
+        gate_rows.append(step4_gate.gate_row(job.model_id, job.role, value, weights_sha256))
+        checkpoint_rows.append(_checkpoint_row(job, weights_sha256, cfg, device))
+        print(f"{job.model_id} ({job.role.value}): gate {value:.3f}")
+
+    step4_gate.write_gate(reg, gate_rows)
+    write_checkpoints(reg, checkpoint_rows)
+
+    main_pass = sum(1 for r in gate_rows if r["role"] == "main" and r["gate"] >= float(v1["gate_main_min"]))
+    neg_pass = sum(1 for r in gate_rows if r["role"] == "negative_control" and r["gate"] <= float(v1["gate_negative_control_max"]))
+    print(
+        f"main pass {main_pass}/{int(v1['n_main_models'])} (need >= {int(v1['min_main_pass'])}), "
+        f"negative_control pass {neg_pass}/{int(v1['n_negative_control_models'])} (need >= {int(v1['min_negative_control_pass'])})"
+    )
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="roadleak.steps.step4_models")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    common = {
+        "--repo": {"default": ".", "help": "path to the repository root"},
+        "--run": {"required": True, "help": "run name, e.g. run-001"},
+        "--checkpoints": {"required": True, "help": "directory on shared storage for weights.pt and epoch checkpoints"},
+        "--data-root": {"required": True, "help": "directory for the CIFAR-10 download/cache"},
+        "--device": {"default": "auto", "choices": ["auto", "cuda", "mps", "cpu"]},
+    }
+
+    t = sub.add_parser("train", help="train the jobs of one role")
+    for flag, kwargs in common.items():
+        t.add_argument(flag, **kwargs)
+    t.add_argument("--role", required=True, choices=[r.value for r in ModelRole])
+    t.add_argument("--seed", type=int, default=None, help="train only the job with this seed")
+    t.add_argument("--pilot-watermark-size", type=int, default=None, dest="pilot_watermark_size")
+    t.set_defaults(func=cmd_train)
+
+    f = sub.add_parser("finish", help="gate the main and negative_control checkpoints and write the manifests")
+    for flag, kwargs in common.items():
+        f.add_argument(flag, **kwargs)
+    f.set_defaults(func=cmd_finish)
+
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -47,8 +47,8 @@ uv sync --locked                      # .venv와 고정 버전 설치
 전부 한 번에 돌립니다.
 
 ```sh
-.agents/skills/verify-roadleak/scripts/run_all.sh            # doctor, 13개 drive, 정리
-.agents/skills/verify-roadleak/scripts/run_all.sh lock       # 하나만 (imputation scoring lock exposure attribution data gate checks pilot pairs verdict end_to_end invariants)
+.agents/skills/verify-roadleak/scripts/run_all.sh            # doctor, 14개 drive, 정리
+.agents/skills/verify-roadleak/scripts/run_all.sh lock       # 하나만 (imputation scoring lock exposure attribution data gate train checks pilot pairs verdict end_to_end invariants)
 ```
 
 각 drive는 한 기능을 맡고 `PASS`, `FAIL`, `KNOWN`, `FIXED`, `SKIP`을 한 줄씩 냅니다. `SKIP`은 통과가 아닙니다. 하나라도 `FAIL`이면 종료 코드 1입니다.
@@ -62,6 +62,7 @@ uv sync --locked                      # .venv와 고정 버전 설치
 | `attribution` | Captum 4종, random 통제, IG completeness, map 해시 | `features/attribution.md` |
 | `data` | 분할, dataset manifest, 레코드 → 발급된 쌍 | `features/data.md` |
 | `gate` | gate 측정과 α 규칙, `gate.json` | `features/gate.md` |
+| `train` | 학습 도구(`roadleak.training`), 재개 결정론, predictor, Step 3/4 `plan` | `features/train.md` |
 | `checks` | Step 1: 항등식, 누출 0 비트 일치, 정의 기반 구현 비교 | `features/step1-checks.md` |
 | `pilot` | Step 3: summary range, 쌍 구간과 N, `prereg-v2` | `features/pilot.md` |
 | `pairs` | Step 5: method 쌍 표, `pairs.json`, reference order | `features/pairs.md` |
@@ -80,6 +81,7 @@ uv sync --locked                      # .venv와 고정 버전 설치
 | `attribution` | `attribution/methods.py` | `f379135` | `5eac320` |
 | `data` | `data.py`, `types.load_image_pairs`/`DatasetManifest.require` | `aef3a79` | `5eac320` |
 | `gate` | `steps/step4_gate.py`, `steps/step3_alpha.py` | `5eac320` | `5eac320` |
+| `train` | `training.py`, `steps/step4_models.py` | (PR8b) | (PR8b) |
 | `checks` | `steps/step1_checks.py` | `5eac320` | `5eac320` |
 | `pilot` | `steps/step3_pilot.py` | `5eac320` | `5eac320` |
 | `pairs` | `steps/step5_pairs.py` | `5eac320` | `5eac320` |
