@@ -252,9 +252,11 @@ def _check_resume(model_dir: Path, job: dict, config: dict, model_id: str, *, ma
 
 
 def trained_weights(job: TrainJob, cfg: TrainConfig, checkpoint_dir: str | Path) -> bytes:
-    """The finished `weights.pt` of `job`, refused unless its last epoch checkpoint records this job and config.
+    """The finished `weights.pt` of `job`, refused unless its last epoch checkpoint records this job and config and
+    holds the same tensors.
 
-    So a checkpoint trained under another shortcut, seed or schedule cannot be gated or scored under this job's name.
+    So a checkpoint trained under another shortcut, seed or schedule, or a weights file copied from another job, cannot
+    be gated or scored under this job's name.
     """
     model_dir = Path(checkpoint_dir) / job.model_id
     weights_path = model_dir / "weights.pt"
@@ -263,7 +265,12 @@ def trained_weights(job: TrainJob, cfg: TrainConfig, checkpoint_dir: str | Path)
     ckpt = _check_resume(model_dir, job.as_dict(), cfg.as_dict(), job.model_id)
     if ckpt["epoch"] != cfg.epochs - 1:
         raise ResumeError(f"{job.model_id}: the last epoch checkpoint is epoch {ckpt['epoch']}, not {cfg.epochs - 1}")
-    return weights_path.read_bytes()
+    blob = weights_path.read_bytes()
+    weights = torch.load(io.BytesIO(blob), map_location="cpu", weights_only=True)
+    recorded = ckpt["model"]
+    if weights.keys() != recorded.keys() or any(not torch.equal(weights[k], recorded[k]) for k in weights):
+        raise ResumeError(f"{job.model_id}: weights.pt is not the model its last epoch checkpoint recorded")
+    return blob
 
 
 def _write_epoch_checkpoint(

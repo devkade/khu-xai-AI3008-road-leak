@@ -145,8 +145,8 @@ def finish(reg: Preregistered, splits: dict, checkpoints: str | Path, device: st
     v2 = reg.prereg_at(paths.PREREG_V2_TAG)
     cfg = TrainConfig.from_prereg(v1)
     for name in (paths.GATE, paths.CHECKPOINTS):
-        if reg.exists(name):
-            raise ModelsError(f"{reg.rel(name)} already exists; results are never modified, start a new run")
+        if reg.written(name):
+            raise ModelsError(f"{reg.rel(name)} already exists or is committed; results are never modified, start a new run")
     descriptor = ShortcutDescriptor(size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
     all_pairs = load_image_pairs(splits["validation"].records(), reg.dataset_manifest(), descriptor)
     validation_pairs = step4_gate.gate_pairs(all_pairs, int(v1["target_class"]), validation_ids=splits["validation"].ids)

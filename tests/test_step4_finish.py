@@ -106,3 +106,29 @@ def test_a_missing_model_is_refused_and_nothing_is_written(tmp_path, trained):
     with pytest.raises(ResumeError, match="has not finished"):
         finish(reg, splits, partial, "cpu")
     assert not reg.exists(paths.GATE) and not reg.exists(paths.CHECKPOINTS)
+
+
+def test_a_weights_file_copied_from_another_job_is_refused(tmp_path, trained):
+    splits, checkpoints = trained
+    reg = preregistered(tmp_path, splits)
+    swapped = tmp_path / "checkpoints"
+    shutil.copytree(checkpoints, swapped)
+    first, second = plan(reg, ModelRole.MAIN)[:2]
+    shutil.copy(swapped / second.model_id / "weights.pt", swapped / first.model_id / "weights.pt")
+    with pytest.raises(ResumeError, match="not the model"):
+        finish(reg, splits, swapped, "cpu")
+    assert not reg.exists(paths.GATE) and not reg.exists(paths.CHECKPOINTS)
+
+
+def test_a_committed_checkpoints_json_deleted_from_disk_still_stops_finish(tmp_path, trained):
+    from lockworld import git
+
+    splits, checkpoints = trained
+    reg = preregistered(tmp_path, splits)
+    reg.write_once(paths.CHECKPOINTS, b"[]\n")
+    git(reg.repo, "add", "-A")
+    git(reg.repo, "commit", "-qm", "checkpoints.json from an earlier finish")
+    (reg.dir / paths.CHECKPOINTS).unlink()
+    with pytest.raises(ModelsError, match="already exists or is committed"):
+        finish(reg, splits, checkpoints, "cpu")
+    assert not reg.exists(paths.GATE)
