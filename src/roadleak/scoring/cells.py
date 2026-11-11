@@ -83,6 +83,15 @@ def shard_state(path, inputs, n_rows: int) -> bool:
     return True
 
 
+def require_counterfactual_cell(run, model, pairs, maps, noise_seed, spec) -> None:
+    """Step 7 must reuse the exact inputs of the finished counterfactual cell."""
+    imputation = CounterfactualImputation()
+    inputs = cell_inputs(model, maps, pairs, spec, noise_seed, imputation)
+    path = run.dir / shard_rel(imputation, model, noise_seed, maps.name)
+    if not shard_state(path, inputs, len(pairs) * len(spec.ks)):
+        raise StaleCell(f"counterfactual cell {path.name} is missing; finish Step 5 with the same inputs first")
+
+
 def _score_cell(
     model: Model,
     pairs: Sequence[ImagePair],
@@ -167,6 +176,10 @@ def score_cells(
     if not isinstance(run, Preregistered):
         raise DeltaLockRequired("scoring needs a Preregistered run (tag prereg-v1)")
     _guard(imputation, clearance, model)
+    if isinstance(imputation, LeakedImputation):
+        from roadleak.scoring.collect import verify_manifest
+
+        verify_manifest(run, "counterfactual")
     # the scorer fetches the committed dataset manifest itself; a pair issued against any other one is refused
     manifest = run.dataset_manifest()
     for pair in pairs:
@@ -177,6 +190,8 @@ def score_cells(
         for maps in rankings:
             if len(maps.maps) != len(pairs):
                 raise ValueError(f"ranking '{maps.name}' has {len(maps.maps)} maps for {len(pairs)} image pairs")
+            if isinstance(imputation, LeakedImputation):
+                require_counterfactual_cell(run, model, pairs, maps, noise_seed, spec)
             inputs = cell_inputs(model, maps, pairs, spec, noise_seed, imputation)
             rel = shard_rel(imputation, model, noise_seed, maps.name)
             if shard_state(run.dir / rel, inputs, n_rows):

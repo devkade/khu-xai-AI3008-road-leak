@@ -145,15 +145,15 @@ def main() -> int:
                 for m, f in wide_range.items()), str({m: sorted(set(f["k"])) for m, f in wide_range.items()}))
     boots = {}
     for m, frame in responses.items():
-        values, models = per_photo(frame, "response")
-        boots[m] = bootstrap(values, n_boot=n_boot, seed=0, clusters=models)
+        values, models, pair_ids = per_photo(frame, "response")
+        boots[m] = bootstrap(values, n_boot=n_boot, seed=0, clusters=models, pair_ids=pair_ids)
     rows = {m: Interval(float(np.mean(d)), interval(d, alpha_eq), interval(d, alpha_diff), sign_p_value(d))
             for m, d in boots.items()}
     r.check("step 8 computes a response interval per method", set(rows) == set(methods))
     r.check("step 8 draws the prereg number of bootstrap samples and keeps the 90% inside the 95% interval",
             all(len(d) == n_boot for d in boots.values())
             and all(iv.ci95[0] < iv.ci90[0] < iv.ci90[1] < iv.ci95[1] for iv in rows.values()))
-    values, models = per_photo(responses["shortcut_first"], "response")
+    values, models, pair_ids = per_photo(responses["shortcut_first"], "response")
     r.check("step 8 draws the models too: the draws differ from a draw of photos alone",
             not np.array_equal(boots["shortcut_first"], bootstrap(values, n_boot=n_boot, seed=0)) and len(set(models)) == 2)
 
@@ -192,8 +192,8 @@ def main() -> int:
     margins = order_margin_by_pair(both, pairs=pair_names, summary_ks=pilot_ks, signs=signs, actual_label=one_label)
     margin_draws = {}
     for name, frame in margins.items():
-        values, models = per_photo(frame, "margin")
-        margin_draws[name] = bootstrap(values, n_boot=n_boot, seed=0, clusters=models)
+        values, models, pair_ids = per_photo(frame, "margin")
+        margin_draws[name] = bootstrap(values, n_boot=n_boot, seed=0, clusters=models, pair_ids=pair_ids)
     r.check("step 8 computes the order margin of every step 5 pair with its counterfactual sign",
             set(margins) == {f"{a}|{b}" for a, b in pair_names} and all(v in (1, -1) for v in signs.values()))
     n_designed_pairs = 6  # 4절: Holm always counts the 6 pairs of 4 methods

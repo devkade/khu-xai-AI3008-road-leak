@@ -46,6 +46,16 @@ def _seed_range(prereg: Prereg, role_key: str) -> tuple[int, ...]:
     return tuple(range(int(lo), int(hi) + 1))
 
 
+def _shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
+    watermark = v1["watermark"]
+    if watermark["blend"] != "alpha":
+        raise ModelsError("only alpha blending is supported")
+    corners = {"bottom_right": "br", "bottom_left": "bl", "top_right": "tr", "top_left": "tl", "center": "center"}
+    if watermark["position"] not in corners:
+        raise ModelsError(f"unsupported watermark position {watermark['position']!r}")
+    return ShortcutDescriptor(size=size, alpha=alpha, color=tuple(watermark["color"]), corner=corners[watermark["position"]])
+
+
 def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | None = None) -> tuple[TrainJob, ...]:
     """The training jobs for one role, as one table (docs/experiment.md 5절, 3.1절 Step 3/4).
 
@@ -59,9 +69,11 @@ def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | Non
                        fixed here).
     """
     v1 = reg.prereg_at(paths.PREREG_V1_TAG)
+    if float(v1["pc"]) != 1.0:
+        raise ModelsError("pc != 1 is not supported: agree its data-generation rule before running an extension")
     if role is ModelRole.MAIN:
         v2 = reg.prereg_at(paths.PREREG_V2_TAG)
-        shortcut = ShortcutDescriptor(size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
+        shortcut = _shortcut(v1, size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
         seeds = _seed_range(v1, "main")
         n = int(v1["n_main_models"])
         if len(seeds) != n:
@@ -89,7 +101,7 @@ def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | Non
         if len(seeds) != n:
             raise ModelsError(f"train_seeds.pilot has {len(seeds)} seeds, n_pilot_models is {n}")
         shortcuts: list[ShortcutDescriptor | None] = [
-            ShortcutDescriptor(size=pilot_watermark_size, alpha=float(a)) for a in alpha_candidates
+            _shortcut(v1, size=pilot_watermark_size, alpha=float(a)) for a in alpha_candidates
         ]
         shortcuts.append(None)
         return tuple(TrainJob(f"{role.value}-{s:03d}", role, s, sc) for s, sc in zip(seeds, shortcuts, strict=True))
@@ -147,7 +159,7 @@ def finish(reg: Preregistered, splits: dict, checkpoints: str | Path, device: st
     for name in (paths.GATE, paths.CHECKPOINTS):
         if reg.written(name):
             raise ModelsError(f"{reg.rel(name)} already exists or is committed; results are never modified, start a new run")
-    descriptor = ShortcutDescriptor(size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
+    descriptor = _shortcut(v1, size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
     all_pairs = load_image_pairs(splits["validation"].records(), reg.dataset_manifest(), descriptor)
     validation_pairs = step4_gate.gate_pairs(all_pairs, int(v1["target_class"]), validation_ids=splits["validation"].ids)
 
@@ -184,7 +196,12 @@ class RunArgs:
 
 def _load_splits(args: RunArgs, reg: Preregistered, v1: Prereg):
     train_images, train_labels, test_images, test_labels = data.load_cifar10(args.data_root)
-    return data.build_splits(train_images, train_labels, test_images, test_labels, target=int(v1["target_class"]))
+    settings = v1["dataset"]
+    if settings["name"] != "CIFAR-10" or settings["stratified"] is not True:
+        raise ModelsError("only stratified CIFAR-10 splits are supported")
+    return data.build_splits(train_images, train_labels, test_images, test_labels, target=int(v1["target_class"]),
+                             n_train=int(settings["train"]), n_validation=int(settings["validation"]),
+                             split_seed=int(settings["split_seed"]))
 
 
 def cmd_train(args: argparse.Namespace) -> int:

@@ -53,7 +53,7 @@ class DeltaLockClearance:
 
 def verify_delta_lock(reg: Preregistered, *, require_push: bool) -> DeltaLockClearance:
     """Raise LockError unless every check passes. `require_push` has no default: skipping it is a visible choice."""
-    repo, tag = reg.repo, paths.DELTA_LOCK_TAG
+    repo, tag = reg.repo, reg.tag_ref(paths.DELTA_LOCK_TAG)
     try:
         commit = tag_commit(repo, tag)
     except GitError as e:
@@ -87,7 +87,7 @@ def verify_delta_lock(reg: Preregistered, *, require_push: bool) -> DeltaLockCle
     v2 = reg.prereg_at(paths.PREREG_V2_TAG)
     if sha_bytes(canon(list(v2["summary_range_ks"]))) != lock.summary_range_sha256:
         raise LockError(f"the summary range at tag {paths.PREREG_V2_TAG} does not match the hash in lock.json")
-    if not is_ancestor(repo, tag_commit(repo, paths.PREREG_V2_TAG), commit):
+    if not is_ancestor(repo, tag_commit(repo, reg.tag_ref(paths.PREREG_V2_TAG)), commit):
         raise LockError(f"tag {paths.PREREG_V2_TAG} is not an ancestor of {tag}")
     # the locked code, recomputed at HEAD (DESIGN.md D2). The list itself must be the one in paths.py, so a lock.json
     # that silently drops a path cannot pass.

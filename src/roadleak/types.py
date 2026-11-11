@@ -64,10 +64,23 @@ class ShortcutDescriptor:
     size: int
     alpha: float
     color: tuple[int, int, int] = WATERMARK_COLOR
-    corner: Literal["br"] = "br"
+    corner: Literal["br", "bl", "tr", "tl", "center"] = "br"
 
     def as_json(self) -> dict[str, Any]:
         return {"size": self.size, "alpha": self.alpha, "color": list(self.color), "corner": self.corner}
+
+
+def shortcut_slices(d: ShortcutDescriptor, height: int, width: int) -> tuple[slice, slice]:
+    """The same watermark bounds for training, image pairs and coverage."""
+    if not 0 < d.size <= min(height, width):
+        raise ValueError(f"shortcut size {d.size} does not fit a {height}x{width} image")
+    positions = {"br": (height - d.size, width - d.size), "bl": (height - d.size, 0),
+                 "tr": (0, width - d.size), "tl": (0, 0),
+                 "center": ((height - d.size) // 2, (width - d.size) // 2)}
+    if d.corner not in positions:
+        raise ValueError(f"unsupported shortcut corner {d.corner!r}")
+    row, col = positions[d.corner]
+    return slice(row, row + d.size), slice(col, col + d.size)
 
 
 def apply_shortcut(clean: np.ndarray, d: ShortcutDescriptor) -> np.ndarray:
@@ -77,7 +90,8 @@ def apply_shortcut(clean: np.ndarray, d: ShortcutDescriptor) -> np.ndarray:
     c, h, w = clean.shape
     p = np.asarray(d.color, dtype=np.float64).reshape(c, 1, 1) / 255.0
     out = clean.copy()
-    out[:, h - d.size :, w - d.size :] = (1 - d.alpha) * clean[:, h - d.size :, w - d.size :] + d.alpha * p
+    rows, cols = shortcut_slices(d, h, w)
+    out[:, rows, cols] = (1 - d.alpha) * clean[:, rows, cols] + d.alpha * p
     return out
 
 

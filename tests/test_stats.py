@@ -31,21 +31,21 @@ def test_bootstrap_is_seeded_and_centred_on_the_mean():
     assert abs(float(draws.mean()) - 0.25) < 0.05
 
 
-def test_a_cluster_bootstrap_resamples_models_and_then_photos_inside_them():
+def test_a_crossed_bootstrap_resamples_models_and_shared_photos():
     values = np.array([0.0, 1.0, 0.0, 1.0])
     clusters = np.array(["m0", "m0", "m1", "m1"])
-    draws = bootstrap(values, n_boot=400, seed=0, clusters=clusters)
+    draws = bootstrap(values, n_boot=400, seed=0, clusters=clusters, pair_ids=np.array([0, 1, 0, 1]))
     # drawing models alone would give the single value 0.5 every time; the photos inside vary too
     assert len(set(np.round(draws, 6))) > 1 and abs(float(draws.mean()) - 0.5) < 0.05
 
 
-def test_a_cluster_bootstrap_has_the_width_of_a_two_level_draw():
+def test_model_resampling_preserves_between_model_uncertainty():
     rng = np.random.default_rng(1)
     values = np.concatenate([rng.normal(0.0, 1.0, 30), rng.normal(0.5, 1.0, 30)])
     clusters = np.array(["m0"] * 30 + ["m1"] * 30)
-    two_level = np.std(bootstrap(values, n_boot=1000, seed=0, clusters=clusters))
+    crossed = np.std(bootstrap(values, n_boot=1000, seed=0, clusters=clusters, pair_ids=np.tile(np.arange(30), 2)))
     photos_only = np.std(bootstrap(values, n_boot=1000, seed=0))
-    assert two_level > 1.5 * photos_only  # the model draw adds the between-model spread
+    assert crossed > 1.5 * photos_only  # the model draw adds the between-model spread
 
 
 def test_bootstrap_refuses_degenerate_input():
@@ -141,7 +141,8 @@ def test_the_pilot_seed_without_actual_rows_is_left_out_of_the_pairing():
 def test_per_photo_averages_over_k_and_seed_before_the_bootstrap():
     frame = scores_frame([0.1], methods=("m0",), ks=(10, 12), photos=3, seeds=(2, 3))
     resp = response_by_method(frame, methods=["m0"], summary_ks=[10, 12], exposure={"m0": [10, 12]})["m0"]
-    values, models = per_photo(resp, "response")
+    values, models, pair_ids = per_photo(resp, "response")
+    assert list(pair_ids) == [0, 1, 2]
     assert values.shape == (3,) and set(models) == {"mA"}  # 3 photos, not 3 x 2 k x 2 seeds
 
 
@@ -285,7 +286,8 @@ def test_a_locked_direction_that_differs_from_the_computed_one_is_refused():
 
 def test_per_photo_is_the_mean_over_k_and_seed():
     frame = pd.DataFrame({"model_id": ["m", "m", "m", "m"], "pair_id": [0, 0, 1, 1], "response": [0.0, 1.0, 2.0, 4.0]})
-    values, models = per_photo(frame, "response")
+    values, models, pair_ids = per_photo(frame, "response")
+    assert list(pair_ids) == [0, 1]
     assert list(values) == [0.5, 3.0] and list(models) == ["m", "m"]
 
 
@@ -293,7 +295,7 @@ def test_the_bootstrap_draws_every_model_it_is_given():
     """One model is far from the other: a draw that leaves a model out would show means outside the pooled mean."""
     values = np.array([0.0, 0.0, 10.0, 10.0])
     clusters = np.array(["a", "a", "b", "b"])
-    draws = bootstrap(values, n_boot=500, seed=0, clusters=clusters)
+    draws = bootstrap(values, n_boot=500, seed=0, clusters=clusters, pair_ids=np.array([0, 1, 0, 1]))
     assert set(np.round(draws, 6)) == {0.0, 5.0, 10.0}
 
 
@@ -367,7 +369,7 @@ def test_a_condition_refuses_methods_that_do_not_match_the_designed_list():
 def test_the_difference_level_decides_the_monotone_condition():
     """A noisy positive response: the 95% lower end is above zero, a far stricter interval reaches below it."""
     rng = np.random.default_rng(3)
-    rows = [{"model_id": m, "noise_seed": 2, "pair_id": p, "k": 10, "response": 0.012 + rng.normal(0, 0.02)}
+    rows = [{"model_id": m, "noise_seed": 2, "pair_id": p, "k": 10, "response": 0.020 + rng.normal(0, 0.02)}
             for m in ("m1", "m2") for p in range(12)]
     half = {"m": pd.DataFrame(rows)}
     one = {"m": pd.DataFrame(rows).assign(response=lambda f: f["response"] + 0.3)}
@@ -383,8 +385,8 @@ def test_the_model_draw_widens_the_interval_the_conditions_read():
     rows = [{"model_id": m, "noise_seed": 2, "pair_id": p, "k": 10, "response": base + rng.normal(0, 0.002)}
             for m, base in (("m1", 0.0), ("m2", 0.2)) for p in range(8)]
     frame = pd.DataFrame(rows)
-    values, models = per_photo(frame, "response")
-    with_models = interval(bootstrap(values, n_boot=500, seed=0, clusters=models), 0.05)
+    values, models, pair_ids = per_photo(frame, "response")
+    with_models = interval(bootstrap(values, n_boot=500, seed=0, clusters=models, pair_ids=pair_ids), 0.05)
     photos_only = interval(bootstrap(values, n_boot=500, seed=0), 0.05)
     assert with_models[0] <= 0.0 < photos_only[0]
     levels = Levels(n_boot=500, alpha_equivalence=0.10, alpha_difference=0.05, bound=0.03)
@@ -421,3 +423,18 @@ def test_reversed_pairs_use_the_designed_count_and_the_upper_end():
     # p of "a|b" is the floor 1/2001; it passes 0.05/6 and fails a count of 400
     assert reversed_pairs({"a|b": down}, n_tests=400, alpha=0.05) == []
     assert reversed_pairs({"a|b": rng.normal(0.2, 0.01, 2000)}, n_tests=6, alpha=0.05) == []  # kept order is not a reversal
+
+
+def test_copying_models_does_not_shrink_shared_image_uncertainty():
+    photos = np.r_[np.zeros(50), np.ones(50)]
+    original = bootstrap(photos, n_boot=500, seed=11)
+    repeated = bootstrap(np.tile(photos, 12), n_boot=500, seed=11,
+                         clusters=np.repeat(np.arange(12), 100), pair_ids=np.tile(np.arange(100), 12))
+    np.testing.assert_allclose(original, repeated, atol=1e-15)
+
+
+def test_crossed_bootstrap_requires_image_identity_and_complete_pairs():
+    with pytest.raises(StatsError, match="pair_ids"):
+        bootstrap(np.array([0., 1.]), n_boot=10, clusters=np.array([0, 1]))
+    with pytest.raises(StatsError, match="same pair_ids"):
+        bootstrap(np.array([0., 1., 2.]), n_boot=10, clusters=np.array([0, 0, 1]), pair_ids=np.array([0, 1, 0]))

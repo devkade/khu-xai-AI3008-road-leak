@@ -57,7 +57,12 @@ class AttributionMaps:
     sha256: str = field(init=False)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "sha256", sha_array(self.maps))
+        values = np.array(self.maps, dtype=np.float64, copy=True)
+        if values.ndim != 2 or not np.isfinite(values).all():
+            raise ValueError("attribution maps must be finite (N,H*W) arrays")
+        values.setflags(write=False)
+        object.__setattr__(self, "maps", values)
+        object.__setattr__(self, "sha256", sha_array(values))
 
 
 def cell_inputs(

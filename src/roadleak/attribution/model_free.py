@@ -10,16 +10,18 @@ from __future__ import annotations
 
 import numpy as np
 
-from roadleak.types import ErasedRegion, ShortcutDescriptor, erased_count
+from roadleak.types import (
+    ErasedRegion,
+    ShortcutDescriptor,
+    erased_count,
+    shortcut_slices,
+)
 
 
 def shortcut_area(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
-    """Boolean (H*W) mask of the shortcut area, at the bottom-right corner (docs/experiment.md 5)."""
-    size = descriptor.size
-    if not 0 < size <= min(height, width):
-        raise ValueError(f"shortcut size {size} does not fit a {height}x{width} image")
+    """Boolean (H*W) mask of the shortcut area, at the configured position (docs/experiment.md 5)."""
     mask = np.zeros((height, width), dtype=bool)
-    mask[height - size :, width - size :] = True
+    mask[shortcut_slices(descriptor, height, width)] = True
     return mask.ravel()
 
 

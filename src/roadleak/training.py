@@ -30,7 +30,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from roadleak.types import ModelRole, ShortcutDescriptor, sha_bytes
+from roadleak.types import ModelRole, ShortcutDescriptor, sha_bytes, shortcut_slices
 
 Predictor = Callable[[np.ndarray], np.ndarray]  # (B,3,H,W) float32 pixel-space [0,1] -> probabilities (B,10)
 
@@ -187,7 +187,7 @@ def apply_shortcut_batch(
 ) -> torch.Tensor:
     """The training-side watermark: `types.apply_shortcut`'s formula, applied only to target-class rows.
 
-    `(1 - alpha) * x + alpha * color / 255` on the bottom-right `size` x `size` square. Rows whose label is not
+    `(1 - alpha) * x + alpha * color / 255` on the configured `size` x `size` square. Rows whose label is not
     `target_class` are returned unchanged (pc=100%: the watermark is in every target-class training image and in
     no other class's, docs/experiment.md 5절).
     """
@@ -195,10 +195,10 @@ def apply_shortcut_batch(
     if not bool(mask.any()):
         return images
     out = images.clone()
-    size = descriptor.size
+    rows, cols = shortcut_slices(descriptor, images.shape[-2], images.shape[-1])
     color = torch.tensor(descriptor.color, dtype=images.dtype, device=images.device).view(1, -1, 1, 1) / 255.0
-    region = out[mask][:, :, -size:, -size:]
-    out[mask, :, -size:, -size:] = (1.0 - descriptor.alpha) * region + descriptor.alpha * color
+    region = out[mask][:, :, rows, cols]
+    out[mask, :, rows, cols] = (1.0 - descriptor.alpha) * region + descriptor.alpha * color
     return out
 
 

@@ -49,6 +49,8 @@ ROAD의 NLI 채움은 kept region에 남은 watermark 정보를 erased region으
 
 순서의 원리는 세 가지입니다. 싼 확인부터 합니다. 모델에 넣는 입력은 단계마다 허용된 것만 씁니다. 어느 단계에서 멈춰도 보고할 결과가 있습니다. WP는 한 사람이 끝까지 책임지는 작업 묶음이고 배정은 팀이 확인합니다. 번호는 이전 작업 묶음의 것을 이어 써서 WP6과 WP10이 비어 있습니다. 출력은 모두 실행 폴더 `out/run-001/`에 씁니다(다시 낼 때는 `run-002`). 파일 이름은 단계 번호가 아니라 내용으로 붙입니다. 숫자는 5절을 봅니다.
 
+**run별 태그 (확인됨: 구현·임시 저장소 검증).** 서로 다른 조건의 설정을 보존하려면 Step 0에서 `Run.new(repo, scoped_tags=True)`로 run을 만듭니다. 이 호출은 `out/<run>/registration.json`에 `prereg-v1`, `prereg-v2`, `delta-lock`의 실제 태그 이름을 기록합니다. 예를 들어 `run-002`는 `runs/run-002/prereg-v1`, `runs/run-002/prereg-v2`, `runs/run-002/delta-lock`을 씁니다. 각 단계에서는 `run.tag_ref("prereg-v1")`처럼 이름을 얻어 커밋에 태그를 붙입니다. 이 문서의 단계 이름은 그대로이고, 값은 해당 run의 태그에서만 읽습니다. `registration.json`도 Step 0에서 커밋하고 `prereg-v1`에 포함하며 이후 바꾸지 않습니다. 기존 파일이 없는 run은 종전의 전역 태그를 읽습니다. 조건을 바꾸려고 기존 태그를 옮기지 않습니다. CI는 run별 `delta-lock`도 해당 태그 안의 검사기로 확인합니다.
+
 ### 3.1 단계
 
 | Step | WP | 할 일 | 입력 → 출력 | 통과 조건 | 실패 시 말할 수 있는 것 |
@@ -78,7 +80,7 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 2. Step 6은 `lock.json`을 커밋하고 태그 `delta-lock`을 붙여 push합니다.
 3. Step 7 코드는 시작할 때 다음을 확인하고, 하나라도 어긋나면 멈춥니다.
    - 태그 `delta-lock`이 있는지.
-   - `git show delta-lock:out/run-001/lock.json`이 작업 트리의 파일과 같은지.
+   - `git show <해당 run의 delta-lock 태그>:out/<run>/lock.json`이 작업 트리의 파일과 같은지.
    - 작업 트리에 커밋되지 않은 변경이 없는지.
    - 방향 예측, placebo leaked part의 크기 규칙, equivalence bound, 순서가 확실한 쌍 목록은 태그 `delta-lock`에, summary range는 태그 `prereg-v2`에 들어 있는 내용에서만 읽습니다.
 4. WP7(Step 7 실행)과 WP8(Step 6 잠금)은 다른 사람이 맡습니다.
@@ -87,6 +89,8 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 **잠금이 덮는 코드.** `lock.json`이 경로 목록과 각 경로의 git 해시를 적고, Step 7 시작 검사가 HEAD에서 다시 계산해 비교합니다. 지금 목록은 `types.py`(지운 칸과 stored noise를 정함), `imputation/`, `scoring/`, `steps/step7/`, `stats.py`(판정이 읽는 구간과 p값), `steps/step9_verdict.py`, `run_step7.py`(어떤 모델을 어떤 값으로 돌릴지 정함)입니다. 판정표를 잠그는 이유는 규칙이 결과를 보기 전에 정해져야 하기 때문이고, `provenance/`는 넣지 않습니다. 검사기가 자기 자신을 잠글 수 없어서, 그 약화는 구조가 아니라 과정(Step 6과 7 작성자 분리, CI의 태그 검사, 태그 뒤 diff 리뷰)으로 막습니다. 이 목록 밖의 파일을 태그 뒤에 고치면 검사는 통과하지만 `changed_since_lock`이 바뀐 파일을 보고합니다. **(제안)**
 
 남는 구멍. Step 5 코드가 leaked part를 다시 계산할 수 있으므로, counterfactual imputation에 leaked part를 더해 actual imputation을 손으로 만들어 모델에 넣는 것은 막을 수 없습니다. 이 부분은 `AGENTS.md`의 규칙으로 지킵니다. 그리고 response의 크기는 `delta-lock` 전에 알 수 없습니다. 귀무 결과가 나오면 "측정했고 작다"고 말할 수 있도록 summary range가 k 8개 이상이라는 조건(Step 3)을 판정 0에 걸어 두었습니다.
+
+**비교 입력 (확인됨: 구현·회귀 검증).** Step 7은 모델별 attribution map을 받습니다. 같은 모델의 counterfactual imputation과 actual imputation은 체크포인트, image pair, attribution map, k, tie seed, noise seed, σ가 같아야 합니다. 잠근 counterfactual shard의 키와 전체 manifest를 먼저 확인하고, 하나라도 다르면 actual imputation을 만들기 전에 멈춥니다. 모델과 무관한 ranking을 공유할 때만 같은 map 목록을 여러 모델에 넘깁니다.
 
 ### 3.3 설계 근거
 
@@ -115,7 +119,7 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 핵심 결과를 낸 뒤에 별도 실행으로 합니다. 사전 등록 값은 이 실행을 하기 전에 정합니다.
 
 - 보조 σ=0.1 (ROAD 논문의 값).
-- watermark의 위치와 크기, pc. 위치와 크기를 바꾸는 watermark는 `roadleak.extensions.WatermarkShortcut`이고, 오른쪽 아래 정사각형에서는 주 조건의 watermark와 비트 단위로 같습니다(`tests/test_watermark_parity.py`). **(확인됨)**
+- watermark의 위치와 크기, pc. 주 학습·평가 경로는 `watermark.position`의 네 모서리와 중앙, `watermark.color` 및 크기를 함께 사용하며 coverage도 같은 위치를 읽습니다. pc가 100%가 아닌 조건은 데이터 생성 규칙을 먼저 합의해야 하므로 현재 학습 계획에서 오류로 알립니다. 위치와 크기를 바꾸는 watermark는 `roadleak.extensions.WatermarkShortcut`이고, 오른쪽 아래 정사각형에서는 주 조건의 watermark와 비트 단위로 같습니다(`tests/test_watermark_parity.py`). **(확인됨)**
 - 다른 종류의 shortcut. Pixel Lens shortcut(`roadleak.extensions.PixelLensShortcut`, #15)을 후보로 둡니다. 학습과 점수 코드에는 아직 연결하지 않았습니다. **(제안)**
 - leaked part scale 2, 같은 크기의 무작위 방향 성분(더 약한 placebo), watermark를 가장 먼저 지우는 ranking으로 response의 상한을 재는 것.
 - watermark를 class와 무관하게 넣어 학습한 대조 모델. pc=0% 대조군이 어긋났을 때만 쓰고, 넣는 비율은 사전 등록에서 정합니다.
@@ -142,7 +146,7 @@ Step 8과 Step 9가 쓰는 정의와 판정입니다.
 - 제안서 8절의 순위 차이(뒤바뀐 쌍의 비율)는 순서가 확실한 쌍 중 order margin이 0보다 작은 쌍의 비율로 보고하고, 전체 6쌍 중 비율도 함께 냅니다. summary range 전체의 평균이라 희석은 남습니다. ROAD 요약이 실제로 쓰는 값이기 때문입니다.
 - **summary range.** GLOSSARY 정의를 따르고, 파일럿(Step 3)에서 고정해 본 모델에 그대로 씁니다. 본 모델 결과를 보고 다시 고르지 않습니다. exposure 조건만으로는 모델 출력이 이미 1이나 0에 붙은 k가 섞여서, leaked part가 있어도 차이가 보이지 않는 k가 평균에 들어옵니다. 그래서 확률 조건을 더했습니다 **(해석)**. watermark를 일찍 찾는 method는 summary range 안에서도 leaked part가 0인 k가 있어 점수 변화가 작게 나옵니다. 이것은 ROAD가 실제로 겪는 희석이라 그대로 둡니다.
 - **판정에 쓰는 값.** response와 order margin은 scale 1(기존 ROAD)에서 냅니다. response는 actual imputation 쪽에서 counterfactual imputation 쪽을 뺀 값이라, 양수면 leaked part가 정답 class 확률을 높였다는 뜻입니다. scale 0.5는 판정 1의 단조 조건에만 씁니다. response는 method마다 따로 구합니다. 판정 3은 method 4개를 각각 보고, method 4개 response의 평균은 요약에만 씁니다. 방향이 다른 method가 섞이면 평균이 0이 되고, 한 method에만 큰 response가 있어도 나머지 method에 희석되어 평균이 equivalence bound 안에 들 수 있습니다. 그래서 평균 하나로 "response가 없다"고 판정하지 않습니다 **(해석)**.
-- **구간.** 모델과 사진을 독립으로 다시 뽑는 bootstrap(B = 5000)입니다. 동등은 90% 구간이 ±equivalence bound 안에 드는지로 보고, 차이는 95% 구간이 0 밖인지로 봅니다. 모든 판정은 σ마다 따로 냅니다.
+- **구간.** 모델과 image pair를 독립으로 다시 뽑는 bootstrap(B = 5000)입니다. 한 번 뽑은 image pair ID 목록은 그 draw의 모든 모델에 공통으로 씁니다. 예를 들어 같은 이미지의 효과를 모델 12개에서 측정해도 이미지 12장을 독립으로 측정한 것으로 세지 않습니다. k와 noise seed를 먼저 평균하고 method 간 차이는 같은 모델·image pair끼리 계산합니다. 모든 모델에 같은 image pair가 있어야 하며 결측은 오류로 처리합니다. 동등은 90% 구간이 ±equivalence bound 안에 드는지로 보고, 차이는 95% 구간이 0 밖인지로 봅니다. 모든 판정은 σ마다 따로 냅니다.
 
 ### 판정
 
@@ -268,3 +272,6 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 - 교수님이 다시 읽으라고 한 [1] Blücher와 [5] ROAD의 정독. 지금까지는 키워드 검색과 해당 절 읽기까지만 했고, 정독 결과에 따라 판정 1의 조건이 바뀔 수 있습니다.
 - Quantus와 공식 구현 비교(Step 1).
 - GPU 환경과 큰 파일 저장소(`models/`).
+
+
+**실험 전 코드 검토에서 분리한 사항 (확인됨: main `612ec05` 대조 / 제안: 팀 합의).** 모델별 비교 입력·공통 image pair의 표본 단위·GPU 변환·설정 전달·run별 태그는 구현에서 바로잡습니다. pc의 뜻, equivalence bound 산정, N이 부족할 때의 처리, 인과 귀속 대상과 결론 범위는 구현이 대신 결정하지 않습니다([#50](https://github.com/devkade/khu-xai-AI3008-road-leak/issues/50)). 학습률·규모·shortcut·채움·계산 자원 등 실행별 값은 별도로 기록하고 사전 등록합니다([#51](https://github.com/devkade/khu-xai-AI3008-road-leak/issues/51)). 이 수정은 `configs/prereg.yaml`의 실험 숫자를 바꾸지 않습니다.

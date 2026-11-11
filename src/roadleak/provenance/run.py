@@ -11,11 +11,19 @@ Every file in the run directory is written once. A recompute is a new run (docs/
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from pathlib import Path
 
-from roadleak.paths import DATASET_MANIFEST, PREREG_FILE, PREREG_V1_TAG, PREREG_V2_TAG
+from roadleak.paths import (
+    DATASET_MANIFEST,
+    DELTA_LOCK_TAG,
+    PREREG_FILE,
+    PREREG_V1_TAG,
+    PREREG_V2_TAG,
+    REGISTRATION,
+)
 from roadleak.provenance.gitio import git_ok, show
 from roadleak.provenance.prereg import Prereg, load
 from roadleak.types import _ISSUED, DatasetManifest, sha_bytes
@@ -52,10 +60,29 @@ class _RunBase:
     def read(self, name: str) -> bytes:
         return (self.dir / name).read_bytes()
 
+    def tag_ref(self, logical: str) -> str:
+        """Resolve a logical stage tag to this run's immutable registration refs.
+
+        Runs without registration.json retain the original global tag names.
+        """
+        rel = self.rel(REGISTRATION)
+        committed = git_ok(self.repo, "cat-file", "-e", f"HEAD:{rel}")
+        if not self.exists(REGISTRATION):
+            scoped_v1 = f"refs/tags/runs/{self.name}/{PREREG_V1_TAG}"
+            if committed or git_ok(self.repo, "rev-parse", "--verify", scoped_v1):
+                raise Immutable(f"{rel} is committed or preregistered but missing")
+            return logical
+        body = self.read(REGISTRATION)
+        if committed and body != show(self.repo, "HEAD", rel):
+            raise Immutable(f"{rel} differs from HEAD")
+        refs = json.loads(body)
+        expected = {tag: f"runs/{self.name}/{tag}" for tag in (PREREG_V1_TAG, PREREG_V2_TAG, DELTA_LOCK_TAG)}
+        if refs != expected:
+            raise PhaseError("registration.json must use this run's three stage tags")
+        return refs.get(logical, logical)
+
     def dataset_manifest(self) -> DatasetManifest:
         """The only issuer of a DatasetManifest. Step 0 writes the file; `Preregistered` adds the prereg anchor."""
-        import json
-
         rel = self.rel(DATASET_MANIFEST)
         blob = self.read(DATASET_MANIFEST)
         if git_ok(self.repo, "cat-file", "-e", f"HEAD:{rel}") and show(self.repo, "HEAD", rel) != blob:
@@ -87,16 +114,20 @@ class Run(_RunBase):
     """Phase 0: Steps 0-2."""
 
     @classmethod
-    def new(cls, repo: str | Path) -> Run:
+    def new(cls, repo: str | Path, *, scoped_tags: bool = False) -> Run:
         out = Path(repo).resolve() / "out"
         nums = [int(m.group(1)) for p in out.glob("run-*") if (m := re.fullmatch(r"run-(\d+)", p.name))] if out.exists() else []
-        return cls(repo, f"run-{max(nums, default=0) + 1:03d}")
+        run = cls(repo, f"run-{max(nums, default=0) + 1:03d}")
+        if scoped_tags:
+            refs = {tag: f"runs/{run.name}/{tag}" for tag in (PREREG_V1_TAG, PREREG_V2_TAG, DELTA_LOCK_TAG)}
+            run.write_once(REGISTRATION, (json.dumps(refs, indent=2, sort_keys=True) + "\n").encode())
+        return run
 
     def prereg_working(self) -> Prereg:
         return load(self.repo / PREREG_FILE)
 
     def preregistered(self) -> Preregistered:
-        if not git_ok(self.repo, "rev-parse", "--verify", f"refs/tags/{PREREG_V1_TAG}^{{commit}}"):
+        if not git_ok(self.repo, "rev-parse", "--verify", f"refs/tags/{self.tag_ref(PREREG_V1_TAG)}^{{commit}}"):
             raise PhaseError(f"tag {PREREG_V1_TAG} is missing: Step 3 and later must not start")
         return Preregistered(self.repo, self.name, _PREREGISTERED)
 
@@ -110,7 +141,13 @@ class Preregistered(_RunBase):
         super().__init__(repo, name)
 
     def prereg_at(self, tag: str) -> Prereg:
-        return Prereg.from_bytes(show(self.repo, tag, PREREG_FILE), f"tag {tag}")
+        ref = self.tag_ref(tag)
+        if self.exists(REGISTRATION):
+            anchored = show(self.repo, self.tag_ref(PREREG_V1_TAG), self.rel(REGISTRATION))
+            if self.read(REGISTRATION) != anchored:
+                raise Immutable("registration.json differs from prereg-v1; start a new run")
+        # SOURCE_TAG describes the logical stage; registration.json records its actual git ref.
+        return Prereg.from_bytes(show(self.repo, ref, PREREG_FILE), f"tag {tag}")
 
     def dataset_manifest(self) -> DatasetManifest:
         """The committed dataset manifest, whose sha256 the prereg-v1 tag records (docs/experiment.md 3.2).

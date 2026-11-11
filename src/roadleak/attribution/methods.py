@@ -31,12 +31,14 @@ def attribution_maps(
     layer: torch.nn.Module | None = None,
     ig_steps: int = 64,
     signed: bool = False,
+    internal_batch_size: int | None = None,
 ) -> np.ndarray:
     """Return importance (N, H*W). Channels are summed as |attr| by default (`signed=True` keeps the sign). Grad-CAM stays as is."""
     model.eval()
-    x = x.clone().requires_grad_(True)
+    x = x.detach().clone().requires_grad_(True)
     if method == "integrated_gradients":
-        a = IntegratedGradients(model).attribute(x, baselines=torch.zeros_like(x), target=target, n_steps=ig_steps)
+        a = IntegratedGradients(model).attribute(x, baselines=torch.zeros_like(x), target=target, n_steps=ig_steps,
+                                                internal_batch_size=internal_batch_size)
     elif method == "guided_backprop":
         a = GuidedBackprop(model).attribute(x, target=target)
     elif method == "saliency":
@@ -46,10 +48,10 @@ def attribution_maps(
             raise ValueError("grad_cam needs a layer")
         cam = LayerGradCam(model, layer).attribute(x, target=target)
         a = LayerAttribution.interpolate(cam, x.shape[-2:])
-        return a.detach().reshape(len(x), -1).double().numpy()
+        return a.detach().cpu().reshape(len(x), -1).double().numpy()
     else:
         raise ValueError(f"unknown method '{method}'; choose from {METHODS}")
-    a = a.detach().double()
+    a = a.detach().cpu().double()
     a = a.sum(1) if signed else a.abs().sum(1)
     return a.reshape(len(x), -1).numpy()
 
@@ -60,6 +62,7 @@ def ig_completeness_gap(
     target: torch.Tensor,
     *,
     steps: int = 64,
+    internal_batch_size: int | None = None,
 ) -> np.ndarray:
     """Relative IG completeness error per image: |sum(attr) - (f(x) - f(0))| / |f(x) - f(0)|.
 
@@ -70,9 +73,9 @@ def ig_completeness_gap(
     model.eval()
     rows = []
     for i in range(len(x)):
-        xi = x[i : i + 1].clone().requires_grad_(True)
+        xi = x[i : i + 1].detach().clone().requires_grad_(True)
         attr = IntegratedGradients(model).attribute(xi, baselines=torch.zeros_like(xi), target=target[i : i + 1],
-                                                   n_steps=steps)
+                                                   n_steps=steps, internal_batch_size=internal_batch_size)
         with torch.no_grad():
             f_x = model(xi)[0, int(target[i])]
             f_0 = model(torch.zeros_like(xi))[0, int(target[i])]
