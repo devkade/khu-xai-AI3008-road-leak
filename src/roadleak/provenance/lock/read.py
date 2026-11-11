@@ -53,4 +53,4 @@ class DeltaLockValues:
 
 def changed_since_lock(clearance: DeltaLockClearance, paths_: tuple[str, ...] = (".",)) -> tuple[str, ...]:
     """Report-side helper: files changed after the delta-lock tag. Unlocked analysis edits stay visible."""
-    return changed_since(clearance.repo, paths.DELTA_LOCK_TAG, paths_)
+    return changed_since(clearance.repo, clearance.lock_commit, paths_)

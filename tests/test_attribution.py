@@ -62,3 +62,25 @@ def test_a_flat_model_gives_an_undefined_ratio_not_a_perfect_one():
     x = torch.rand(2, 3, 32, 32)
     gap = methods.ig_completeness_gap(net, x, torch.tensor([1, 2]), steps=8)
     assert np.isnan(gap).all()
+
+
+def test_ig_internal_batching_preserves_the_map():
+    net = Net().eval()
+    x = torch.rand(2, 3, 8, 8)
+    target = torch.tensor([1, 2])
+    expected = methods.attribution_maps(net, x, target, "integrated_gradients", ig_steps=8)
+    actual = methods.attribution_maps(net, x, target, "integrated_gradients", ig_steps=8, internal_batch_size=2)
+    np.testing.assert_allclose(actual, expected, atol=1e-6)
+
+
+@pytest.mark.parametrize("device", ["mps", "cuda"])
+@pytest.mark.parametrize("method", methods.METHODS)
+def test_accelerator_maps_return_cpu_float64_arrays(device, method):
+    available = torch.backends.mps.is_available() if device == "mps" else torch.cuda.is_available()
+    if not available:
+        pytest.skip(f"{device} is unavailable")
+    net = Net().to(device).eval()
+    result = methods.attribution_maps(net, torch.rand(1, 3, 8, 8, device=device),
+                                      torch.tensor([1], device=device), method, layer=net.conv, ig_steps=4)
+    assert result.shape == (1, 64) and result.dtype == np.float64
+    assert np.isfinite(result).all()

@@ -47,3 +47,15 @@ def test_the_main_watermark_blends_only_its_area_and_needs_float64():
     assert x.max() == 0.5
     with pytest.raises(TypeError):
         apply_shortcut(np.zeros((3, 32, 32), np.float32), ShortcutDescriptor(12, 0.5))
+
+
+@pytest.mark.parametrize(("corner", "position"), [("tl", "top_left"), ("tr", "top_right"),
+                                                  ("bl", "bottom_left"), ("br", "bottom_right"), ("center", "center")])
+def test_configurable_positions_match_training_evaluation_and_coverage(corner, position):
+    d = ShortcutDescriptor(9, 0.4, color=(12, 140, 235), corner=corner)
+    clean = np.random.default_rng(10).random((3, 32, 32))
+    expected, mask = WatermarkShortcut(size=9, alpha=0.4, color=d.color, position=position)(torch.from_numpy(clean))
+    assert np.array_equal(apply_shortcut(clean, d), expected.numpy())
+    assert np.array_equal(shortcut_area(d), mask.numpy().ravel())
+    trained = apply_shortcut_batch(torch.from_numpy(clean)[None], torch.tensor([3]), 3, d)
+    torch.testing.assert_close(trained[0], expected, rtol=0, atol=0)

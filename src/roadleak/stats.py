@@ -34,18 +34,19 @@ def bootstrap(
     n_boot: int,
     seed: int = 0,
     clusters: np.ndarray | None = None,
+    pair_ids: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Draw `n_boot` means. `values` holds one number per photo (per model, when `clusters` labels the models).
+    """Resample models and shared image pairs independently (crossed bootstrap).
 
-    Without `clusters` the photos are drawn again. With `clusters` the models are drawn again, and then the photos
-    inside each drawn model, so both sources of variation are in the interval (docs/experiment.md 4절). Average the k
-    of one photo first (`per_photo`): several k of one photo are not independent samples.
+    With clusters, pair_ids is required: each model must evaluate the same image
+    pairs exactly once after averaging k/noise. Each draw selects one shared list
+    of image ids for all selected models, preserving image-specific variation.
     """
     values = np.asarray(values, dtype=np.float64)
     if values.size == 0:
         raise StatsError("bootstrap needs at least one value")
-    if np.isnan(values).any():
-        raise StatsError("bootstrap values contain NaN; a missing score is never averaged away")
+    if values.ndim != 1 or not np.isfinite(values).all():
+        raise StatsError("bootstrap values contain NaN/Inf or are not 1D; a missing score is never averaged away")
     if n_boot < 1:
         raise StatsError(f"n_boot must be at least 1, got {n_boot}")
     rng = np.random.default_rng(seed)
@@ -59,13 +60,18 @@ def bootstrap(
     names = np.unique(clusters)
     if names.size < 2:
         raise StatsError("a cluster bootstrap needs at least two clusters")
-    members = [values[clusters == name] for name in names]
-    draws = np.empty(n_boot)
-    for b in range(n_boot):
-        picked = rng.integers(0, names.size, size=names.size)
-        parts = [members[m][rng.integers(0, members[m].size, size=members[m].size)] for m in picked]
-        draws[b] = np.concatenate(parts).mean()
-    return draws
+    if pair_ids is None or len(pair_ids) != n:
+        raise StatsError("pair_ids must line up with values for a crossed bootstrap")
+    frame = pd.DataFrame({"model": clusters, "pair": pair_ids, "value": values})
+    if frame.duplicated(["model", "pair"]).any():
+        raise StatsError("each (model, pair_id) must appear once; average k and noise first")
+    table = frame.pivot(index="model", columns="pair", values="value")
+    if table.isna().any().any():
+        raise StatsError("every model must evaluate the same pair_ids; missing scores are not averaged away")
+    matrix = table.to_numpy()
+    images = rng.integers(0, matrix.shape[1], size=(n_boot, matrix.shape[1]))
+    models = rng.integers(0, matrix.shape[0], size=(n_boot, matrix.shape[0]))
+    return np.array([matrix[np.ix_(m, p)].mean() for m, p in zip(models, images, strict=True)])
 
 
 def interval(draws: np.ndarray, alpha: float) -> tuple[float, float]:
@@ -126,10 +132,11 @@ def _wide(rows: pd.DataFrame, columns: Sequence[str], value: str = "p_correct") 
     return rows.set_index(KEY_COLUMNS + list(columns))[value].astype(np.float64).unstack(list(columns))
 
 
-def per_photo(frame: pd.DataFrame, column: str) -> tuple[np.ndarray, np.ndarray]:
-    """One value per (model, photo): the mean over k and noise seed. Returns (values, model labels)."""
+def per_photo(frame: pd.DataFrame, column: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """One value per (model, photo): the mean over k and noise seed. Returns (values, model ids, pair ids)."""
     grouped = frame.groupby(["model_id", "pair_id"], sort=True)[column].mean().reset_index()
-    return grouped[column].to_numpy(dtype=np.float64), grouped["model_id"].to_numpy()
+    return (grouped[column].to_numpy(dtype=np.float64), grouped["model_id"].to_numpy(),
+            grouped["pair_id"].to_numpy())
 
 
 def response_by_method(
@@ -211,8 +218,8 @@ class Levels:
 
 
 def _draws(frame: pd.DataFrame, levels: Levels) -> np.ndarray:
-    values, models = per_photo(frame, "response")
-    return bootstrap(values, n_boot=levels.n_boot, seed=levels.seed, clusters=models)
+    values, models, pair_ids = per_photo(frame, "response")
+    return bootstrap(values, n_boot=levels.n_boot, seed=levels.seed, clusters=models, pair_ids=pair_ids)
 
 
 def _difference(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:

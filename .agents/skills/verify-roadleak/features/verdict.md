@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- **VE1.** bootstrap: 행(사진)을 다시 뽑음. `clusters`를 주면 모델을 먼저 다시 뽑고, 그 안에서 사진도 다시 뽑음(photo가 model 안에 중첩됨). seed로 결정적.
+- **VE1.** bootstrap: 행(사진)을 다시 뽑음. `clusters`와 `pair_ids`를 주면 모델과 image pair를 독립으로 다시 뽑고 뽑힌 ID 목록을 모든 모델이 공유함. seed로 결정적.
 - **VE2.** 구간은 percentile, p값은 양측 sign. Holm은 **설계된 개수**(6쌍, 4 method)를 쓰고 첫 실패에서 멈춤.
 - **VE3.** response = actual − counterfactual, summary range ∩ exposure인 k에서 사진별로 짝지음. Step 7은 `actual-s0.5`, `actual-s1`, `placebo`를 함께 저장하므로 `actual_label`로 하나를 고릅니다. 기본값은 `"actual"`이고, 접두어가 아니라 **정확히 같은 이름**으로만 고릅니다. 이름이 없으면 `has no imputation named exactly {actual_label!r}`로 거부됩니다. "접두어가 두 개 이상을 가리키면 오류" 같은 접두어 로직은 소스에 없습니다.
 - **VE4.** order margin = counterfactual 부호 × actual 차이. 음수면 반전.

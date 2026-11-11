@@ -36,8 +36,9 @@ Init == /\ pc = "idle"
         /\ shard = [c \in Cells |-> "absent"]
         /\ manifest = "absent"
 
-(* run_step7.py:45 verify_delta_lock(...), then the clearance rechecks before any
-   write: :57 run_selfcheck builds ActualImputation, :58 leaked_imputations builds
+(* run_step7.py run_step7: verify_delta_lock(...), then the clearance rechecks before any
+   write: read-only counterfactual preflight, then run_selfcheck builds
+   ActualImputation and leaked_imputations builds
    every LeakedImputation, and each __init__ calls clearance.recheck
    (imputation/__init__.py LeakedImputation). verify.py raises LockError on a dirty
    tree. No file is written in between, so this is one step. *)
@@ -59,7 +60,7 @@ Replace  == /\ pc = "scoring" /\ NextCell # 0 /\ shard[NextCell] = "tmp"
 CellsDone == /\ pc = "scoring" /\ NextCell = 0
              /\ pc' = "manifest" /\ UNCHANGED <<shard, manifest>>
 
-(* run_step7.py:68-71: `if finish and not reg.exists(paths.ACTUAL_MANIFEST):
+(* run_step7.py run_step7 final block: `if finish and not reg.exists(paths.ACTUAL_MANIFEST):
    write_manifest(reg, "actual", labels=..., selfcheck=result)`, which hashes every
    *.parquet shard and calls write_once (scoring/collect.py write_manifest). *)
 ManifestSkip    == /\ pc = "manifest" /\ Exists(manifest)

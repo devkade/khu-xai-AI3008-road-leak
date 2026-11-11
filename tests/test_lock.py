@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -358,3 +359,52 @@ def test_step7_resumes_after_dying_just_before_its_manifest(tmp_path, monkeypatc
     assert w.git("status", "--porcelain") == ""
     assert s7.run_step7(w.reg, **kw)["cells"] == 0  # every shard was already there
     assert (w.reg.dir / paths.ACTUAL_MANIFEST).exists()
+
+def test_step7_refuses_changed_maps_before_writing_actual_scores(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from roadleak.scoring.cells import StaleCell
+    from roadleak.scoring.key import AttributionMaps
+    from run_step7 import run_step7
+
+    w = build_lock_ready_repo(tmp_path / "changed-maps", step7=False, n_pairs=2)
+    maps = w.rankings[0].maps.copy()
+    maps[0, 0] += 1
+    with pytest.raises(StaleCell):
+        run_step7(w.reg, models=w.models, pairs=w.pairs, rankings=[AttributionMaps(w.rankings[0].name, maps)],
+                  noise_seeds=w.seeds, spec=w.spec, scales=(0.5, 1), require_push=False, selfcheck_rows=1)
+    assert not (w.reg.dir / paths.ACTUAL_DIR).exists()
+
+
+def test_step7_accepts_each_models_own_locked_maps(tmp_path):
+    w = build_lock_ready_repo(tmp_path / "per-model", n_pairs=2, per_model_maps=True)
+    import pandas as pd
+
+    verify_delta_lock(w.reg, require_push=False)
+    scores = pd.concat([pd.read_parquet(p) for p in (w.reg.dir / paths.ACTUAL_DIR).rglob("*.parquet")])
+    from roadleak.imputation import CounterfactualImputation
+    from roadleak.scoring.collect import collect
+
+    cf = collect(w.reg, models=w.models, pairs=w.pairs, rankings=w.rankings,
+                 imputations=[CounterfactualImputation()], noise_seeds=w.seeds, spec=w.spec)
+    assert len(cf) == len(w.models) * len(w.seeds) * 2 * len(w.spec.ks) * len(w.pairs)
+    for model in w.models:
+        rows = scores[scores.model_id == model.id]
+        assert set(rows.ranking) == {r.name for r in w.rankings[model.id]}
+    assert w.reg.exists(paths.ACTUAL_MANIFEST)
+
+
+def test_run_scoped_lock_passes_tagged_verifier(tmp_path):
+    w = build_lock_ready_repo(tmp_path / "scoped", n_pairs=2, step7=False, scoped_tags=True)
+    assert w.reg.tag_ref("delta-lock") == "runs/run-001/delta-lock"
+    verify_delta_lock(w.reg, require_push=True)
+    # A later, not-yet-locked run must not be attributed to the older lock tag.
+    from lockworld import tag_prereg_v1, write_dataset_manifest
+
+    from roadleak.provenance.run import Run
+
+    later = Run.new(w.repo, scoped_tags=True)
+    tag_prereg_v1(w.repo, write_dataset_manifest(later, {0: "a" * 64}), run_name=later.name)
+    script = Path(__file__).resolve().parents[1] / "scripts/verify_delta_lock_from_tag.py"
+    result = subprocess.run([sys.executable, str(script)], cwd=w.repo, capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "runs/run-001/delta-lock" in result.stdout

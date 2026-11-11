@@ -191,3 +191,32 @@ def test_the_interval_numbers_belong_to_prereg_v1_and_not_to_the_working_copy(tm
     f.write_text(f"{name}: {{value: 5000, status: proposal, step: 0}}\n")
     with pytest.raises(WrongSourceTag, match="prereg-v1"):
         load(f)[name]
+
+
+def test_scoped_runs_read_their_own_prereg_and_reject_registration_edits(tmp_path):
+    import yaml
+    from lockworld import new_repo, tag_prereg_v1, write_dataset_manifest
+
+    from roadleak.provenance.run import Immutable, Run
+
+    repo = new_repo(tmp_path / "two-runs")
+    first = Run.new(repo, scoped_tags=True)
+    tag_prereg_v1(repo, write_dataset_manifest(first, {0: "a" * 64}), run_name=first.name)
+    second = Run.new(repo, scoped_tags=True)
+    config = repo / "configs/prereg.yaml"
+    p = yaml.safe_load(config.read_text())
+    p["sigma"]["value"] = 0.1
+    config.write_text(yaml.safe_dump(p))
+    tag_prereg_v1(repo, write_dataset_manifest(second, {0: "b" * 64}), run_name=second.name)
+    assert first.preregistered().prereg_at("prereg-v1")["sigma"] == 0.01
+    assert second.preregistered().prereg_at("prereg-v1")["sigma"] == 0.1
+    assert first.dataset_manifest().sha256 != second.dataset_manifest().sha256
+    registration = second.dir / "registration.json"
+    original = registration.read_bytes()
+    registration.write_bytes(first.read("registration.json"))
+    with pytest.raises(Immutable):
+        second.preregistered()
+    registration.write_bytes(original)
+    registration.unlink()
+    with pytest.raises(Immutable):
+        second.preregistered()

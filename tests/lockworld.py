@@ -30,6 +30,9 @@ def git(repo: Path, *args: str, check: bool = True) -> str:
 
 
 PREREG = {
+    "pc": {"value": 1.0, "status": "source", "step": 0},
+    "watermark": {"value": {"color": [255, 0, 255], "position": "bottom_right", "blend": "alpha"}, "status": "proposal", "step": 0},
+    "dataset": {"value": {"name": "CIFAR-10", "train": 45000, "validation": 5000, "split_seed": 0, "stratified": True}, "status": "proposal", "step": 0},
     "dataset_manifest_sha256": {"value": None, "status": "undecided", "step": 0},
     "sigma": {"value": 0.01, "status": "source", "step": 0},
     "tie_seed": {"value": 7, "status": "proposal", "step": 0},
@@ -109,18 +112,20 @@ def write_dataset_manifest(run, entries: dict[int, str]) -> str:
     return sha_bytes(body)
 
 
-def tag_prereg_v1(repo: Path, manifest_sha256: str) -> None:
+def tag_prereg_v1(repo: Path, manifest_sha256: str, *, run_name: str = "run-001") -> None:
     """End of Step 0: record the dataset manifest sha256 in the prereg, commit everything, then tag."""
     p = yaml.safe_load((repo / "configs" / "prereg.yaml").read_text())
     p["dataset_manifest_sha256"] = {"value": manifest_sha256, "status": "decided", "step": 0}
     (repo / "configs" / "prereg.yaml").write_text(yaml.safe_dump(p, sort_keys=True))
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "Step 0: dataset manifest and its sha256")
-    git(repo, "tag", "prereg-v1")
+    from roadleak.provenance.run import Run
+
+    git(repo, "tag", Run(repo, run_name).tag_ref("prereg-v1"))
     git(repo, "push", "-q", "origin", "main", "--tags")  # the bare remote exists for the push checks
 
 
-def tag_prereg_v2(repo: Path, *, summary_range=(20, 40), min_n=None, alpha=0.3, size=12) -> None:
+def tag_prereg_v2(repo: Path, *, summary_range=(20, 40), min_n=None, alpha=0.3, size=12, run_name="run-001") -> None:
     """Step 3 fixes the summary range (and may leave N undecided, as the document does)."""
     p = yaml.safe_load((repo / "configs" / "prereg.yaml").read_text())
     p["summary_range_ks"] = {"value": list(summary_range), "status": "decided", "step": 3}
@@ -131,7 +136,9 @@ def tag_prereg_v2(repo: Path, *, summary_range=(20, 40), min_n=None, alpha=0.3, 
     (repo / "configs" / "prereg.yaml").write_text(yaml.safe_dump(p, sort_keys=True))
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "Step 3: fix the summary range in prereg-v2")
-    git(repo, "tag", "prereg-v2")
+    from roadleak.provenance.run import Run
+
+    git(repo, "tag", Run(repo, run_name).tag_ref("prereg-v2"))
 
 
 def toy_records(n: int = 20, size: int = 12, alpha: float = 0.3, seed: int = 0):
@@ -227,7 +234,8 @@ def write_pairs(reg, rows) -> None:
 
 
 def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True,
-                          ks: tuple[int, ...] = (20, 40)) -> World:
+                          ks: tuple[int, ...] = (20, 40), scoped_tags: bool = False,
+                          per_model_maps: bool = False) -> World:
     """Steps 0-7 in one call. Returns a World holding the live objects."""
     from roadleak.imputation import CounterfactualImputation
     from roadleak.provenance.lock.verify import verify_delta_lock
@@ -238,7 +246,7 @@ def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True,
     from roadleak.types import ModelRole, RoadSpec
 
     repo = new_repo(path)
-    run = Run.new(repo)
+    run = Run.new(repo, scoped_tags=scoped_tags)
     records, entries, descriptor = toy_records(n_pairs)
     tag_prereg_v1(repo, write_dataset_manifest(run, entries))
     pairs = load_image_pairs(records, run.dataset_manifest(), descriptor)
@@ -251,8 +259,14 @@ def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True,
                      {"id": "main-1", "role": "main", "gate": 0.85, "checkpoint_sha256": models[1].checkpoint_sha256},
                      {"id": "neg-100", "role": "negative_control", "gate": 0.02, "checkpoint_sha256": models[2].checkpoint_sha256}])
     rankings = toy_rankings(n_pairs)
+    if per_model_maps:
+        from roadleak.scoring.key import AttributionMaps
+
+        rankings = {m.id: [AttributionMaps(r.name, np.roll(r.maps, i, axis=1)) for r in rankings]
+                    for i, m in enumerate(models)}
     for m in models:
-        score_cells(reg, model=m, pairs=pairs, rankings=rankings, imputation=CounterfactualImputation(),
+        model_rankings = rankings[m.id] if per_model_maps else rankings
+        score_cells(reg, model=m, pairs=pairs, rankings=model_rankings, imputation=CounterfactualImputation(),
                     noise_seeds=seeds, spec=spec)
     write_manifest(reg, "counterfactual")
     write_pairs(reg, [{"a": "shortcut_first", "b": "random", "certain": True, "counterfactual_diff_ci95": [0.04, 0.12]},
@@ -262,7 +276,7 @@ def build_lock_ready_repo(path: Path, *, n_pairs: int = 4, step7: bool = True,
     write_lock(reg)
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "Step 6: lock")
-    git(repo, "tag", "delta-lock")
+    git(repo, "tag", reg.tag_ref("delta-lock"))
     git(repo, "push", "-q", "origin", "main", "--tags")  # Step 6's pass condition: the tag is pushed
     clearance = verify_delta_lock(reg, require_push=False)
     if step7:

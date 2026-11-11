@@ -25,6 +25,7 @@ DELTA_LOCK_TAG = "delta-lock"
 PREREG_V1_TAG = "prereg-v1"
 PREREG_V2_TAG = "prereg-v2"
 PREREG_FILE = "configs/prereg.yaml"
+REGISTRATION = "registration.json"
 
 # What the lock covers (DESIGN.md D2). `types.py` and `run_step7.py` are in because they decide the erased region,
 # the stored noise, which models Step 7 runs and when it stops; leaving them out would make the hash a decoration.

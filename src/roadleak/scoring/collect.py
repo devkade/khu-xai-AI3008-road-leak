@@ -32,7 +32,8 @@ class ManifestError(RuntimeError):
 def _cells(models, noise_seeds, rankings, imputations):
     for m in models:
         for s in noise_seeds:
-            for r in rankings:
+            model_rankings = rankings[m.id] if isinstance(rankings, Mapping) else rankings
+            for r in model_rankings:
                 for imp in imputations:
                     yield m, s, r, imp
 
@@ -120,7 +121,7 @@ def collect(
     *,
     models: Sequence[Model],
     pairs: Sequence[ImagePair],
-    rankings: Sequence[AttributionMaps],
+    rankings: Sequence[AttributionMaps] | Mapping[str, Sequence[AttributionMaps]],
     imputations: Sequence[Imputation],
     noise_seeds: Sequence[int],
     spec: RoadSpec,

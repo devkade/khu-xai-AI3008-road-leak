@@ -8,15 +8,15 @@ run that dies at any point leaves only git-ignored shards and resumes with the s
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from roadleak import paths
 from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.provenance.lock.verify import DeltaLockClearance, verify_delta_lock
 from roadleak.provenance.run import Preregistered
-from roadleak.scoring.cells import score_cells
-from roadleak.scoring.collect import write_manifest
+from roadleak.scoring.cells import require_counterfactual_cell, score_cells
+from roadleak.scoring.collect import verify_manifest, write_manifest
 from roadleak.scoring.key import AttributionMaps, Model
 from roadleak.steps.step7.imputations import ActualImputation, PlaceboImputation
 from roadleak.steps.step7.selfcheck import run_selfcheck
@@ -32,7 +32,7 @@ def run_step7(
     *,
     models: Sequence[Model],
     pairs: Sequence[ImagePair],
-    rankings: Sequence[AttributionMaps],
+    rankings: Sequence[AttributionMaps] | Mapping[str, Sequence[AttributionMaps]],
     noise_seeds: Sequence[int],
     spec: RoadSpec,
     scales: Sequence[float],
@@ -54,7 +54,22 @@ def run_step7(
     locked_ids = values.gate_passed_models.ids()
     if sorted(m.id for m in models) != sorted(locked_ids):
         raise RuntimeError(f"models {sorted(m.id for m in models)} are not the locked gate-passed list {sorted(locked_ids)}")
-    result = run_selfcheck(clearance, pairs=pairs, rankings=rankings, spec=spec, noise_seeds=noise_seeds, n_rows=selfcheck_rows)
+    if isinstance(rankings, Mapping):
+        if set(rankings) != set(locked_ids):
+            raise ValueError("rankings must cover exactly the locked model ids")
+        by_model = rankings
+    else:
+        by_model = {model.id: rankings for model in models}
+    # Validate all comparisons before building a leaked imputation or writing any shard.
+    verify_manifest(reg, "counterfactual")
+    for model in models:
+        if not by_model[model.id]:
+            raise ValueError(f"model {model.id} has no rankings")
+        for maps in by_model[model.id]:
+            for seed in noise_seeds:
+                require_counterfactual_cell(reg, model, pairs, maps, seed, spec)
+    all_maps = [maps for model in models for maps in by_model[model.id]]
+    result = run_selfcheck(clearance, pairs=pairs, rankings=all_maps, spec=spec, noise_seeds=noise_seeds, n_rows=selfcheck_rows)
     leaked = leaked_imputations(clearance, scales)
     computed = 0
     for imputation in leaked:
@@ -62,7 +77,7 @@ def run_step7(
             if stop_after is not None and computed >= stop_after:
                 return {"selfcheck": result, "cells": computed, "interrupted": True}
             computed += score_cells(
-                reg, model=model, pairs=pairs, rankings=rankings, imputation=imputation,
+                reg, model=model, pairs=pairs, rankings=by_model[model.id], imputation=imputation,
                 noise_seeds=noise_seeds, spec=spec, clearance=clearance,
             )
     if finish and not reg.exists(paths.ACTUAL_MANIFEST):

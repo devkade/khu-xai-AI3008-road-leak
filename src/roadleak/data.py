@@ -119,10 +119,13 @@ def build_splits(
     n_train: int = 45_000,
     n_validation: int = 5_000,
     n_test: int = 1_000,
+    split_seed: int = 0,
 ) -> dict[str, Split]:
     """The three splits docs/experiment.md 5절 names, with no overlap between train and validation."""
+    if n_validation <= 0 or n_validation % N_CLASSES:
+        raise SplitError("n_validation must be a positive multiple of the class count")
     images = to_float64(train_images)
-    train_idx, val_idx = stratified_split(train_labels, n_validation_per_class=n_validation // N_CLASSES)
+    train_idx, val_idx = stratified_split(train_labels, n_validation_per_class=n_validation // N_CLASSES, seed=split_seed)
     if len(train_idx) != n_train:
         raise SplitError(f"train has {len(train_idx)} images, expected {n_train}")
     test_idx = target_class_test(test_labels, target, limit=n_test)

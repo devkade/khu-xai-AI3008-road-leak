@@ -30,5 +30,5 @@ Preconditions: `doctor.sh`가 `DOCTOR OK`. 합성 점수 표(4 method + random, 
 ## Gotchas
 
 - 이 drive는 합성 표입니다. 실제 파일럿은 검증 사진으로 점수를 내야 하고, `prereg-v1` 태그가 먼저입니다.
-- bootstrap은 사진 쌍을 다시 뽑습니다. 모델이 두 개 이상이면 먼저 모델을 다시 뽑고, 그 안에서 사진 쌍을 다시 뽑습니다(`_draw_means`). 쌍이 2개 미만이면 `PilotError`입니다.
+- bootstrap은 사진 쌍을 다시 뽑습니다. 모델이 두 개 이상이면 모델과 image pair ID를 각각 다시 뽑고 같은 ID 목록을 모델들이 공유합니다(`stats.bootstrap`, `pair_ids` 필수). 쌍이 2개 미만이면 `PilotError`입니다.
 - summary range의 확률 창(0.1/0.9)은 Step 3이 `prereg-v2`에 확정합니다. 코드에 상수로 두지 않았습니다.
