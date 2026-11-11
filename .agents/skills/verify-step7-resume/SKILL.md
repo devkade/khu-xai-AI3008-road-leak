@@ -23,6 +23,8 @@ Step 7은 실험에서 actual imputation 점수를 만드는 유일한 단계이
 
 **성질 문장을 바꾼 기록.** `ManifestMeansComplete`의 옛 문장은 "manifest가 있으면 모든 셀 shard가 있고 self check도 기록되어 있다"였습니다. 새 문장은 "manifest가 있으면 모든 셀 shard가 있다"입니다. self check가 manifest의 필드가 되어 manifest가 있다는 것이 곧 self check가 기록되었다는 뜻이기 때문입니다(이 skill과 같은 커밋의 `run_step7.py` docstring).
 
+**실험 전 수정 확인 (`9e83fc1`).** 모델별 counterfactual 입력 검사와 run별 태그 참조는 manifest 이전의 읽기만 추가합니다. shard와 manifest의 쓰기 순서는 같아서 모델의 동작은 유지했습니다. 두 성질과 실제 중단·재개를 다시 확인했고, 임시 저장소에 manifest 전 JSON 쓰기를 주입하면 실제 재개 가드가 거부하며 대응하는 임시 모델도 `ResumeNeverRefused` 위반을 검출했습니다.
+
 ## 명령
 
 ```sh
@@ -41,10 +43,10 @@ uv run python .agents/skills/verify-step7-resume/scripts/replay_resume.py   # ma
 
 | 모델 | 코드 |
 |---|---|
-| `StartOk`, `StartRefused` | `run_step7.py:45`의 `verify_delta_lock`과 `:57-58`에서 `LeakedImputation`을 만들 때의 `clearance.recheck`. 더러운 트리면 `provenance/lock/verify.py`가 `LockError` |
+| `StartOk`, `StartRefused` | `run_step7.py`의 `verify_delta_lock`, 읽기 전용 counterfactual 입력 검사와 `LeakedImputation`을 만들 때의 `clearance.recheck`. 더러운 트리면 `provenance/lock/verify.py`가 `LockError` |
 | `Dirty` | `provenance/gitio.py`의 `dirty`(`git status --porcelain`)와 `.gitignore`의 `out/` 규칙. parquet과 `*.tmp`는 무시되고 json은 보임 |
 | `WriteTmp`, `Replace` | `scoring/cells.py`의 `score_cells`가 부르는 `provenance/run.py`의 `write_once`. 임시 파일 쓰기와 `os.replace`가 따로 한 단계씩 |
-| `ManifestSkip`, `ManifestTmp`, `ManifestReplace` | `run_step7.py:68-71`과 `scoring/collect.py`의 `write_manifest`. self check 결과는 이 파일의 `selfcheck` 필드 |
+| `ManifestSkip`, `ManifestTmp`, `ManifestReplace` | `run_step7.py`의 마지막 manifest 기록과 `scoring/collect.py`의 `write_manifest`. self check 결과는 이 파일의 `selfcheck` 필드 |
 | `Crash` | 실행 중 아무 지점에서 프로세스가 죽음. 디스크의 파일은 그대로 |
 | `HumanCommits` | 끝난 뒤 사람이 manifest를 커밋하는 단계(`run_step7.py` docstring) |
 
@@ -59,16 +61,16 @@ uv run python .agents/skills/verify-step7-resume/scripts/replay_resume.py   # ma
 
 | 파일 | 마지막 확인 커밋 |
 |---|---|
-| `run_step7.py` | `25d3e5f` |
-| `src/roadleak/provenance/run.py` (`write_once`) | `25d3e5f` |
-| `src/roadleak/provenance/gitio.py` (`dirty`) | `25d3e5f` |
-| `src/roadleak/provenance/lock/verify.py` (깨끗한 트리 검사) | `25d3e5f` |
-| `src/roadleak/scoring/cells.py` (`score_cells`, `shard_state`) | `25d3e5f` |
-| `src/roadleak/scoring/collect.py` (`write_manifest`) | `25d3e5f` |
-| `.gitignore` (`out/` 규칙) | `25d3e5f` |
-| `src/roadleak/paths.py` (`ACTUAL_MANIFEST`) | `25d3e5f` |
+| `run_step7.py` | `9e83fc1` |
+| `src/roadleak/provenance/run.py` (`write_once`) | `9e83fc1` |
+| `src/roadleak/provenance/gitio.py` (`dirty`) | `9e83fc1` |
+| `src/roadleak/provenance/lock/verify.py` (깨끗한 트리 검사) | `9e83fc1` |
+| `src/roadleak/scoring/cells.py` (`score_cells`, `shard_state`) | `9e83fc1` |
+| `src/roadleak/scoring/collect.py` (`write_manifest`) | `9e83fc1` |
+| `.gitignore` (`out/` 규칙) | `9e83fc1` |
+| `src/roadleak/paths.py` (`ACTUAL_MANIFEST`) | `9e83fc1` |
 
-변경이 이 파일들을 건드렸는지는 `git diff --stat 25d3e5f..HEAD -- <위 파일들>`로 봅니다. 건드렸으면 아래 절차를 따릅니다. 모델이 새 코드를 다시 기술한다고 확인한 뒤에만 이 표의 커밋을 앞으로 옮깁니다.
+변경이 이 파일들을 건드렸는지는 `git diff --stat 9e83fc1..HEAD -- <위 파일들>`로 봅니다. 건드렸으면 아래 절차를 따릅니다. 모델이 새 코드를 다시 기술한다고 확인한 뒤에만 이 표의 커밋을 앞으로 옮깁니다.
 
 ## 코드를 바꿨을 때
 
