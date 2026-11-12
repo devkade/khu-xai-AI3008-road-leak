@@ -50,7 +50,8 @@ PREREG = {
     "alpha_candidates": {"value": [0.3, 0.5], "status": "proposal", "step": 0},
     "training": {
         "value": {
-            "optimizer": "sgd", "momentum": 0.9, "lr": 0.01, "schedule": "cosine", "weight_decay": 0.0005,
+            "optimizer": "sgd", "momentum": 0.9, "lr": 0.01, "schedule": "multistep", "lr_milestones": [1],
+            "lr_gamma": 0.1, "weight_decay": 0.0005,
             "batch_size": 16, "epochs": 2, "watermark_after_augmentation": True,
         },
         "status": "proposal", "step": 0,

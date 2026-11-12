@@ -58,8 +58,8 @@ ROAD의 NLI 채움은 kept region에 남은 watermark 정보를 erased region으
 | 0 | WP0 | 학습 전에 정할 수 있는 값을 기록하고 코드 커밋 해시를 적음. α처럼 파일럿이 정하는 값은 5절의 "정하는 곳"에 Step 3으로 적고 빈 칸으로 둠. Step 2와 Step 3의 재시도 규칙도 여기서 적음 | → `configs/prereg.yaml`, 태그 `prereg-v1` | 5절의 모든 칸에 값이 있거나, 값을 정하는 규칙과 정하는 Step이 적혀 있음 | 빈 칸을 정하는 규칙을 먼저 씀 |
 | 1 | WP1 | 측정기 점검. 두 채움의 분해 항등식(float64), 지운 개수, **leaked part가 0일 때 두 채움이 비트 단위로 같은지**, Quantus와 공식 구현(`tleemann/road_evaluation`) 비교 | → `checks/identity.json`, `checks/impl-compare.json` | 항등식 < 1e-9 (float64), 구현 차이 < 1e-6, 개수 일치, leaked part 0에서 완전 일치 | Step 3 이후를 시작하지 않음. 원인(seed, 채널, 인덱스, dtype)을 하나씩 분리 |
 | 2 | WP2 | **사전 확인 1 (모델 없음).** 검증 사진 200장, watermark 크기 후보 {8, 12, 16}으로 watermark가 일부만 지워지는 k의 수, exposure인 k의 수(leaked part가 noise보다 큰 k. watermark 바로 옆만 지운 경우도 셈), leaked part의 크기를 계산해 크기 규칙으로 값을 정함. watermark 칸을 가장 먼저 지우는 ranking, watermark 바로 옆 칸을 가장 먼저 지우는 ranking, random ranking을 비교 | Step 0 → `checks/exposure.json` | 선택한 크기에서, watermark 칸을 가장 먼저 지우는 ranking의 exposure인 k가 1% 눈금에서 10개 이상 | "이 조건에서 leaked part는 noise보다 작다." noise보다 작은 leaked part도 모델 반응을 만들 수 있으므로 이 결과만으로 "측정할 수 없다"고 쓰지 않고, Step 3에서 번진 양을 먼저 확인함. 그래도 부족하면 16×16과 α 0.5로 1회 재시도. 그래도 실패하면 질문을 "측정 가능한 조건의 상한"으로 바꿀지 팀이 결정 |
-| 3 | WP3 | **사전 확인 2 (파일럿 3개, 약 51분).** α 0.3과 0.5 파일럿 각 1개와 negative control model(watermark 없이, pc=0%) 1개를 학습. 검증 사진에서 5절의 α 규칙으로 α를 고름. 고른 파일럿으로 attribution map 4종과 random ranking을 만들어 coverage를 재고, counterfactual imputation의 정답 class 확률을 noise seed 1로 k마다 재서 확률 조건의 임계값(0.1과 0.9)을 확정하고, **summary range의 k 목록을 여기서 정해 `prereg-v2`에 고정**. 본 모델 결과로는 다시 고르지 않음. IG 검사. **actual imputation은 모델에 넣지 않음** | Step 0, 2 → `pilot/`, `configs/prereg.yaml` 갱신, 태그 `prereg-v2` | α 규칙 충족, 고정한 summary range가 k 8개 이상, 순서가 확실한 쌍의 최소 개수 N 확정, attribution map 재생성 해시 일치, random ranking보다 점수가 낮은 method가 1개 이상 | "summary range가 k 8개 미만이라 ROAD 요약에서 residual이 response로 이어질 길이 닫혀 있다." 크기를 16×16으로 바꿔 1회 재시도. 순서가 확실한 쌍이 적으면 method의 점수 차이가 작아 판정 2 이상은 나오기 어렵다고 적음. attribution map이나 ROAD 루프가 의심되면 코드를 점검. 파일럿은 본 분석에서 빼고 허용 목록에 `pilot_*`로 이름을 올림 |
-| 4 | WP4 | 주 조건 모델 12개와 negative control model(watermark 없이, pc=0%) 4개를 학습하고 gate를 잼. 한 번에 한 프로세스, epoch마다 체크포인트 | Step 0, 3 → `models/`, `models/gate.json` | 주 조건 gate ≥ 0.8 통과 ≥ 8개. negative control model의 gate ≤ 0.1 통과 ≥ 3개 | 통과한 모델은 전부 씀. 부족하면 설정을 바꿔 **전체** 재학습 1회(30 epoch). 일부만 고르지 않음. 그래도 부족하면 "이 설정으로는 watermark에 의존하는 모델을 안정적으로 만들 수 없다"를 보고 |
+| 3 | WP3 | **사전 확인 2 (파일럿 3개, 40 epoch에 MPS 기준 약 2.2시간).** α 0.3과 0.5 파일럿 각 1개와 negative control model(watermark 없이, pc=0%) 1개를 학습. 검증 사진에서 5절의 α 규칙으로 α를 고름. 고른 파일럿으로 attribution map 4종과 random ranking을 만들어 coverage를 재고, counterfactual imputation의 정답 class 확률을 noise seed 1로 k마다 재서 확률 조건의 임계값(0.1과 0.9)을 확정하고, **summary range의 k 목록을 여기서 정해 `prereg-v2`에 고정**. 본 모델 결과로는 다시 고르지 않음. IG 검사. **actual imputation은 모델에 넣지 않음** | Step 0, 2 → `pilot/`, `configs/prereg.yaml` 갱신, 태그 `prereg-v2` | α 규칙 충족, 고정한 summary range가 k 8개 이상, 순서가 확실한 쌍의 최소 개수 N 확정, attribution map 재생성 해시 일치, random ranking보다 점수가 낮은 method가 1개 이상 | "summary range가 k 8개 미만이라 ROAD 요약에서 residual이 response로 이어질 길이 닫혀 있다." 크기를 16×16으로 바꿔 1회 재시도. 순서가 확실한 쌍이 적으면 method의 점수 차이가 작아 판정 2 이상은 나오기 어렵다고 적음. 0개면 Step 3을 멈추고 팀에 알림(#50). attribution map이나 ROAD 루프가 의심되면 코드를 점검. 파일럿은 본 분석에서 빼고 허용 목록에 `pilot_*`로 이름을 올림 |
+| 4 | WP4 | 주 조건 모델 12개와 negative control model(watermark 없이, pc=0%) 4개를 학습하고 gate를 잼. 한 번에 한 프로세스, epoch마다 체크포인트 | Step 0, 3 → `models/`, `models/gate.json` | 주 조건 gate ≥ 0.8 통과 ≥ 8개. negative control model의 gate ≤ 0.1 통과 ≥ 3개 | 통과한 모델은 전부 씀. 부족하면 설정을 바꿔 **전체** 재학습 1회. 바꿀 설정은 재학습 전에 팀이 정해 새 run으로 기록(기본이 이미 40 epoch이라 예전의 "30 epoch 재학습"은 없앰). 일부만 고르지 않음. 그래도 부족하면 "이 설정으로는 watermark에 의존하는 모델을 안정적으로 만들 수 없다"를 보고 |
 | 5 | WP5 | 통과한 모델마다 attribution map 4종과 random ranking을 만들고 coverage, exposure인 k, reference order를 계산. **counterfactual imputation만** 모델에 넣어 정답 class 확률과 정답 여부를 저장. 채움은 저장하지 않고 필요할 때 다시 계산(ε는 seed로 저장). **noise seed 1은 본 모델에서 다시 고른 summary range(보조 분석용) 선정용, 2와 3은 response 측정용.** 판정에 쓰는 summary range는 Step 3에서 고정한 것이고, 본 모델 seed 1의 확률로 그 k 중 0.1~0.9 밖인 칸의 비율을 보고용으로 기록. method 쌍마다 counterfactual imputation의 ROAD 점수 차이와 95% 구간(모델과 사진 bootstrap)을 내고, 구간이 0을 포함하지 않는 쌍(순서가 확실한 쌍)의 목록을 만듦 | Step 3, 4 → `maps/`, `scores/counterfactual/`, `pairs.json` | attribution map 재생성 해시 일치, 행 수 = 모델 × noise seed × ranking × k × 사진, 쌍 목록이 `scores/counterfactual/`에서 다시 계산됨 | 빠진 단위를 다시 계산. 결측을 평균에서 빼지 않음. 고정한 summary range를 본 모델에 맞춰 바꾸지 않음 |
 | 6 | WP8 | **잠금.** Step 3에서 고정한 summary range(`prereg-v2`의 값, 해시만 적음), equivalence bound, 통과 모델 목록, 순서가 확실한 쌍 목록(`pairs.json`의 해시), leaked part scale에 따른 방향 예측(response가 scale과 함께 커진다), placebo leaked part의 크기를 맞추는 규칙을 커밋하고 태그 `delta-lock`을 붙여 push | Step 5 → `lock.json` | 태그가 원격에 push되고 태그의 blob이 작업 트리 파일과 같음 | 통과 모델이 8개 미만이면 Step 4로 돌아감 |
 | 7 | WP7 | 눈가림 해제 검사 뒤 **actual imputation**을 조립해 점수를 냄. leaked part scale 0.5와 1. 같은 칸에서 **placebo leaked part**를 scale 1로 더한 점수. **negative control model에도 같은 채움과 점수. 지운 칸은 자기 attribution map이 아니라 shortcut-first ranking과 random ranking으로 정해 주 조건 모델과 같은 지운 칸에서 비교하고, exposure인 k도 같은 것을 씀.** noise seed 2와 3, σ=0.01 (scale 0은 Step 5의 counterfactual imputation) | Step 5, 6 → `scores/actual/` | 행 수 = (모델 × noise seed 2·3 × ranking × k × 사진) × 채움 3종(scale 0.5, scale 1, placebo leaked part), 주 조건과 negative control model 각각. 무작위 100행에서 scale 1 채움이 Quantus NLI(shortcut image, 같은 seed)와 1e-9 안에서 같음 | 검사가 실패하면 멈춤 |
@@ -113,7 +113,7 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 | negative control model을 pc=0%로 정함 | α 규칙의 기준("negative control model 대비 clean 정확도 하락")이 watermark를 한 번도 안 본 모델을 전제합니다. "watermark를 무관하게 넣음"은 정의를 바꾸고 모델 수와 비율을 새로 정해야 해서, 어긋났을 때의 후속 분석으로 미룹니다. 대가는 비평탄 결과가 애매하다는 점입니다 | 정의는 **(확인됨)** (`GLOSSARY.md`, 5절 α 행). 선택은 **(제안)** |
 | 검증 사진 5000장을 train에서 분리하고 Step 2, 3, 4(gate)에서만 씀 | 평가 사진(test)을 보고 크기와 α를 고르면 설정이 test에 맞춰집니다. gate로 통과 모델을 고르는 것도 같은 이유로 test가 아닌 검증 사진에서 합니다. 검증 사진을 이미 α 선택(Step 3)에 썼지만 그때 고른 것은 파일럿 모델이고, gate를 재는 대상은 본 모델이라 영향이 작다고 봅니다 | **(제안)**. 영향이 작다는 것은 **(해석)** |
 | watermark 색을 마젠타 (255, 0, 255)로 정함 | `feat/shortcuts` 브랜치의 구현(`shortcuts/watermark.py`)이 기본 색으로 씁니다. 자연 이미지에서 드문 색이라 leaked part가 큰 쪽의 조건이고, 결과는 상한으로 읽습니다 | **(제안)** |
-| 채움을 저장하지 않고 다시 계산 | 저장된 leaked part가 있으면 counterfactual imputation에 더해 actual imputation을 손으로 만드는 구멍이 됩니다. 지운 칸의 leaked part만 float64로 저장해도 주 조건 모델 12개 × noise seed 3 × ranking 4~5 × k 37 × 사진 1000장에서 약 31~39GB입니다. 다시 계산하는 데는 x와 δ를 6채널로 쌓아 k 50개를 한 번에 푸는 데 0.10초입니다 | 용량은 **(해석)** (위 조건에서 계산한 추정). 시간은 **(확인됨)** (개발 머신, 저장소 밖 측정). 구멍은 **(해석)** |
+| 채움을 저장하지 않고 다시 계산 | 저장된 leaked part가 있으면 counterfactual imputation에 더해 actual imputation을 손으로 만드는 구멍이 됩니다. 지운 칸의 leaked part만 float64로 저장해도 주 조건 모델 12개 × noise seed 3 × ranking 4~5 × k 39 × 사진 1000장에서 약 33~41GB입니다. 다시 계산하는 데는 x와 δ를 6채널로 쌓아 k 50개를 한 번에 푸는 데 0.10초입니다 | 용량은 **(해석)** (위 조건에서 계산한 추정). 시간은 **(확인됨)** (개발 머신, 저장소 밖 측정). 구멍은 **(해석)** |
 
 ### 3.4 확장 (핵심 결과 뒤)
 
@@ -209,47 +209,50 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 |---|---|---|---|
 | 데이터 | CIFAR-10. train 45000장 + 검증 5000장(층화, seed 0). Step 2, 3, 4(gate)는 검증 사진만 쓰고, Step 5부터 대상 class의 test 1000장 전부를 씀 | Step 0 | 데이터는 출처(제안서 5절). 분리는 제안 |
 | 모델 | ResNet-18 CIFAR 변형(3×3 stem, maxpool 없음). 원형(7×7 stem, maxpool)은 32×32에서 layer4가 1×1이라 Grad-CAM이 퇴화하고, 변형은 4×4 | Step 0 | ResNet-18은 출처(제안서 5절, "vanilla ResNet-18"). 변형 선택은 **제안** |
-| 학습 | SGD(momentum 0.9), lr 0.01 cosine, wd 5e-4, batch 128, 15 epoch. crop과 flip 뒤에 watermark를 삽입 | Step 0 (15 epoch이 gate를 넘는지는 Step 3) | SGD와 초기 lr 0.01만 출처(제안서 5절). ROAD 논문 부록 C는 40 epoch에 25 epoch 뒤 ×0.1. 나머지는 제안 |
+| 학습 | SGD(momentum 0.9), lr 0.01을 25 epoch 뒤 ×0.1(0.001), wd 5e-4, batch 128, 40 epoch. crop과 flip 뒤에 watermark를 삽입 | Step 0 (40 epoch이 gate를 넘는지는 Step 3) | SGD와 초기 lr 0.01은 출처(제안서 5절, ROAD 논문 부록 C.1). epoch 수와 lr을 내리는 시점은 출처(ROAD 논문 부록 C.1)이고 팀 결정(#51). 이전 제안이던 cosine은 쓰지 않음. 나머지는 제안 |
 | 정규화 | CIFAR-10 채널 평균과 표준편차(평균 [0.4914, 0.4822, 0.4465], 표준편차 [0.2470, 0.2435, 0.2616]). IG의 baseline 0은 이 정규화 공간에 있음(2절) | Step 0 | 제안 |
-| 모델 수 | 주 조건 12개(통과 ≥ 8), negative control model 4개(통과 ≥ 3), 파일럿 3개 | Step 0 | 제안. 12개를 10개로 줄이면 약 35분 절약(15 epoch 기준). 12는 세 곳에서 나온 값입니다. gate 탈락 여유(12 × 2/3 = 8, 대조 4 × 3/4 = 3), bootstrap의 모델 성분(흔들림이 같으면 5개보다 2.4배 좁음), equivalence bound를 이 seed들로 재므로 표준편차 추정의 상대오차가 12개에서 21%, 5개에서 35%입니다. 논문은 5회 반복입니다 **(해석)** |
+| 모델 수 | 주 조건 12개(통과 ≥ 8), negative control model 4개(통과 ≥ 3), 파일럿 3개 | Step 0 | 제안(팀 결정, #51). 12개를 10개로 줄이면 약 1.5시간 절약(40 epoch, MPS 기준). 12는 세 곳에서 나온 값입니다. gate 탈락 여유(12 × 2/3 = 8, 대조 4 × 3/4 = 3), bootstrap의 모델 성분(흔들림이 같으면 분산이 5개보다 2.4배 작고, 구간 폭은 약 1.55배 좁음), equivalence bound를 이 seed들로 재므로 표준편차 추정의 상대오차가 12개에서 21%, 5개에서 35%입니다. 논문은 5회 반복입니다(`target_num_runs=5`) **(해석)** |
 | negative control model | pc=0%(학습 사진에 watermark를 넣지 않음). 구조, 학습, 증강, 학습 seed 범위는 주 조건과 같음. 평가는 shortcut-first ranking과 random ranking, 주 조건 모델과 같은 지운 칸과 k, 같은 shortcut image(평가 때 마젠타 watermark를 입힘) | Step 0 | 제안. 제안서에는 없고 교수님 피드백에서 옴. 제안서의 pc는 "shortcut과 label의 상관 비율"이라 "무관하게 넣음"과 구분이 안 되어 여기서 못 박음 |
 | 학습 seed | 주 조건 0–11, negative control model 100–103, 파일럿 200–202 | Step 0 | 제안. seed가 바꾸는 것은 초기 가중치, epoch마다의 사진 순서·crop 위치·flip 셋뿐입니다(`training.py`가 `torch.manual_seed(job.seed)` 뒤에 모델을 만들고, epoch마다 `epoch_generator(seed, epoch)`로 셋을 뽑음). 데이터 분할, 평가 사진, watermark, 판정 규칙은 바뀌지 않습니다. 그래서 12개는 독립 표본이 아니라 같은 실험의 초기화 반복이고, 모델 단위 변동(bootstrap cluster), equivalence bound 산출, gate 통과 판정에 쓰입니다 **(확인됨: 코드)** |
 | 대상 class | 3(고양이), 실행 전 고정 | Step 0 | 제안 |
 | watermark | 단색 마젠타 (255, 0, 255), 알파 블렌딩 x′ = (1−α)x + αp, 오른쪽 아래 | Step 0 | 색과 위치는 제안 |
-| watermark 크기 | 12×12 (제안서는 "작은 영역 R"이라고만 적음). 모델 없이 센 k가 12×12는 14개, 8×8은 6개(기준 10개 미달), 16×16은 24개. 실제 검증 사진 200장으로 Step 2에서 다시 확인 | Step 0 (팀 결정, #21) | **확인됨** (합성 사진 계산). Step 2의 재확인만 남음 |
+| watermark 크기 | 12×12 (제안서는 "작은 영역 R"이라고만 적음). 모델 없이 센 k가 12×12는 14개, 8×8은 6개(기준 10개 미달), 16×16은 24개. 실제 검증 사진 200장으로 Step 2에서 다시 확인 | Step 0 (팀 결정, #21, #51) | **확인됨** (합성 사진 계산). Step 2의 재확인만 남음 |
 | α (watermark를 섞는 세기) | `alpha_candidates`({0.3, 0.5}) 중 gate ≥ `gate_main_min`(0.8)이고, 비대상 class의 clean 정확도가 negative control model보다 `alpha_max_clean_drop`(0.02) 넘게 낮지 않은 **가장 큰 값**. 하락은 `negative control 정확도 − 파일럿 정확도`로 잰다 | Step 3 (규칙은 Step 0, #21) | 규칙은 **확인됨**. 값은 Step 3에서 채움. 하나도 통과하지 못하면 오류로 멈춤 |
-| pc | 100%. 제안서 7절은 pc를 "shortcut과 label의 상관 비율"로 정의하므로, watermark가 대상 class 학습 사진 전부에 있고 다른 class에는 없다고 읽음 | Step 0 | 값은 출처(제안서 7절). 읽는 방식은 **해석** |
+| pc | 100%. 제안서 7절은 pc를 "shortcut과 label의 상관 비율"로 정의하므로, watermark가 대상 class 학습 사진 전부에 있고 다른 class에는 없다고 읽음 | Step 0 | 값은 출처(제안서 7절). 읽는 방식은 팀 확인(#50) |
 | gate | watermark 제거(shortcut image → clean image) 시 예측이 바뀌는 비율. 검증 사진 중 대상 class 사진(약 500장)에서 재고, 학습에 쓴 train 사진과 측정에 쓰는 test 사진은 쓰지 않음. 주 조건 ≥ 0.8, negative control model ≤ 0.1 | Step 0 | 제안 |
 | method | Integrated Gradients, Guided Backprop, Saliency, Grad-CAM + random ranking | Step 0 | 출처(제안서 7절) |
-| IG | `baselines` 0(정규화 공간), 64 step. 검증 사진 100장에서 completeness 오차 중앙값 ≤ 5%가 아니면 128 step | Step 0 (검사는 Step 3) | 제안 |
+| IG | `baselines` 0(정규화 공간), 64 step. 검증 사진 100장에서 completeness 오차 중앙값 ≤ 5%가 아니면 128 step | Step 0 (검사는 Step 3) | 제안. Captum 기본값은 50 step |
 | attribution map의 채널 합 | 절댓값 합(주), 부호 유지 합(보조), Grad-CAM은 그대로 | Step 0 | 제안 |
-| k 눈금 | 1~30 매 1%, 35, 40, 45, 50, 60, 80, 99 | Step 0 | 제안 |
+| Grad-CAM layer | `model.layer4`(마지막 단계의 출력, 4×4). `grad_cam_layer` | Step 0 | 제안(팀 결정, #51) |
+| k 눈금 | 1~30 매 1%, 35, 40, 45, 50, 60, 70, 80, 90, 99 (39개) | Step 0 | 제안(팀 결정, #51). 논문 코드의 비율 10~90%(`noretrain_params.json`)가 모두 들어가도록 70과 90을 더함 |
 | 지운 개수, 동점 | `int(1024·k/100)`, 사진마다 고정 seed로 동점 처리 | Step 0 | 지운 개수는 출처(Quantus). 동점 처리는 제안 |
-| σ | 0.01 (핵심 결과). 0.1은 확장 | Step 0 | 출처(Quantus 기본값 0.01, ROAD 논문 0.1, 제안서 6절). 주와 확장의 구분은 제안 |
+| σ | 0.01 (핵심 결과). 0.1은 확장 | Step 0 | 출처(ROAD 논문 공개 코드와 Quantus 기본값은 0.01, 논문 본문 5.2절은 0.1로 문헌 안에서 다름, 제안서 6절). 주와 확장의 구분은 제안(팀 결정, #51) |
 | noise seed | 3개. 1은 파일럿의 summary range 선정과 본 모델의 보조 범위 선정, 2와 3은 response 측정. 두 채움이 공유 | Step 0 | 제안 |
 | 채움 dtype | float64로 계산·저장, 모델 입력만 float32 | Step 0 | 제안 (2절의 dtype 동작 때문) |
 | NLI 이웃 가중치 | 직접 이웃 1/6, 대각 1/12 | Quantus | 출처(Quantus 코드) |
 | exposure 기준 | leaked part **전체 노름 ÷ noise 노름 ≥ `exposure_min_ratio`** (watermark를 덮은 정도는 조건에 넣지 않음). 값은 `configs/prereg.yaml`에서 읽음. σ=0.01에서 1.0이고, σ=0.01의 측정 비율이 5~13배라 배수를 1~3으로 바꿔도 exposure인 k가 같음. σ=0.1은 같은 배수에서 k가 13/14로 거의 줄지 않으므로 확장에서 따로 정함 | Step 0 (팀 결정, #21). σ별 값은 확장 전에 | **확인됨** (합성 사진 측정). σ=0.1의 기준은 **미정** |
 | summary range | exposure인 k 중 counterfactual imputation의 정답 class 확률이 `probability_window`(0.1~0.9) 안인 k가, random ranking을 뺀 4 method 중 `min_methods`(2)개 이상에서 나오는 k. k 8개 이상 | 조건은 Step 0, 확률 창과 k 목록은 Step 3(`steps/step3_pilot.py`, `prereg-v2`에 고정) | **확인됨** (규칙). 값은 Step 3. k가 8개 미만이면 `PilotError`로 Step 3 실패 |
-| 순서가 확실한 쌍의 최소 개수 N | 미정 | 조건은 Step 0, 값은 Step 3(파일럿의 counterfactual 점수 차이를 보고 `prereg-v2`에 고정) | **미정** (파일럿은 모델 1개라 구간이 거침. 6쌍 중 몇 쌍이 남는지 보고 정함. 처음에는 낮은 값으로 시작하는 편이 안전해 보임) |
+| 순서가 확실한 쌍의 최소 개수 N | 파일럿에서 순서가 확실한 쌍이 몇 개인지 보고 팀이 정함. 0개면 Step 3이 `PilotError`로 멈추고 팀에 알림 | 조건은 Step 0, 값은 Step 3(파일럿의 counterfactual 점수 차이를 보고 `prereg-v2`에 고정) | 규칙은 팀 결정(#50). 값은 Step 3 (파일럿은 모델 1개라 구간이 거침) |
 | leaked part scale | 0, 0.5, 1 | Step 0 | 제안 |
 | placebo leaked part | 초록 (0, 255, 0) watermark, 같은 크기와 위치. 각 (사진, method, k)에서 크기를 leaked part와 맞춤 | Step 0 (맞추는 규칙은 Step 6에서 잠금) | 제안 |
-| equivalence bound | 0.03 고정 | 팀이 Step 0 전에 정하고 Step 6에서 잠금 | **미정** (제안서 8절은 학습 seed끼리의 흔들림에서 실험 전에 정한다고 적었고, GLOSSARY 정의도 같음) |
-| 구간 | 4절. bootstrap B는 `bootstrap_draws`(5000), 동등 구간의 양측 수준은 `interval_alpha_equivalence`(0.10), 차이 구간과 Holm의 수준은 `interval_alpha_difference`(0.05). `stats.py`는 기본값 없이 인자로 받고, 호출부가 이 항목을 읽어 넘김 | Step 0 | 제안 |
-| 계산 비용 | 학습은 CIFAR 변형이 epoch당 약 67초(개발 머신의 MPS), 추론은 약 2700장/초. 그래서 파일럿 3개 약 51분, 본 학습 16개 약 4.5시간, 30 epoch 전체 재학습 약 9시간 | 측정 | 개발 머신에서 저장소 밖 스크립트로 잰 값. GPU 환경은 **미정** (6절) |
+| equivalence bound | 0.03 고정. response(정답 class 확률의 차이) 단위. 판정 3, placebo leaked part, negative control model에서 "반응이 없다"고 볼 범위 | 팀이 Step 0 전에 정하고 Step 6에서 잠금 | 팀 결정(#50, 0.03으로 시작). 다시 보려면 Step 6 잠금 전에 counterfactual 결과만 보고 정함. 근거의 빈 곳은 6절 |
+| 구간 | 4절. bootstrap B는 `bootstrap_draws`(5000), 난수 seed는 `bootstrap_seed`(0), 동등 구간의 양측 수준은 `interval_alpha_equivalence`(0.10), 차이 구간과 Holm의 수준은 `interval_alpha_difference`(0.05). `stats.py`는 기본값 없이 인자로 받고, 호출부가 이 항목을 읽어 넘김 | Step 0 | 제안. B는 percentile 구간에 1000~2000회면 된다는 문헌보다 큼. 동등 판정(90% 구간)은 TOST와 같고(Lakens 2017), Holm 가족 크기는 사전에 6쌍으로 고정 |
+| 추론 배치 | 256. 점수 칸의 키에 들어가지 않아 숫자를 바꾸지 않음 | Step 0 | 제안(팀 결정, #51). 논문 코드는 32 |
+| 계산 비용 | 학습은 CIFAR 변형이 epoch당 약 67초(개발 머신의 MPS), 추론은 약 2700장/초. 40 epoch이면 파일럿 3개 약 2.2시간, 본 학습 16개 약 11.9시간 | 측정 | 개발 머신에서 저장소 밖 스크립트로 잰 값을 환산한 참고값. 실행 예산은 서버에서 학습, attribution, NLI, 저장 시간을 잰 뒤 정함(#51) |
 
 ## 6. 열린 문제
 
 **정해야 하는 칸**
 
-- equivalence bound의 값, 순서가 확실한 쌍의 최소 개수 N, σ=0.1에서의 exposure 기준 (5절의 **미정**). watermark 크기, α 규칙, exposure 기준(σ=0.01)은 #21에서 정했습니다.
+- σ=0.1에서의 exposure 기준 (5절의 **미정**). watermark 크기, α 규칙, exposure 기준(σ=0.01)은 #21에서, equivalence bound(0.03으로 시작)와 N을 정하는 방식은 #50에서 정했습니다.
+- 인과 귀속 범위. 판정 1의 단조·placebo 조건을 네 method 전부에서 볼지(현재 4절), 반전한 쌍의 두 method에서만 볼지(#21의 제안) 정하지 않았습니다(#50).
 - **제안서와 달라지는 곳.** 제출한 제안서와 다르므로 팀 승인이 필요합니다.
   - 제안서 8절의 순위 차이(뒤바뀐 쌍의 비율)와 학습 seed로 정하는 허용 범위(equivalence bound)를 판정에 쓰지 않고 order margin과 고정 equivalence bound를 제안합니다. 제안서 둘째 반증 조건의 통계량이 달라집니다. 반전은 counterfactual imputation에서 순서가 확실한 쌍에서만 판정합니다(PR #16 리뷰).
   - 제안서 첫째 반증 조건(method 사이 response 차이)은 판정에서 빠지고 보조 분석이 됩니다. 정답 여부는 확률에 선형이 아니라서 response 차이로 순서 유지를 말할 수 없다는 리뷰(PR #16)를 따랐습니다.
   - 제안서 6절은 "바꾸는 것은 채움 방식 하나뿐"이라고 하는데, 자체 ROAD 루프(`quantus.ROAD` 클래스를 못 씀, 2절), summary range 평균과 k 눈금, CIFAR 변형 ResNet, 대상 class의 test 1000장만 평가하는 것도 다릅니다.
   - 보조 지표의 분모가 제안서 8절은 δ의 크기이고 여기서는 noise의 크기입니다.
   - 보조 σ=0.1은 제안서 6절이 둘 다 쓴다고 하지만 확장으로 미룹니다.
-- **pc를 읽는 방식.** 제안서의 "상관 비율 100%"를 "대상 class 학습 사진 전부에만 watermark"로 읽었습니다. 팀이 같은 뜻인지 확인해야 합니다.
+- **pc를 읽는 방식.** 제안서의 "상관 비율 100%"를 "대상 class 학습 사진 전부에만 watermark"로 읽었고, 팀이 같은 뜻으로 확인했습니다(#50).
 
 **검증에서 나온 설계 구멍**
 
@@ -268,7 +271,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 **확인해야 하는 것**
 
 - 확률 조건(0.1과 0.9)과 placebo leaked part가 leaked part와 얼마나 비슷하게 번지는지. 모델을 돌린 적이 없어 둘 다 Step 3 이후에 처음 알 수 있습니다.
-- 모델 수와 epoch. 12개, 15 epoch이 gate를 넘는지는 Step 3에서 처음 압니다. 부족하면 30 epoch 전체 재학습이 약 9시간 더 듭니다.
+- 모델 수와 epoch. 12개, 40 epoch이 gate를 넘는지는 Step 3에서 처음 압니다. 부족하면 Step 4의 규칙대로 설정을 바꿔 전체를 다시 학습합니다.
 - Guided Backprop를 포함한 Captum attribution map의 정확성 테스트. 없으면 4개 method를 유지하기 어렵습니다.
 - 교수님이 다시 읽으라고 한 [1] Blücher와 [5] ROAD의 정독. 지금까지는 키워드 검색과 해당 절 읽기까지만 했고, 정독 결과에 따라 판정 1의 조건이 바뀔 수 있습니다.
 - Quantus와 공식 구현 비교(Step 1).

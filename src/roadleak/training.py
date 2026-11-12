@@ -54,13 +54,16 @@ class TrainConfig:
     """Everything `train` needs besides the job: optimizer, schedule and normalization, from the prereg.
 
     Built only by `from_prereg`, which refuses an optimizer or schedule this toolkit does not implement instead of
-    silently falling back to a default (docs/experiment.md 5절: "SGD(momentum 0.9) ... cosine" and only those).
+    silently falling back to a default (docs/experiment.md 5절: "SGD(momentum 0.9) ... lr ×0.1 after epoch 25", the
+    ROAD paper's appendix C.1 schedule, and only that).
     """
 
     optimizer: str
     momentum: float
     lr: float
     schedule: str
+    lr_milestones: tuple[int, ...]
+    lr_gamma: float
     weight_decay: float
     batch_size: int
     epochs: int
@@ -74,8 +77,13 @@ class TrainConfig:
         t = prereg["training"]
         if t["optimizer"] != "sgd":
             raise ConfigError(f"unknown optimizer {t['optimizer']!r}; this toolkit implements 'sgd' only")
-        if t["schedule"] != "cosine":
-            raise ConfigError(f"unknown schedule {t['schedule']!r}; this toolkit implements 'cosine' only")
+        if t["schedule"] != "multistep":
+            raise ConfigError(f"unknown schedule {t['schedule']!r}; this toolkit implements 'multistep' only")
+        milestones = tuple(int(m) for m in t["lr_milestones"])
+        if list(milestones) != sorted(set(milestones)) or not all(0 < m < int(t["epochs"]) for m in milestones):
+            raise ConfigError(
+                f"lr_milestones {list(milestones)} must be increasing epochs strictly between 0 and {t['epochs']}"
+            )
         if not bool(t["watermark_after_augmentation"]):
             raise ConfigError(
                 "training.watermark_after_augmentation is false; this toolkit always watermarks after crop and "
@@ -87,6 +95,8 @@ class TrainConfig:
             momentum=float(t["momentum"]),
             lr=float(t["lr"]),
             schedule=str(t["schedule"]),
+            lr_milestones=milestones,
+            lr_gamma=float(t["lr_gamma"]),
             weight_decay=float(t["weight_decay"]),
             batch_size=int(t["batch_size"]),
             epochs=int(t["epochs"]),
@@ -103,6 +113,8 @@ class TrainConfig:
             "momentum": self.momentum,
             "lr": self.lr,
             "schedule": self.schedule,
+            "lr_milestones": list(self.lr_milestones),
+            "lr_gamma": self.lr_gamma,
             "weight_decay": self.weight_decay,
             "batch_size": self.batch_size,
             "epochs": self.epochs,
@@ -339,7 +351,8 @@ def train(
         torch.manual_seed(job.seed)
         model = resnet18_cifar().to(device)
         optimizer = torch.optim.SGD(model.parameters(), lr=cfg.lr, momentum=cfg.momentum, weight_decay=cfg.weight_decay)
-        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg.epochs)
+        scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=list(cfg.lr_milestones),
+                                                         gamma=cfg.lr_gamma)
 
         start_epoch = 0
         latest = _latest_epoch_file(model_dir)

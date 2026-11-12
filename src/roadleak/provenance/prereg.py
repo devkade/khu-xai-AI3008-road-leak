@@ -67,6 +67,7 @@ SOURCE_TAG: dict[str, str] = {
     "alpha": PREREG_V2_TAG,
     "watermark_size": PREREG_V2_TAG,
     "bootstrap_draws": PREREG_V1_TAG,
+    "bootstrap_seed": PREREG_V1_TAG,
     "interval_alpha_equivalence": PREREG_V1_TAG,
     "interval_alpha_difference": PREREG_V1_TAG,
     "equivalence_bound": DELTA_LOCK_TAG,

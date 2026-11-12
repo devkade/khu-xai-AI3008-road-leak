@@ -185,7 +185,9 @@ def test_a_tag_owned_value_cannot_be_read_from_the_working_copy(tmp_path):
         load(f)["summary_range_ks"]
 
 
-@pytest.mark.parametrize("name", ["bootstrap_draws", "interval_alpha_equivalence", "interval_alpha_difference"])
+@pytest.mark.parametrize(
+    "name", ["bootstrap_draws", "bootstrap_seed", "interval_alpha_equivalence", "interval_alpha_difference"]
+)
 def test_the_interval_numbers_belong_to_prereg_v1_and_not_to_the_working_copy(tmp_path, name):
     f = tmp_path / "p.yaml"
     f.write_text(f"{name}: {{value: 5000, status: proposal, step: 0}}\n")

@@ -130,20 +130,31 @@ def test_step_three_cannot_decide_a_key_it_does_not_own():
         write_prereg_v2(PREREG, {"alpha": None})
 
 
-def test_decisions_from_pilot_bundle_the_three_values():
+def _pilot_decisions(b_offset):
+    """Pilot decisions where method b scores `b_offset` away from a on every photo (0 makes the pair uncertain)."""
     def prob(method, k):
         return 0.5
 
-    scores = scores_table(prob)
     rng = np.random.default_rng(0)
-    table = pd.DataFrame([{"model_id": "m0", "pair_id": i, "ranking": m, "score": 0.5 + rng.normal(0, 0.001)} for i in range(20)
-                          for m in ("a", "b")])
+    a = 0.5 + rng.normal(0, 0.001, size=20)
+    table = pd.DataFrame([{"model_id": "m0", "pair_id": i, "ranking": m, "score": s}
+                          for i in range(20) for m, s in (("a", a[i]), ("b", a[i] + b_offset))])
     intervals = pair_difference_intervals(table, [("a", "b")], n_boot=200)
-    decisions = decisions_from_pilot(scores=scores, exposure=all_exposure(), window=(0.1, 0.9), methods=METHODS,
-                                     intervals=intervals, alpha=0.5, watermark_size=12)
+    decisions = decisions_from_pilot(scores=scores_table(prob), exposure=all_exposure(), window=(0.1, 0.9),
+                                     methods=METHODS, intervals=intervals, alpha=0.5, watermark_size=12)
+    return decisions, intervals
+
+
+def test_decisions_from_pilot_bundle_the_three_values():
+    decisions, intervals = _pilot_decisions(b_offset=-0.1)
     assert decisions["summary_range_ks"] == list(range(1, 21))
     assert decisions["alpha"] == 0.5 and decisions["watermark_size"] == 12
-    assert decisions["order_certain_min_n"] == count_certain_pairs(intervals)
+    assert decisions["order_certain_min_n"] == count_certain_pairs(intervals) == 1
+
+
+def test_a_pilot_with_no_certain_pair_stops_step_three():
+    with pytest.raises(PilotError, match="no method pair"):
+        _pilot_decisions(b_offset=0.0)
 
 
 def _clean_table(models=("m0",), photos=20, seed=0):
