@@ -13,7 +13,6 @@ CONFIG = ROOT / "configs" / "prereg.yaml"
 STATUSES = {"proposal", "source", "decided", "undecided"}
 UNDECIDED = {
     "dataset_manifest_sha256": 0,
-    "watermark_size": 2,
     "alpha": 3,
     "probability_window": 3,
     "summary_range_ks": 3,
@@ -73,10 +72,12 @@ def test_the_numbers_5절_fixes(entries):
     assert (value["min_main_pass"], value["min_negative_control_pass"]) == (8, 3)
     assert (value["gate_main_min"], value["gate_negative_control_max"]) == (0.8, 0.1)
     assert value["alpha_candidates"] == [0.3, 0.5] and value["alpha_max_clean_drop"] == 0.02
-    assert value["ks"] == [*range(1, 31), 35, 40, 45, 50, 60, 80, 99]
+    assert value["ks"] == [*range(1, 31), 35, 40, 45, 50, 60, 70, 80, 90, 99]
     assert (value["sigma"], value["noise_seeds_measure"], value["leaked_part_scales"]) == (0.01, [2, 3], [0.5, 1.0])
     assert (value["bootstrap_draws"], value["interval_alpha_equivalence"], value["interval_alpha_difference"]) == (
         5000, 0.10, 0.05)
+    assert value["bootstrap_seed"] == 0 and value["grad_cam_layer"] == "layer4"
+    assert value["training"]["epochs"] == 40 and value["watermark_size"] == 12
     assert value["equivalence_bound"] == 0.03 and value["exposure_min_ratio"] == 1.0
     assert value["watermark_size_candidates"] == [8, 12, 16] and value["target_class"] == 3
     assert value["placebo_size_rule"] == {"measure": "l2_total_on_erased"}

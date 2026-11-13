@@ -1,6 +1,6 @@
 """The training toolkit: resume determinism, the watermark/augmentation contract, and the predictor it builds.
 
-CPU only. Synthetic data: 64 random images, batch 16, 2 epochs, so these tests run in seconds, not the 15-epoch
+CPU only. Synthetic data: 64 random images, batch 16, 2 epochs, so these tests run in seconds, not the 40-epoch
 real training docs/experiment.md 5절 describes.
 """
 
@@ -27,7 +27,7 @@ from roadleak.types import ModelRole, ShortcutDescriptor, apply_shortcut
 
 N, H, W = 64, 32, 32
 TINY_CFG = TrainConfig(
-    optimizer="sgd", momentum=0.9, lr=0.05, schedule="cosine", weight_decay=5e-4,
+    optimizer="sgd", momentum=0.9, lr=0.05, schedule="multistep", lr_milestones=(1,), lr_gamma=0.1, weight_decay=5e-4,
     batch_size=16, epochs=2, watermark_after_augmentation=True,
     norm_mean=(0.4914, 0.4822, 0.4465), norm_std=(0.247, 0.2435, 0.2616), target_class=3,
 )
@@ -72,6 +72,15 @@ def test_interrupting_after_one_epoch_then_resuming_matches_an_uninterrupted_run
 
     resumed = train(job, TINY_CFG, images, labels, interrupted_dir, "cpu")
     assert resumed == straight
+
+
+def test_the_learning_rate_drops_by_gamma_from_the_milestone_epoch_on(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    train(job, TINY_CFG, images, labels, tmp_path, "cpu", stop_after=1)
+    ckpt = torch.load(tmp_path / job.model_id / "epoch-000.pt", map_location="cpu", weights_only=False)
+    # the checkpoint after epoch 0 holds the rate epoch 1 trains with; milestone 1 means epoch 1 already runs at lr*gamma
+    assert ckpt["optimizer"]["param_groups"][0]["lr"] == pytest.approx(TINY_CFG.lr * TINY_CFG.lr_gamma)
 
 
 def test_rerunning_after_finish_does_not_retrain(tmp_path: Path) -> None:

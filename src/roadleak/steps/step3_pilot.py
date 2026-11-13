@@ -7,7 +7,8 @@ Three things are decided here, and each is a rule from docs/experiment.md 5절 o
                    is exposure. Eight k or more, otherwise Step 3 fails.
     alpha          `step3_alpha.choose_alpha` over the pilot's gate and clean accuracy.
     N              the number of method pairs whose counterfactual score difference is certain (its interval excludes
-                   zero). The team reads that number and fixes N in `prereg-v2`.
+                   zero). The team reads that number and fixes N in `prereg-v2`. Zero certain pairs stops Step 3
+                   so the team hears about it before anything is fixed (#50).
 
 `write_prereg_v2` produces the YAML text; committing it and tagging `prereg-v2` stay with a human.
 """
@@ -162,10 +163,16 @@ def decisions_from_pilot(
 ) -> dict[str, object]:
     """Everything `prereg-v2` fixes, computed from the pilot artifacts in one place."""
     ks = require_summary_range(summary_range_ks(scores, exposure, window=window, methods=methods))
+    n_certain = count_certain_pairs(intervals)
+    if n_certain == 0:
+        raise PilotError(
+            f"no method pair out of {len(intervals)} has a certain counterfactual order: Step 3 stops and the team "
+            "decides what to do before prereg-v2 (#50)"
+        )
     return {
         "summary_range_ks": list(ks),
         "probability_window": [float(window[0]), float(window[1])],
-        "order_certain_min_n": count_certain_pairs(intervals),
+        "order_certain_min_n": n_certain,
         "alpha": float(alpha),
         "watermark_size": int(watermark_size),
     }

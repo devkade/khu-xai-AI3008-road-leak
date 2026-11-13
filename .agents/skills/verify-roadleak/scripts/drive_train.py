@@ -26,7 +26,7 @@ from roadleak.training import (
 from roadleak.types import ModelRole, ShortcutDescriptor, apply_shortcut
 
 CFG = TrainConfig(
-    optimizer="sgd", momentum=0.9, lr=0.05, schedule="cosine", weight_decay=5e-4,
+    optimizer="sgd", momentum=0.9, lr=0.05, schedule="multistep", lr_milestones=(1,), lr_gamma=0.1, weight_decay=5e-4,
     batch_size=16, epochs=2, watermark_after_augmentation=True,
     norm_mean=(0.4914, 0.4822, 0.4465), norm_std=(0.247, 0.2435, 0.2616), target_class=3,
 )
