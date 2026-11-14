@@ -39,6 +39,7 @@ from roadleak.attribution.methods import (
     random_ranking,
 )
 from roadleak.attribution.model_free import coverage
+from roadleak.data import Split
 from roadleak.imputation import CounterfactualImputation, counterfactual_imputation
 from roadleak.provenance.run import Run
 from roadleak.scoring.cells import score_cells
@@ -46,7 +47,7 @@ from roadleak.scoring.collect import collect, write_manifest
 from roadleak.scoring.key import AttributionMaps, Model
 from roadleak.steps.step1_checks import load_reference, run_checks
 from roadleak.steps.step2_exposure import leaked_part_ratio
-from roadleak.steps.step4_gate import gate_value
+from roadleak.steps.step4_models import training_evaluator
 from roadleak.training import (
     TrainConfig,
     TrainJob,
@@ -151,6 +152,8 @@ def main():
             train_images, train_labels = images[selected].astype(np.float32) / 255, labels[selected]
             val = vi[labels[vi] == cfg.target_class][:4]
             records = {int(i): (int(labels[i]), images[i].astype(np.float64) / 255) for i in val}
+            val_all = np.concatenate([vi[labels[vi] == c][:4] for c in range(10)])
+            val_split = Split("validation", images[val_all].astype(np.float64) / 255, labels[val_all])
             source = {"training": "CIFAR train subset", "train_source_indices": selected.tolist(),
                       "validation_source_indices": val.tolist()}
         else:
@@ -165,6 +168,11 @@ def main():
                 row = torch.load(path, map_location="cpu", weights_only=True)
                 records[int(row["index"])] = (int(row["label"]), row["clean"].numpy())
                 source["preview_sha256"][path.name] = digest(path)
+            # Training-time evaluation needs non-target photos too; there is no local CIFAR, so 8 synthetic ones.
+            extra = np.random.default_rng(job.seed + 1).random((8, 3, 32, 32))
+            extra_labels = np.array([c for c in range(10) if c != cfg.target_class][:8])
+            val_split = Split("validation", np.concatenate([np.stack([a for _, a in records.values()]), extra]),
+                              np.concatenate([[lab for lab, _ in records.values()], extra_labels]))
         if not records:
             raise ValueError("no validation images")
         info.update(source=source, config=cfg.as_dict(), job=job.as_dict(), device=args.device,
@@ -175,7 +183,7 @@ def main():
                     git_status=subprocess.check_output(["git", "status", "--short"], cwd=ROOT, text=True),
                     source_sha256={str(p.relative_to(ROOT)): digest(p) for p in [*sorted((ROOT / "src").rglob("*.py")),
                                                                                ROOT / "configs/prereg.yaml", Path(__file__)]},
-                    verification_only=True, deviations=["2 epochs", "16 batch", "small train subset", "4 validation images",
+                    verification_only=True, deviations=["2 epochs", "16 batch", "small train subset", "4 validation images", "training-time evaluation adds 8 synthetic non-target images without --cifar",
                                                         "candidate size/alpha used, not selected", "snapshots every epoch, not every 5", "no scientific preregistration"])
         (out / "prereg-source.yaml").write_bytes((ROOT / "configs/prereg.yaml").read_bytes())
         (out / "uv.lock").write_bytes((ROOT / "uv.lock").read_bytes())
@@ -212,29 +220,35 @@ def main():
             info.setdefault("issues", []).append("official reference comparison skipped; pass --road-reference")
 
     with phase("step3_4_training") as info:
-        storage = out / "checkpoints"
+        # Three trees, as Step 4 writes them: checkpoints, logs, snapshots.
+        storage, log_root, snap_root = out / "checkpoints", out / "logs", out / "snapshots"
         # The audit trains 2 epochs, so keep every epoch to exercise snapshots (prereg value: checkpoint_keep_every).
         keep_every = 1
-        train(job, cfg, train_images, train_labels, storage, args.device, stop_after=1, keep_every=keep_every)
+        # The production training-time evaluator of Step 4: validation accuracy by class and the gate.
+        evaluate = training_evaluator(val_split, cfg.target_class, pairs)
+        kw = {"keep_every": keep_every, "log_dir": log_root, "snapshot_dir": snap_root, "evaluate": evaluate}
+        train(job, cfg, train_images, train_labels, storage, args.device, stop_after=1, **kw)
         epoch0 = storage / job.model_id / "epoch-000.pt"
         first = torch.load(epoch0, map_location="cpu", weights_only=False)
         if set(first) != {"epoch", "model", "optimizer", "scheduler", "job", "config"}:
             raise ValueError("incomplete resume state")
         # Retain evidence of the intermediate state; train() itself only keeps the latest epoch.
         (out / "epoch-000-evidence.pt").write_bytes(epoch0.read_bytes())
-        sha = train(job, cfg, train_images, train_labels, storage, args.device, keep_every=keep_every)
+        sha = train(job, cfg, train_images, train_labels, storage, args.device, **kw)
         weights = storage / job.model_id / "weights.pt"
-        snapshot_dir = storage / job.model_id / "snapshots"
-        snapshots = sorted(p.name for p in snapshot_dir.glob("*.pt"))
-        if snapshots != ["epoch-000.pt"]:
-            raise ValueError(f"unexpected snapshots {snapshots}; the last epoch must be weights.pt only")
+        trees = {name: sorted(p.name for p in (root / job.model_id).iterdir())
+                 for name, root in [("checkpoints", storage), ("logs", log_root), ("snapshots", snap_root)]}
+        if trees != {"checkpoints": ["epoch-001.pt", "weights.pt"], "logs": ["eval.jsonl", "log.jsonl"],
+                     "snapshots": ["epoch-000.pt"]}:
+            raise ValueError(f"unexpected files {trees}; the last epoch must be weights.pt only")
+        snapshot_dir = snap_root / job.model_id
         kept = torch.load(snapshot_dir / "epoch-000.pt", map_location="cpu", weights_only=True)
         if kept.keys() != first["model"].keys() or any(not torch.equal(kept[k], first["model"][k]) for k in kept):
             raise ValueError("snapshot differs from the epoch-0 model")
         before = weights.stat().st_mtime_ns
-        if train(job, cfg, train_images, train_labels, storage, args.device) != sha or weights.stat().st_mtime_ns != before:
+        if train(job, cfg, train_images, train_labels, storage, args.device, **kw) != sha or weights.stat().st_mtime_ns != before:
             raise ValueError("finished training was rewritten")
-        # Restart equivalence: the interrupted-and-resumed run must equal one run without interruption.
+        # Restart equivalence: the interrupted-and-resumed run must equal one run without interruption or evaluation.
         straight = out / "checkpoints-uninterrupted"
         train(job, cfg, train_images, train_labels, straight, args.device)
         resumed_state = torch.load(weights, map_location="cpu", weights_only=True)
@@ -248,23 +262,32 @@ def main():
         probabilities = predict(np.stack([p.shortcut for p in pairs]).astype(np.float32))
         if not np.isfinite(probabilities).all() or not np.allclose(probabilities.sum(1), 1, atol=1e-5):
             raise ValueError("invalid probabilities")
-        logs = pd.read_json(storage / job.model_id / "log.jsonl", lines=True)
+        logs = pd.read_json(log_root / job.model_id / "log.jsonl", lines=True, precise_float=True)
         if logs.epoch.tolist() != [0, 1] or not np.isfinite(logs.to_numpy()).all() or not {"lr", "eta_seconds"} <= set(logs):
             raise ValueError("missing, duplicate, or nonfinite epoch logs")
+        evals = pd.read_json(log_root / job.model_id / "eval.jsonl", lines=True, precise_float=True)
+        eval_fields = {"val_accuracy", "val_accuracy_target", "val_accuracy_non_target", "gate"}
+        if evals.epoch.tolist() != [0, 1] or not eval_fields <= set(evals) or not np.isfinite(evals.to_numpy()).all():
+            raise ValueError("missing, duplicate, or nonfinite evaluation logs")
+        # The last evaluation is of the final model: it must match a fresh measurement from weights.pt.
+        final = evaluate(predict)
+        if any(final[k] != evals.iloc[-1][k] for k in eval_fields):
+            raise ValueError(f"last eval.jsonl row {evals.iloc[-1].to_dict()} differs from weights.pt {final}")
         logs.to_csv(out / "training.csv", index=False)
-        fig, ax = plt.subplots(); ax.plot(logs.epoch, logs.loss, marker="o"); ax.set(xlabel="epoch", ylabel="train loss")
+        evals.to_csv(out / "evaluation.csv", index=False)
+        fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.5))
+        a1.plot(logs.epoch, logs.loss, marker="o"); a1.set(xlabel="epoch", ylabel="train loss")
+        for k in sorted(eval_fields):
+            a2.plot(evals.epoch, evals[k], marker="o", label=k)
+        a2.set(xlabel="epoch", ylim=(-0.05, 1.05)); a2.legend(fontsize=7)
         save_figure("training.png", fig)
-        info.update(checkpoint_sha256=sha, restart_equivalent=restart_equal,
+        info.update(checkpoint_sha256=sha, restart_equivalent=restart_equal, trees=trees,
                     checkpoint_bytes={"resume_epoch": (storage / job.model_id / "epoch-001.pt").stat().st_size,
                                       "weights": weights.stat().st_size,
                                       "snapshot": (snapshot_dir / "epoch-000.pt").stat().st_size},
-                    snapshots=snapshots, snapshot_keep_every=keep_every,
-                    prereg_keep_every=cfg_values["checkpoint_keep_every"],
-                    epoch_log_fields=logs.columns.tolist(),
-                    gate=gate_value(predict, pairs), n_validation=len(pairs),
-                    clean_accuracy=float(np.mean(predict(np.stack([p.clean for p in pairs]).astype(np.float32)).argmax(1)
-                                                 == np.array([p.label for p in pairs]))),
-                    missing=["per-epoch validation accuracy", "per-epoch gate"],
+                    snapshot_keep_every=keep_every, prereg_keep_every=cfg_values["checkpoint_keep_every"],
+                    epoch_log_fields=logs.columns.tolist(), eval_log_fields=evals.columns.tolist(),
+                    final_evaluation=final, n_validation=len(val_split.labels), n_gate_pairs=len(pairs),
                     scientific_gate_accepted=False)
 
     with phase("step3_5_maps") as info:
@@ -366,6 +389,7 @@ def main():
         "ig_pass": ig_pass,
         "restart_equivalent": restart_equal,
         "snapshots_verified": True,
+        "training_evaluation_verified": True,
         "phases": statuses,
         "actual_image_export_verified": False,
         "production_logging_complete": False,

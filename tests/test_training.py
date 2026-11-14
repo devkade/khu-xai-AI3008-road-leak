@@ -19,6 +19,7 @@ from roadleak.training import (
     ConfigError,
     ResumeError,
     TrainConfig,
+    TrainingError,
     TrainJob,
     apply_shortcut_batch,
     crop_and_flip,
@@ -262,3 +263,62 @@ def test_the_epoch_log_records_the_learning_rate_and_a_finite_eta(tmp_path: Path
     assert rows[0]["lr"] == pytest.approx(TINY_CFG.lr)
     assert rows[1]["lr"] == pytest.approx(TINY_CFG.lr / 2)
     assert rows[0]["eta_seconds"] > 0 and rows[1]["eta_seconds"] == 0
+
+
+def _rows(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def test_logs_and_snapshots_go_to_their_own_directories(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    cfg = replace(TINY_CFG, epochs=3)
+    train(job, cfg, images, labels, tmp_path / "ckpt", "cpu", keep_every=1,
+          log_dir=tmp_path / "logs", snapshot_dir=tmp_path / "snaps", evaluate=lambda predict: {"one": 1.0})
+    assert sorted(p.name for p in (tmp_path / "ckpt" / job.model_id).iterdir()) == ["epoch-002.pt", "weights.pt"]
+    assert sorted(p.name for p in (tmp_path / "logs" / job.model_id).iterdir()) == ["eval.jsonl", "log.jsonl"]
+    assert sorted(p.name for p in (tmp_path / "snaps" / job.model_id).iterdir()) == ["epoch-000.pt", "epoch-001.pt"]
+
+
+def test_evaluate_runs_on_snapshot_epochs_and_the_last_and_leaves_the_weights_alone(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    cfg = replace(TINY_CFG, epochs=3)
+    plain = train(job, cfg, images, labels, tmp_path / "plain", "cpu")
+    seen = []
+
+    def evaluate(predict):
+        probs = predict(images[:4])
+        seen.append(probs.shape)
+        return {"mean_top": float(probs.max(1).mean())}
+
+    evaluated = train(job, cfg, images, labels, tmp_path / "eval", "cpu", keep_every=2, evaluate=evaluate)
+    assert evaluated == plain
+    assert seen == [(4, 10), (4, 10)]
+    rows = _rows(tmp_path / "eval" / job.model_id / "eval.jsonl")
+    assert [r["epoch"] for r in rows] == [1, 2]  # epoch 1 is the snapshot (keep_every=2), epoch 2 the last
+    assert all(0 < r["mean_top"] <= 1 and r["seconds"] >= 0 for r in rows)
+
+
+def test_a_non_finite_evaluation_stops_training(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    with pytest.raises(TrainingError, match="non-finite"):
+        train(job, TINY_CFG, images, labels, tmp_path, "cpu", evaluate=lambda predict: {"gate": float("nan")})
+
+
+def test_a_resume_drops_log_rows_of_epochs_it_trains_again(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    cfg = replace(TINY_CFG, epochs=3)
+    kw = {"keep_every": 1, "log_dir": tmp_path / "logs", "evaluate": lambda predict: {"one": 1.0}}
+    train(job, cfg, images, labels, tmp_path / "ckpt", "cpu", stop_after=1, **kw)
+    # A crash after the logs but before the epoch-1 checkpoint leaves rows for an epoch the resume reruns.
+    for name in ("log.jsonl", "eval.jsonl"):
+        with (tmp_path / "logs" / job.model_id / name).open("a") as f:
+            f.write(json.dumps({"epoch": 1, "orphan": True}) + "\n")
+    train(job, cfg, images, labels, tmp_path / "ckpt", "cpu", **kw)
+    for name in ("log.jsonl", "eval.jsonl"):
+        rows = _rows(tmp_path / "logs" / job.model_id / name)
+        assert [r["epoch"] for r in rows] == [0, 1, 2]
+        assert not any(r.get("orphan") for r in rows)

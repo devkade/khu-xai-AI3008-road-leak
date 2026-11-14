@@ -4,9 +4,11 @@ Server runbook (docs/experiment.md 3.1 Step 4, #22).
 
     uv sync --locked
     uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role negative_control \\
-        --checkpoints /path/to/shared/checkpoints --data-root /path/to/cifar-cache
+        --checkpoints /path/to/shared/checkpoints --logs /path/to/shared/logs --snapshots /path/to/shared/snapshots \\
+        --data-root /path/to/cifar-cache
     uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role main \\
-        --checkpoints /path/to/shared/checkpoints --data-root /path/to/cifar-cache
+        --checkpoints /path/to/shared/checkpoints --logs /path/to/shared/logs --snapshots /path/to/shared/snapshots \\
+        --data-root /path/to/cifar-cache
     uv run python -m roadleak.steps.step4_models finish --repo . --run run-001 \\
         --checkpoints /path/to/shared/checkpoints --data-root /path/to/cifar-cache
 
@@ -15,8 +17,11 @@ Server runbook (docs/experiment.md 3.1 Step 4, #22).
 `models/checkpoints.json`. Pilots (`--role pilot`) are trained the same way but are not part of `finish`; Step 3's
 own script turns their scores into `prereg-v2` (`roadleak.steps.step3_pilot`).
 
-Commit `models/gate.json` and `models/checkpoints.json`. Checkpoint files (`weights.pt`, the per-epoch
-checkpoints, `log.jsonl`) stay on shared storage: `out/` only takes json, csv and md (`.gitignore`), so a
+Training writes three trees per model: `--checkpoints` (`weights.pt` and the latest resume checkpoint),
+`--logs` (`log.jsonl` every epoch; `eval.jsonl` with validation accuracy and gate on the snapshot epochs and the
+last), and `--snapshots` (weights every `checkpoint_keep_every` epochs).
+
+Commit `models/gate.json` and `models/checkpoints.json`. Checkpoints, logs and snapshots stay on shared storage: `out/` only takes json, csv and md (`.gitignore`), so a
 checkpoint blob must never be pointed at a path under `out/`.
 """
 
@@ -25,16 +30,31 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+import numpy as np
 
 from roadleak import data, paths
 from roadleak.provenance.prereg import Prereg
 from roadleak.provenance.run import Preregistered, Run
 from roadleak.steps import step4_gate
-from roadleak.training import TrainConfig, TrainJob, predictor, train, trained_weights
-from roadleak.types import ModelRole, ShortcutDescriptor, load_image_pairs, sha_bytes
+from roadleak.training import (
+    Predictor,
+    TrainConfig,
+    TrainJob,
+    predictor,
+    train,
+    trained_weights,
+)
+from roadleak.types import (
+    ImagePair,
+    ModelRole,
+    ShortcutDescriptor,
+    load_image_pairs,
+    sha_bytes,
+)
 
 
 class ModelsError(RuntimeError):
@@ -185,6 +205,41 @@ def finish(reg: Preregistered, splits: dict, checkpoints: str | Path, device: st
     return gate_rows
 
 
+def training_evaluator(
+    validation: data.Split, target_class: int, gate_pairs: Sequence[ImagePair] | None, *, batch: int = 500,
+) -> Callable[[Predictor], dict[str, float]]:
+    """What `train(evaluate=...)` runs on the snapshot epochs: validation accuracy and, when there is a shortcut to
+    measure, the gate (#55). Validation photos only; the test photos never steer training (docs/experiment.md 6절).
+
+    `val_accuracy_non_target` is the clean accuracy of the classes the watermark never touches.
+    """
+    labels = np.asarray(validation.labels)
+    target = labels == target_class
+    if not target.any() or target.all():
+        raise ModelsError("the validation split needs both target and non-target photos")
+
+    def evaluate(predict: Predictor) -> dict[str, float]:
+        preds = np.concatenate([np.asarray(predict(validation.images[i : i + batch].astype(np.float32))).argmax(1)
+                                for i in range(0, len(labels), batch)])
+        correct = preds == labels
+        values = {"val_accuracy": float(correct.mean()), "val_accuracy_target": float(correct[target].mean()),
+                  "val_accuracy_non_target": float(correct[~target].mean())}
+        if gate_pairs is not None:
+            values["gate"] = step4_gate.gate_value(predict, gate_pairs)
+        return values
+
+    return evaluate
+
+
+def _gate_descriptor(reg: Preregistered, v1: Prereg, job: TrainJob) -> ShortcutDescriptor | None:
+    """The watermark a training-time gate is measured with: the job's own for pilots (prereg-v2 does not exist yet;
+    the pilot without a shortcut has no gate), the main condition's for main and negative control, as in `finish`."""
+    if job.role == ModelRole.PILOT:
+        return job.shortcut
+    v2 = reg.prereg_at(paths.PREREG_V2_TAG)
+    return _shortcut(v1, size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
+
+
 @dataclass(frozen=True)
 class RunArgs:
     repo: str
@@ -219,10 +274,22 @@ def cmd_train(args: argparse.Namespace) -> int:
     splits = _load_splits(run_args, reg, v1)
     device = _resolve_device(run_args.device)
 
+    for path in (args.logs, args.snapshots):
+        if Path(path).resolve() == Path(run_args.checkpoints).resolve():
+            raise ModelsError(f"{path}: logs and snapshots get their own directory, not the checkpoint directory")
+    target_class = int(v1["target_class"])
+    validation = splits["validation"]
+
     for job in jobs:
         print(f"training {job.model_id} (seed {job.seed}, shortcut {job.shortcut}) on {device}")
+        descriptor = _gate_descriptor(reg, v1, job)
+        gate_pairs = None
+        if descriptor is not None:
+            pairs = load_image_pairs(validation.records(), reg.dataset_manifest(), descriptor)
+            gate_pairs = step4_gate.gate_pairs(pairs, target_class, validation_ids=validation.ids)
         result = train(job, cfg, splits["train"].images, splits["train"].labels, run_args.checkpoints, device,
-                       keep_every=int(v1["checkpoint_keep_every"]))
+                       keep_every=int(v1["checkpoint_keep_every"]), log_dir=args.logs, snapshot_dir=args.snapshots,
+                       evaluate=training_evaluator(validation, target_class, gate_pairs))
         if result is None:
             print(f"{job.model_id}: stopped early")
         else:
@@ -254,6 +321,8 @@ def build_parser() -> argparse.ArgumentParser:
     for flag, kwargs in common.items():
         t.add_argument(flag, **kwargs)
     t.add_argument("--role", required=True, choices=[r.value for r in ModelRole])
+    t.add_argument("--logs", required=True, help="directory for log.jsonl and eval.jsonl, apart from --checkpoints")
+    t.add_argument("--snapshots", required=True, help="directory for the kept intermediate weights, apart from --checkpoints")
     t.add_argument("--seed", type=int, default=None, help="train only the job with this seed")
     t.add_argument("--pilot-watermark-size", type=int, default=None, dest="pilot_watermark_size")
     t.set_defaults(func=cmd_train)
