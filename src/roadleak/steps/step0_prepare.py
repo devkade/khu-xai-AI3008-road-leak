@@ -11,12 +11,18 @@ from pathlib import Path
 import yaml
 
 from roadleak import data
-from roadleak.paths import DATASET_MANIFEST, DELTA_LOCK_TAG, PREREG_FILE, PREREG_V1_TAG, PREREG_V2_TAG, REGISTRATION
+from roadleak.paths import (
+    DATASET_MANIFEST,
+    DELTA_LOCK_TAG,
+    PREREG_FILE,
+    PREREG_V1_TAG,
+    PREREG_V2_TAG,
+    REGISTRATION,
+)
 from roadleak.provenance.gitio import git, git_ok
 from roadleak.provenance.prereg import Prereg
 from roadleak.provenance.run import Run, RunError
 from roadleak.types import sha_bytes
-
 
 SUMMARY = "step0.json"
 

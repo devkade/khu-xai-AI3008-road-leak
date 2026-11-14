@@ -22,7 +22,14 @@ from roadleak.attribution.model_free import (
 from roadleak.imputation import leaked_part_size
 from roadleak.provenance.gitio import git, git_ok, show
 from roadleak.provenance.run import Run, RunError
-from roadleak.types import ImagePair, ShortcutDescriptor, erased_count, erased_region, load_image_pairs, sha_bytes
+from roadleak.types import (
+    ImagePair,
+    ShortcutDescriptor,
+    erased_count,
+    erased_region,
+    load_image_pairs,
+    sha_bytes,
+)
 
 N_PHOTOS = 200
 MIN_EXPOSURE_KS = 10

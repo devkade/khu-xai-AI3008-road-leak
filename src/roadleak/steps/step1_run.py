@@ -13,11 +13,24 @@ import numpy as np
 import yaml
 
 from roadleak import data, paths
-from roadleak.attribution.model_free import shortcut_first_map, shortcut_neighbor_first_map
+from roadleak.attribution.model_free import (
+    shortcut_first_map,
+    shortcut_neighbor_first_map,
+)
 from roadleak.provenance.gitio import git, git_ok, show
 from roadleak.provenance.run import Run, RunError
-from roadleak.steps.step1_checks import load_reference, official_compare_done, run_checks
-from roadleak.types import ShortcutDescriptor, erased_count, erased_region, load_image_pairs, sha_bytes
+from roadleak.steps.step1_checks import (
+    load_reference,
+    official_compare_done,
+    run_checks,
+)
+from roadleak.types import (
+    ShortcutDescriptor,
+    erased_count,
+    erased_region,
+    load_image_pairs,
+    sha_bytes,
+)
 
 
 class CheckRun(Run):
