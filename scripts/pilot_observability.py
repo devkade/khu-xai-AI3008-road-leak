@@ -1,0 +1,380 @@
+"""Engineering pilot for retained checkpoints, metrics and image artifacts.
+
+Run: uv run python scripts/pilot_observability.py --out data/pilot-audit-001
+Uses existing CIFAR validation previews and synthetic training by default. With
+--cifar, uses a stratified CIFAR train subset and separate validation images.
+Never chooses experimental settings, creates real prereg tags, or scores actual
+imputations. The separate verify-roadleak drives cover the sealed synthetic flow.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.metadata
+import json
+import platform
+import subprocess
+import sys
+import time
+from contextlib import contextmanager
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import torch
+import yaml
+from PIL import Image
+
+from roadleak.attribution.methods import (
+    METHODS,
+    attribution_maps,
+    ig_completeness_gap,
+    random_ranking,
+)
+from roadleak.attribution.model_free import coverage
+from roadleak.imputation import (
+    CounterfactualImputation,
+    counterfactual_imputation,
+    identity_gap,
+)
+from roadleak.provenance.run import Run
+from roadleak.scoring.cells import score_cells
+from roadleak.scoring.collect import collect, write_manifest
+from roadleak.scoring.key import AttributionMaps, Model
+from roadleak.steps.step2_exposure import leaked_part_ratio
+from roadleak.steps.step4_gate import gate_value
+from roadleak.training import (
+    TrainConfig,
+    TrainJob,
+    network,
+    predictor,
+    train,
+    trained_weights,
+)
+from roadleak.types import (
+    ModelRole,
+    RoadSpec,
+    ShortcutDescriptor,
+    draw_stored_noise,
+    erased_region,
+    load_image_pairs,
+    sha_array,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+from lockworld import new_repo, tag_prereg_v1, write_dataset_manifest
+
+# This is an acceptance checklist, not a claim that these outputs exist today.
+REQUIRED = {
+    0: ["config/code/environment/data hashes", "split IDs", "seeds", "artifact locations"],
+    1: ["float64 identity error", "erased count", "zero-leak bit equality", "official reference comparison"],
+    2: ["candidate size/ranking/k coverage and exposure", "leaked part size", "input/erased-region images"],
+    3: ["three pilot checkpoints", "alpha rule", "validation accuracy/gate", "IG error", "summary range", "map hashes"],
+    4: ["model/optimizer/scheduler/config checkpoint", "epoch loss/train+validation accuracy/lr/time",
+        "gate per model", "restart equivalence", "training/input figures"],
+    5: ["map arrays and previews", "coverage/exposure/reference order", "counterfactual shards and manifest",
+        "expected rows/duplicates/missing/nonfinite checks", "pairs and confidence intervals"],
+    6: ["lock blob/code/model/input hashes", "pushed tag", "clean tree", "role separation"],
+    7: ["actual/half/placebo and negative control shards", "row counts", "Quantus self check",
+        "restart equivalence", "post-lock image export inside sealed Step 7"],
+    8: ["scale/leaked part/response/ROAD plot with intervals", "order margins", "control curves", "noise floor"],
+    9: ["verdict from saved inputs", "design deviations", "artifact inventory", "explicit incomplete checks"],
+}
+
+
+PACKAGES = ["torch", "torchvision", "quantus", "captum", "numpy", "pyarrow"]
+
+
+def write_json(path, value):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
+    tmp.replace(path)
+
+
+def digest(path):
+    return hashlib.file_digest(path.open("rb"), "sha256").hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--cifar", action="store_true", help="download/use CIFAR and train on 20 images/class")
+    parser.add_argument("--device", default="cpu")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    if out == ROOT or out.is_relative_to(ROOT / "out"):
+        parser.error("use a fresh verification directory outside the experiment out/")
+    out.mkdir(parents=True, exist_ok=False)
+    torch.set_num_threads(2)
+    raw = yaml.safe_load((ROOT / "configs/prereg.yaml").read_text())
+    cfg_values = {k: v["value"] for k, v in raw.items()}
+    cfg = replace(TrainConfig.from_prereg(cfg_values), epochs=2, batch_size=16)
+    descriptor = ShortcutDescriptor(size=cfg_values["watermark_size_candidates"][1], alpha=cfg_values["alpha_candidates"][0])
+    job = TrainJob("pilot_audit_200", ModelRole.PILOT, cfg_values["train_seeds"]["pilot"][0], descriptor)
+    events = out / "events.jsonl"
+
+    @contextmanager
+    def phase(name):
+        started = time.monotonic()
+        info = {"phase": name, "started_at": datetime.now(UTC).isoformat(), "status": "running"}
+        with events.open("a") as f:
+            f.write(json.dumps(info) + "\n")
+        write_json(out / f"{name}.json", info)
+        print(f"START {name}", flush=True)
+        try:
+            yield info
+            # A recorded issue must never read as a pass.
+            info["status"] = "needs_attention" if info.get("issues") else "smoke_pass"
+        except BaseException as exc:
+            info.update(status="failed", error=f"{type(exc).__name__}: {exc}")
+            raise
+        finally:
+            info.update(seconds=time.monotonic() - started, finished_at=datetime.now(UTC).isoformat())
+            write_json(out / f"{name}.json", info)
+            with events.open("a") as f:
+                f.write(json.dumps(info, allow_nan=False) + "\n")
+            print(f"{info['status'].upper()} {name} {info['seconds']:.1f}s", flush=True)
+
+    with phase("step0_inputs") as info:
+        if args.cifar:
+            from roadleak.data import load_cifar10, stratified_split
+
+            images, labels, _, _ = load_cifar10(str(ROOT / "data"))
+            ti, vi = stratified_split(labels, seed=cfg_values["dataset"]["split_seed"])
+            selected = np.concatenate([ti[labels[ti] == c][:20] for c in range(10)])
+            train_images, train_labels = images[selected].astype(np.float32) / 255, labels[selected]
+            val = vi[labels[vi] == cfg.target_class][:4]
+            records = {int(i): (int(labels[i]), images[i].astype(np.float64) / 255) for i in val}
+            source = {"training": "CIFAR train subset", "train_source_indices": selected.tolist(),
+                      "validation_source_indices": val.tolist()}
+        else:
+            rng = np.random.default_rng(job.seed)
+            train_images = rng.random((32, 3, 32, 32)).astype(np.float32)
+            train_labels = np.arange(32, dtype=np.int64) % 10
+            preview = ROOT / "data/previews/watermark-12-alpha03"
+            records = {}
+            source = {"training": "synthetic; no convergence claim", "validation": "local CIFAR previews",
+                      "preview_manifest": json.loads((preview / "manifest.json").read_text()), "preview_sha256": {}}
+            for path in sorted(preview.glob("*.pt")):
+                row = torch.load(path, map_location="cpu", weights_only=True)
+                records[int(row["index"])] = (int(row["label"]), row["clean"].numpy())
+                source["preview_sha256"][path.name] = digest(path)
+        if not records:
+            raise ValueError("no validation images")
+        info.update(source=source, config=cfg.as_dict(), job=job.as_dict(), device=args.device,
+                    platform=platform.platform(), python=sys.version,
+                    packages={name: importlib.metadata.version(name) for name in PACKAGES},
+                    cuda_available=torch.cuda.is_available(), mps_available=torch.backends.mps.is_available(),
+                    git_head=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+                    git_status=subprocess.check_output(["git", "status", "--short"], cwd=ROOT, text=True),
+                    source_sha256={str(p.relative_to(ROOT)): digest(p) for p in [*sorted((ROOT / "src").rglob("*.py")),
+                                                                               ROOT / "configs/prereg.yaml", Path(__file__)]},
+                    verification_only=True, deviations=["2 epochs", "16 batch", "small train subset", "4 validation images",
+                                                        "candidate size/alpha used, not selected", "snapshots every epoch, not every 5", "no scientific preregistration"])
+        (out / "prereg-source.yaml").write_bytes((ROOT / "configs/prereg.yaml").read_bytes())
+        (out / "uv.lock").write_bytes((ROOT / "uv.lock").read_bytes())
+        write_json(out / "requirements.json", REQUIRED)
+        repo = new_repo(out / "scratch-repo")
+        run = Run.new(repo)
+        tag_prereg_v1(repo, write_dataset_manifest(run, {i: sha_array(a) for i, (_, a) in records.items()}))
+        reg = run.preregistered()
+        pairs = load_image_pairs(records, reg.dataset_manifest(), descriptor)
+
+    def save_figure(name, fig):
+        path = out / name
+        fig.savefig(path, dpi=160, bbox_inches="tight")
+        plt.close(fig)
+        with Image.open(path) as image:
+            image.verify()
+        # Decode again; verify() alone does not decode all image pixels.
+        with Image.open(path) as image:
+            image.load()
+            if image.width == 0 or image.height == 0:
+                raise ValueError(f"empty image: {path}")
+
+    with phase("step1_2_images") as info:
+        fig, axes = plt.subplots(len(pairs), 2, figsize=(5, 2 * len(pairs)), squeeze=False)
+        for pair, ax in zip(pairs, axes, strict=True):
+            for a, image, title in zip(ax, [pair.clean, pair.shortcut], [f"clean {pair.id}", "shortcut"], strict=True):
+                a.imshow(image.transpose(1, 2, 0)); a.set_title(title); a.axis("off")
+        save_figure("inputs.png", fig)
+        info["identity_max_error"] = max(identity_gap(p, np.arange(102)) for p in pairs)
+        if info["identity_max_error"] >= 1e-9:
+            raise ValueError("identity failure")
+
+    with phase("step3_4_training") as info:
+        storage = out / "checkpoints"
+        # The audit trains 2 epochs, so keep every epoch to exercise snapshots (prereg value: checkpoint_keep_every).
+        keep_every = 1
+        train(job, cfg, train_images, train_labels, storage, args.device, stop_after=1, keep_every=keep_every)
+        epoch0 = storage / job.model_id / "epoch-000.pt"
+        first = torch.load(epoch0, map_location="cpu", weights_only=False)
+        if set(first) != {"epoch", "model", "optimizer", "scheduler", "job", "config"}:
+            raise ValueError("incomplete resume state")
+        # Retain evidence of the intermediate state; train() itself only keeps the latest epoch.
+        (out / "epoch-000-evidence.pt").write_bytes(epoch0.read_bytes())
+        sha = train(job, cfg, train_images, train_labels, storage, args.device, keep_every=keep_every)
+        weights = storage / job.model_id / "weights.pt"
+        snapshot_dir = storage / job.model_id / "snapshots"
+        snapshots = sorted(p.name for p in snapshot_dir.glob("*.pt"))
+        if snapshots != ["epoch-000.pt"]:
+            raise ValueError(f"unexpected snapshots {snapshots}; the last epoch must be weights.pt only")
+        kept = torch.load(snapshot_dir / "epoch-000.pt", map_location="cpu", weights_only=True)
+        if kept.keys() != first["model"].keys() or any(not torch.equal(kept[k], first["model"][k]) for k in kept):
+            raise ValueError("snapshot differs from the epoch-0 model")
+        before = weights.stat().st_mtime_ns
+        if train(job, cfg, train_images, train_labels, storage, args.device) != sha or weights.stat().st_mtime_ns != before:
+            raise ValueError("finished training was rewritten")
+        # Restart equivalence: the interrupted-and-resumed run must equal one run without interruption.
+        straight = out / "checkpoints-uninterrupted"
+        train(job, cfg, train_images, train_labels, straight, args.device)
+        resumed_state = torch.load(weights, map_location="cpu", weights_only=True)
+        straight_state = torch.load(straight / job.model_id / "weights.pt", map_location="cpu", weights_only=True)
+        restart_equal = resumed_state.keys() == straight_state.keys() and all(
+            torch.equal(resumed_state[k], straight_state[k]) for k in resumed_state)
+        if not restart_equal:
+            raise ValueError("resumed training differs from uninterrupted training")
+        blob = trained_weights(job, cfg, storage)
+        predict = predictor(blob, cfg, args.device)
+        probabilities = predict(np.stack([p.shortcut for p in pairs]).astype(np.float32))
+        if not np.isfinite(probabilities).all() or not np.allclose(probabilities.sum(1), 1, atol=1e-5):
+            raise ValueError("invalid probabilities")
+        logs = pd.read_json(storage / job.model_id / "log.jsonl", lines=True)
+        if logs.epoch.tolist() != [0, 1] or not np.isfinite(logs.to_numpy()).all():
+            raise ValueError("missing, duplicate, or nonfinite epoch logs")
+        logs.to_csv(out / "training.csv", index=False)
+        fig, ax = plt.subplots(); ax.plot(logs.epoch, logs.loss, marker="o"); ax.set(xlabel="epoch", ylabel="train loss")
+        save_figure("training.png", fig)
+        info.update(checkpoint_sha256=sha, restart_equivalent=restart_equal,
+                    checkpoint_bytes={"resume_epoch": (storage / job.model_id / "epoch-001.pt").stat().st_size,
+                                      "weights": weights.stat().st_size,
+                                      "snapshot": (snapshot_dir / "epoch-000.pt").stat().st_size},
+                    snapshots=snapshots, snapshot_keep_every=keep_every,
+                    prereg_keep_every=cfg_values["checkpoint_keep_every"],
+                    epoch_log_fields=logs.columns.tolist(),
+                    gate=gate_value(predict, pairs), n_validation=len(pairs),
+                    clean_accuracy=float(np.mean(predict(np.stack([p.clean for p in pairs]).astype(np.float32)).argmax(1)
+                                                 == np.array([p.label for p in pairs]))),
+                    missing=["per-epoch validation accuracy", "per-epoch gate", "logged learning rate", "ETA"],
+                    scientific_gate_accepted=False)
+
+    with phase("step3_5_maps") as info:
+        net = network(blob, args.device)
+        x = torch.tensor(np.stack([p.shortcut for p in pairs]).astype(np.float32), device=args.device)
+        mean = torch.tensor(cfg.norm_mean, device=args.device)[None, :, None, None]
+        std = torch.tensor(cfg.norm_std, device=args.device)[None, :, None, None]
+        x = (x - mean) / std
+        targets = torch.tensor([p.label for p in pairs], device=args.device)
+        rankings = []
+        ig = cfg_values["integrated_gradients"]
+        # docs/experiment.md 5절: 64 steps unless the completeness median exceeds the limit, then 128.
+        ig_attempts = []
+        for steps in (ig["steps"], ig["fallback_steps"]):
+            gaps = ig_completeness_gap(net, x, targets, steps=steps, internal_batch_size=4)
+            ig_attempts.append({"steps": steps, "relative_errors": [float(g) if np.isfinite(g) else None for g in gaps]})
+            ig_pass = bool(np.isfinite(gaps).any() and np.nanmedian(gaps) <= ig["completeness_median_max"])
+            if ig_pass:
+                break
+        ig_steps = ig_attempts[-1]["steps"]
+        if not ig_pass:
+            info.setdefault("issues", []).append(
+                "IG completeness exceeds the configured limit after fallback; no scientific acceptance")
+        fig, axes = plt.subplots(len(pairs), len(METHODS), figsize=(12, 3 * len(pairs)), squeeze=False)
+        for j, method in enumerate(METHODS):
+            kw = {"layer": net.layer4, "ig_steps": ig_steps, "internal_batch_size": 4}
+            a = attribution_maps(net, x, targets, method, **kw)
+            again = attribution_maps(net, x, targets, method, **kw)
+            if a.shape != (len(pairs), 1024) or not np.isfinite(a).all() or not np.array_equal(a, again):
+                raise ValueError(f"bad or non-reproducible attribution map: {method}")
+            np.save(out / f"{method}.npy", a)
+            rankings.append(AttributionMaps(method, a))
+            for i in range(len(pairs)):
+                axes[i, j].imshow(a[i].reshape(32, 32), cmap="magma"); axes[i, j].set_title(method); axes[i, j].axis("off")
+        rankings.append(AttributionMaps("random", random_ranking(len(pairs), 1024, cfg_values["tie_seed"])))
+        np.save(out / "random.npy", rankings[-1].maps)
+        save_figure("attribution.png", fig)
+        info.update(map_hashes={r.name: r.sha256 for r in rankings},
+                    ig_attempts=ig_attempts, ig_steps=ig_steps, ig_pass=ig_pass)
+
+    with phase("step5_counterfactual") as info:
+        ks = tuple(k for k in (5, 10, 20) if k in cfg_values["ks"])
+        spec = RoadSpec(ks=ks, sigma=cfg_values["sigma"], tie_seed=cfg_values["tie_seed"])
+        model = Model.from_checkpoint(job.model_id, job.role, blob, lambda b: predictor(b, cfg, args.device))
+        seeds = [cfg_values["noise_seed_selection"], *cfg_values["noise_seeds_measure"]]
+        kw = {"model": model, "pairs": pairs, "rankings": rankings, "imputation": CounterfactualImputation(), "noise_seeds": seeds, "spec": spec}
+        cells = score_cells(reg, **kw)
+        if score_cells(reg, **kw) != 0:
+            raise ValueError("score resume recomputed finished cells")
+        write_manifest(reg, "counterfactual")
+        frame = collect(reg, models=[model], pairs=pairs, rankings=rankings, imputations=[CounterfactualImputation()], noise_seeds=seeds, spec=spec)
+        expected = len(pairs) * len(ks) * len(seeds) * len(rankings)
+        if len(frame) != expected or frame.isna().any().any() or frame.duplicated(["model_id", "noise_seed", "ranking", "k", "pair_id"]).any():
+            raise ValueError("bad score row coverage")
+        frame.to_csv(out / "counterfactual.csv", index=False)
+        geometry = []
+        fig, axes = plt.subplots(len(rankings), 2, figsize=(6, 3 * len(rankings)), squeeze=False)
+        for ranking, ax in zip(rankings, axes, strict=True):
+            pair, k = pairs[0], ks[1]
+            region = erased_region(ranking.maps[0], k, spec.tie_seed, pair.id)
+            noise = draw_stored_noise(seeds[0], pair.id, k, 3, len(region.idx))
+            fill = counterfactual_imputation(pair, region, noise, spec.sigma)
+            np.save(out / f"counterfactual-{ranking.name}.npy", fill)
+            mask = np.zeros(1024); mask[region.idx] = 1
+            ax[0].imshow(mask.reshape(32, 32), cmap="gray"); ax[0].set_title(ranking.name)
+            ax[1].imshow(np.clip(fill.transpose(1, 2, 0), 0, 1)); ax[1].set_title("counterfactual; display clipped")
+            for a in ax: a.axis("off")
+            for p, attr in zip(pairs, ranking.maps, strict=True):
+                for kk in ks:
+                    rr = erased_region(attr, kk, spec.tie_seed, p.id)
+                    geometry.append({"pair_id": p.id, "ranking": ranking.name, "k": kk, "erased": len(rr.idx),
+                                         "coverage": coverage(rr, descriptor),
+                                         "leaked_part_ratio": leaked_part_ratio(p, attr, kk, spec.tie_seed, spec.sigma)})
+        pd.DataFrame(geometry).to_csv(out / "geometry.csv", index=False)
+        save_figure("counterfactual.png", fig)
+        info.update(cells=cells, rows=len(frame), expected_rows=expected, rerun_computed_cells=0)
+
+    with phase("step8_9_audit") as info:
+        fig, ax = plt.subplots()
+        for name, rows in frame.groupby("ranking"):
+            curve = rows.groupby("k").p_correct.mean()
+            ax.plot(curve.index, curve.values, marker="o", label=name)
+        ax.set(xlabel="erased %", ylabel="correct-class probability", title="Engineering smoke only")
+        ax.legend(); save_figure("probabilities.png", fig)
+        info.update(scientific_verdict=None, experiment_ready=False,
+                    issues=["Production observability is incomplete; smoke artifacts are written by this audit script"],
+                    missing=["Step 0-9 CLI flow", "full pilot alpha/summary-range selection", "all-model gate",
+                             "production image export", "per-stage production event logs",
+                             "real-data Step 6-7 lock and actual images", "Step 8 core figure and complete intervals",
+                             "Step 9 saved scientific report"])
+    statuses = {}
+    for line in events.read_text().splitlines():
+        row = json.loads(line)
+        statuses[row["phase"]] = row["status"]  # the last event of a phase is its final status
+    write_json(out / "summary.json", {
+        "purpose": "engineering verification only",
+        "experiment_ready": False,
+        "training_source": source["training"],
+        "ig_pass": ig_pass,
+        "restart_equivalent": restart_equal,
+        "snapshots_verified": True,
+        "phases": statuses,
+        "actual_image_export_verified": False,
+        "production_logging_complete": False,
+        "note": "Audit artifacts do not establish that the production Step CLIs save these artifacts.",
+    })
+    inventory = {str(p.relative_to(out)): {"sha256": digest(p), "bytes": p.stat().st_size}
+                 for p in sorted(out.rglob("*")) if p.is_file() and ".git" not in p.parts}
+    write_json(out / "artifacts.json", inventory)
+    print(f"EVIDENCE {out}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

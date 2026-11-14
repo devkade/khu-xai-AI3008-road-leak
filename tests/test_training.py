@@ -6,6 +6,7 @@ real training docs/experiment.md 5절 describes.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +15,7 @@ import torch
 
 from roadleak.scoring.key import Model
 from roadleak.training import (
+    ConfigError,
     ResumeError,
     TrainConfig,
     TrainJob,
@@ -211,3 +213,39 @@ def test_a_finished_model_keeps_only_its_last_epoch_checkpoint(tmp_path: Path) -
     weights_only = TrainJob("main-000", ModelRole.MAIN, seed=1, shortcut=None)
     with pytest.raises(ResumeError):
         train(weights_only, TINY_CFG, images, labels, tmp_path, "cpu")
+
+
+def test_keep_every_keeps_intermediate_weights_but_not_a_copy_of_the_last_epoch(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    cfg = replace(TINY_CFG, epochs=3)
+    train(job, cfg, images, labels, tmp_path / "kept", "cpu", keep_every=1)
+    snapshots = tmp_path / "kept" / job.model_id / "snapshots"
+    assert sorted(p.name for p in snapshots.glob("*.pt")) == ["epoch-000.pt", "epoch-001.pt"]
+    # The resume glob still sees only the latest epoch file.
+    assert sorted(p.name for p in (tmp_path / "kept" / job.model_id).glob("epoch-*.pt")) == ["epoch-002.pt"]
+
+    # A snapshot is the model at that epoch: a run stopped there ends with the same tensors.
+    train(job, cfg, images, labels, tmp_path / "stopped", "cpu", stop_after=2)
+    stopped = torch.load(tmp_path / "stopped" / job.model_id / "epoch-001.pt", weights_only=False)["model"]
+    kept = torch.load(snapshots / "epoch-001.pt", weights_only=True)
+    assert kept.keys() == stopped.keys() and all(torch.equal(kept[k], stopped[k]) for k in kept)
+
+
+def test_keep_every_survives_a_resume_and_does_not_change_the_weights(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    cfg = replace(TINY_CFG, epochs=3)
+    plain = train(job, cfg, images, labels, tmp_path / "plain", "cpu")
+    train(job, cfg, images, labels, tmp_path / "resumed", "cpu", stop_after=1, keep_every=1)
+    assert train(job, cfg, images, labels, tmp_path / "resumed", "cpu", keep_every=1) == plain
+    snapshots = tmp_path / "resumed" / job.model_id / "snapshots"
+    assert sorted(p.name for p in snapshots.glob("*.pt")) == ["epoch-000.pt", "epoch-001.pt"]
+
+
+@pytest.mark.parametrize("bad", [0, -1, 1.5, True])
+def test_keep_every_rejects_non_positive_integers(tmp_path: Path, bad: object) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    with pytest.raises(ConfigError):
+        train(job, TINY_CFG, images, labels, tmp_path, "cpu", keep_every=bad)  # type: ignore[arg-type]

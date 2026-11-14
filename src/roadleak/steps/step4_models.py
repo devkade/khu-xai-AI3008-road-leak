@@ -221,7 +221,8 @@ def cmd_train(args: argparse.Namespace) -> int:
 
     for job in jobs:
         print(f"training {job.model_id} (seed {job.seed}, shortcut {job.shortcut}) on {device}")
-        result = train(job, cfg, splits["train"].images, splits["train"].labels, run_args.checkpoints, device)
+        result = train(job, cfg, splits["train"].images, splits["train"].labels, run_args.checkpoints, device,
+                       keep_every=int(v1["checkpoint_keep_every"]))
         if result is None:
             print(f"{job.model_id}: stopped early")
         else:

@@ -308,6 +308,19 @@ def _write_epoch_checkpoint(
             older.unlink()  # one epoch file (~2x the weights with momentum) is enough to resume; 19 models x 15 would not fit
 
 
+def _write_snapshot(model_dir: Path, epoch: int, model: nn.Module) -> None:
+    """Weights only, kept for later analysis of intermediate models (e.g. when the watermark is learned).
+
+    Lives under `snapshots/` so the `epoch-*.pt` resume glob and its pruning never see it. Written before the epoch
+    checkpoint: a crash in between reruns the epoch, which rewrites the same bytes (training is deterministic).
+    """
+    path = model_dir / "snapshots" / f"epoch-{epoch:03d}.pt"
+    path.parent.mkdir(exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(_state_dict_bytes(model))
+    os.replace(tmp, path)
+
+
 def _append_log(path: Path, row: dict[str, Any]) -> None:
     with path.open("a") as f:
         f.write(json.dumps(row) + "\n")
@@ -328,6 +341,7 @@ def train(
     device: str | torch.device,
     *,
     stop_after: int | None = None,
+    keep_every: int | None = None,
 ) -> str | None:
     """Train `job` to `cfg.epochs` epochs, resuming from the latest checkpoint if one exists.
 
@@ -337,7 +351,13 @@ def train(
     Returns the sha256 of `weights.pt`'s bytes once all epochs finish, or `None` if `stop_after` cut the run short
     (a test-only hook, mirroring `run_step7.py`'s `stop_after`: the next call with no `stop_after` resumes and
     finishes). If `weights.pt` already exists, returns its sha256 immediately without retraining.
+
+    `keep_every` (prereg `checkpoint_keep_every`) also keeps the weights after every `keep_every`-th epoch in
+    `snapshots/epoch-<NNN>.pt` (NNN is the 0-based epoch, so 5 keeps epochs 004, 009, ...). The last epoch is not
+    duplicated there: `weights.pt` is that model. It is not part of `cfg`, so changing it never blocks a resume.
     """
+    if keep_every is not None and (isinstance(keep_every, bool) or not isinstance(keep_every, int) or keep_every < 1):
+        raise ConfigError(f"keep_every must be a positive integer or None, got {keep_every!r}")
     model_dir = Path(checkpoint_dir) / job.model_id
     model_dir.mkdir(parents=True, exist_ok=True)
     weights_path = model_dir / "weights.pt"
@@ -392,6 +412,8 @@ def train(
                 total_correct += int((logits.detach().argmax(1) == batch_labels).sum())
             scheduler.step()
 
+            if keep_every is not None and (epoch + 1) % keep_every == 0 and epoch != cfg.epochs - 1:
+                _write_snapshot(model_dir, epoch, model)
             _write_epoch_checkpoint(model_dir, epoch, model, optimizer, scheduler, job_dict, cfg_dict)
             _append_log(
                 log_path,
