@@ -3,14 +3,12 @@
 Server runbook (docs/experiment.md 3.1 Step 4, #22).
 
     uv sync --locked
-    uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role negative_control \\
-        --checkpoints /path/to/shared/checkpoints --logs /path/to/shared/logs --snapshots /path/to/shared/snapshots \\
-        --data-root /path/to/cifar-cache
-    uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role main \\
-        --checkpoints /path/to/shared/checkpoints --logs /path/to/shared/logs --snapshots /path/to/shared/snapshots \\
-        --data-root /path/to/cifar-cache
-    uv run python -m roadleak.steps.step4_models finish --repo . --run run-001 \\
-        --checkpoints /path/to/shared/checkpoints --data-root /path/to/cifar-cache
+    uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role negative_control
+    uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role main
+    uv run python -m roadleak.steps.step4_models finish --repo . --run run-001
+
+Paths default to the git-ignored `<repo>/storage/` (`checkpoints/`, `logs/`, `snapshots/`, `cifar/`); pass
+`--checkpoints`, `--logs`, `--snapshots` or `--data-root` to put a tree elsewhere.
 
 `train` runs the jobs of one role, one process at a time (docs/experiment.md 5절), resuming any interrupted job.
 `finish` reads every main and negative_control `weights.pt`, measures the gate, and writes `models/gate.json` and
@@ -21,7 +19,7 @@ Training writes three trees per model: `--checkpoints` (`weights.pt` and the lat
 `--logs` (`log.jsonl` every epoch; `eval.jsonl` with validation accuracy and gate on the snapshot epochs and the
 last), and `--snapshots` (weights every `checkpoint_keep_every` epochs).
 
-Commit `models/gate.json` and `models/checkpoints.json`. Checkpoints, logs and snapshots stay on shared storage: `out/` only takes json, csv and md (`.gitignore`), so a
+Commit `models/gate.json` and `models/checkpoints.json`. Checkpoints, logs and snapshots stay in storage, never in out/: `out/` only takes json, csv and md (`.gitignore`), so a
 checkpoint blob must never be pointed at a path under `out/`.
 """
 
@@ -274,9 +272,6 @@ def cmd_train(args: argparse.Namespace) -> int:
     splits = _load_splits(run_args, reg, v1)
     device = _resolve_device(run_args.device)
 
-    for path in (args.logs, args.snapshots):
-        if Path(path).resolve() == Path(run_args.checkpoints).resolve():
-            raise ModelsError(f"{path}: logs and snapshots get their own directory, not the checkpoint directory")
     target_class = int(v1["target_class"])
     validation = splits["validation"]
 
@@ -312,8 +307,8 @@ def build_parser() -> argparse.ArgumentParser:
     common = {
         "--repo": {"default": ".", "help": "path to the repository root"},
         "--run": {"required": True, "help": "run name, e.g. run-001"},
-        "--checkpoints": {"required": True, "help": "directory on shared storage for weights.pt and epoch checkpoints"},
-        "--data-root": {"required": True, "help": "directory for the CIFAR-10 download/cache"},
+        "--checkpoints": {"default": None, "help": "weights.pt and epoch checkpoints (default <repo>/storage/checkpoints)"},
+        "--data-root": {"default": None, "help": "CIFAR-10 download/cache (default <repo>/storage/cifar)"},
         "--device": {"default": "auto", "choices": ["auto", "cuda", "mps", "cpu"]},
     }
 
@@ -321,8 +316,8 @@ def build_parser() -> argparse.ArgumentParser:
     for flag, kwargs in common.items():
         t.add_argument(flag, **kwargs)
     t.add_argument("--role", required=True, choices=[r.value for r in ModelRole])
-    t.add_argument("--logs", required=True, help="directory for log.jsonl and eval.jsonl, apart from --checkpoints")
-    t.add_argument("--snapshots", required=True, help="directory for the kept intermediate weights, apart from --checkpoints")
+    t.add_argument("--logs", default=None, help="log.jsonl and eval.jsonl (default <repo>/storage/logs)")
+    t.add_argument("--snapshots", default=None, help="kept intermediate weights (default <repo>/storage/snapshots)")
     t.add_argument("--seed", type=int, default=None, help="train only the job with this seed")
     t.add_argument("--pilot-watermark-size", type=int, default=None, dest="pilot_watermark_size")
     t.set_defaults(func=cmd_train)
@@ -335,8 +330,35 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+STORAGE_DIRS = {"checkpoints": "checkpoints", "logs": "logs", "snapshots": "snapshots", "data_root": "cifar"}
+
+
+def resolve_storage(args: argparse.Namespace) -> argparse.Namespace:
+    """Fill unset storage paths with `<repo>/storage/<name>` (git-ignored), and refuse overlapping or `out/` paths.
+
+    Each tree gets its own directory: checkpoints, logs and snapshots must not sit inside one another, and nothing
+    large may land under `out/`, which only takes json, csv and md.
+    """
+    repo = Path(args.repo).resolve()
+    chosen = {}
+    for attr, name in STORAGE_DIRS.items():
+        if not hasattr(args, attr):
+            continue  # `finish` has no logs or snapshots
+        value = getattr(args, attr)
+        path = Path(value).resolve() if value is not None else repo / "storage" / name
+        if path.is_relative_to(repo / "out"):
+            raise ModelsError(f"--{attr.replace('_', '-')} {path} is under out/, which only takes json, csv and md")
+        setattr(args, attr, str(path))
+        chosen[attr] = path
+    for a, pa in chosen.items():
+        for b, pb in chosen.items():
+            if a != b and pa.is_relative_to(pb):
+                raise ModelsError(f"--{a.replace('_', '-')} {pa} overlaps --{b.replace('_', '-')} {pb}; each gets its own directory")
+    return args
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    args = resolve_storage(build_parser().parse_args(argv))
     return int(args.func(args))
 
 

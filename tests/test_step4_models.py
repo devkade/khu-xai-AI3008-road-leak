@@ -149,3 +149,27 @@ def test_training_evaluator_refuses_a_split_without_both_kinds_of_photo() -> Non
 
     with pytest.raises(ModelsError):
         training_evaluator(data.Split("validation", np.zeros((2, 3, 32, 32)), np.array([3, 3])), 3, None)
+
+
+def test_storage_paths_default_to_separate_directories_under_storage(tmp_path: Path) -> None:
+    from roadleak.steps.step4_models import build_parser, resolve_storage
+
+    args = resolve_storage(build_parser().parse_args(["train", "--repo", str(tmp_path), "--run", "run-001", "--role", "main"]))
+    root = tmp_path.resolve() / "storage"
+    assert (args.checkpoints, args.logs, args.snapshots, args.data_root) == tuple(
+        str(root / n) for n in ("checkpoints", "logs", "snapshots", "cifar"))
+    finish = resolve_storage(build_parser().parse_args(["finish", "--repo", str(tmp_path), "--run", "run-001"]))
+    assert finish.checkpoints == str(root / "checkpoints")
+
+
+@pytest.mark.parametrize("extra", [
+    ["--logs", "{repo}/storage/checkpoints/logs"],  # inside the checkpoint tree
+    ["--snapshots", "{repo}/storage/checkpoints"],  # the same directory
+    ["--checkpoints", "{repo}/out/run-001/ckpt"],  # under out/
+])
+def test_storage_paths_refuse_overlap_and_out(tmp_path: Path, extra: list[str]) -> None:
+    from roadleak.steps.step4_models import build_parser, resolve_storage
+
+    argv = ["train", "--repo", str(tmp_path), "--run", "run-001", "--role", "main", extra[0], extra[1].format(repo=tmp_path)]
+    with pytest.raises(ModelsError):
+        resolve_storage(build_parser().parse_args(argv))
