@@ -39,15 +39,12 @@ from roadleak.attribution.methods import (
     random_ranking,
 )
 from roadleak.attribution.model_free import coverage
-from roadleak.imputation import (
-    CounterfactualImputation,
-    counterfactual_imputation,
-    identity_gap,
-)
+from roadleak.imputation import CounterfactualImputation, counterfactual_imputation
 from roadleak.provenance.run import Run
 from roadleak.scoring.cells import score_cells
 from roadleak.scoring.collect import collect, write_manifest
 from roadleak.scoring.key import AttributionMaps, Model
+from roadleak.steps.step1_checks import load_reference, run_checks
 from roadleak.steps.step2_exposure import leaked_part_ratio
 from roadleak.steps.step4_gate import gate_value
 from roadleak.training import (
@@ -108,6 +105,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cifar", action="store_true", help="download/use CIFAR and train on 20 images/class")
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--road-reference", type=Path, help="checkout of tleemann/road_evaluation for Step 1")
     args = parser.parse_args()
     out = args.out.resolve()
     if out == ROOT or out.is_relative_to(ROOT / "out"):
@@ -206,9 +204,12 @@ def main():
             for a, image, title in zip(ax, [pair.clean, pair.shortcut], [f"clean {pair.id}", "shortcut"], strict=True):
                 a.imshow(image.transpose(1, 2, 0)); a.set_title(title); a.axis("off")
         save_figure("inputs.png", fig)
-        info["identity_max_error"] = max(identity_gap(p, np.arange(102)) for p in pairs)
-        if info["identity_max_error"] >= 1e-9:
-            raise ValueError("identity failure")
+        # The production Step 1 checks: identity, bitwise zero leak, and the reference comparison when given.
+        reference = load_reference(str(args.road_reference)) if args.road_reference else None
+        report = run_checks(run, pairs, [np.arange(102)] * len(pairs), reference=reference)
+        info.update(step1=report, reference_commit=reference.commit if reference else None)
+        if reference is None:
+            info.setdefault("issues", []).append("official reference comparison skipped; pass --road-reference")
 
     with phase("step3_4_training") as info:
         storage = out / "checkpoints"
@@ -248,7 +249,7 @@ def main():
         if not np.isfinite(probabilities).all() or not np.allclose(probabilities.sum(1), 1, atol=1e-5):
             raise ValueError("invalid probabilities")
         logs = pd.read_json(storage / job.model_id / "log.jsonl", lines=True)
-        if logs.epoch.tolist() != [0, 1] or not np.isfinite(logs.to_numpy()).all():
+        if logs.epoch.tolist() != [0, 1] or not np.isfinite(logs.to_numpy()).all() or not {"lr", "eta_seconds"} <= set(logs):
             raise ValueError("missing, duplicate, or nonfinite epoch logs")
         logs.to_csv(out / "training.csv", index=False)
         fig, ax = plt.subplots(); ax.plot(logs.epoch, logs.loss, marker="o"); ax.set(xlabel="epoch", ylabel="train loss")
@@ -263,7 +264,7 @@ def main():
                     gate=gate_value(predict, pairs), n_validation=len(pairs),
                     clean_accuracy=float(np.mean(predict(np.stack([p.clean for p in pairs]).astype(np.float32)).argmax(1)
                                                  == np.array([p.label for p in pairs]))),
-                    missing=["per-epoch validation accuracy", "per-epoch gate", "logged learning rate", "ETA"],
+                    missing=["per-epoch validation accuracy", "per-epoch gate"],
                     scientific_gate_accepted=False)
 
     with phase("step3_5_maps") as info:

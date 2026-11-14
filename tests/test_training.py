@@ -6,6 +6,7 @@ real training docs/experiment.md 5절 describes.
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
 
@@ -249,3 +250,15 @@ def test_keep_every_rejects_non_positive_integers(tmp_path: Path, bad: object) -
     job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
     with pytest.raises(ConfigError):
         train(job, TINY_CFG, images, labels, tmp_path, "cpu", keep_every=bad)  # type: ignore[arg-type]
+
+
+def test_the_epoch_log_records_the_learning_rate_and_a_finite_eta(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    train(job, TINY_CFG, images, labels, tmp_path, "cpu")
+    rows = [json.loads(line) for line in (tmp_path / job.model_id / "log.jsonl").read_text().splitlines()]
+    assert [r["epoch"] for r in rows] == [0, 1]
+    # Cosine over 2 epochs: epoch 0 trains at the initial rate, epoch 1 at half of it.
+    assert rows[0]["lr"] == pytest.approx(TINY_CFG.lr)
+    assert rows[1]["lr"] == pytest.approx(TINY_CFG.lr / 2)
+    assert rows[0]["eta_seconds"] > 0 and rows[1]["eta_seconds"] == 0

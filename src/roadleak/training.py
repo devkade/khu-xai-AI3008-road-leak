@@ -387,6 +387,7 @@ def train(
         labels_t = torch.from_numpy(np.ascontiguousarray(labels, dtype=np.int64)).to(device)
         n = images_t.shape[0]
         log_path = model_dir / "log.jsonl"
+        epoch_seconds: list[float] = []
 
         for epoch in range(start_epoch, cfg.epochs):
             if stop_after is not None and epoch >= stop_after:
@@ -396,6 +397,7 @@ def train(
 
             model.train()
             t0 = time.monotonic()
+            lr = float(optimizer.param_groups[0]["lr"])  # the rate this epoch trains at, before scheduler.step()
             total_loss, total_correct = 0.0, 0
             for start in range(0, n, cfg.batch_size):
                 idx = perm[start : start + cfg.batch_size]
@@ -415,9 +417,13 @@ def train(
             if keep_every is not None and (epoch + 1) % keep_every == 0 and epoch != cfg.epochs - 1:
                 _write_snapshot(model_dir, epoch, model)
             _write_epoch_checkpoint(model_dir, epoch, model, optimizer, scheduler, job_dict, cfg_dict)
+            seconds = time.monotonic() - t0
+            epoch_seconds.append(seconds)
             _append_log(
                 log_path,
-                {"epoch": epoch, "loss": total_loss / n, "accuracy": total_correct / n, "seconds": time.monotonic() - t0},
+                {"epoch": epoch, "loss": total_loss / n, "accuracy": total_correct / n, "lr": lr, "seconds": seconds,
+                 # mean epoch time of this call x epochs left; a progress estimate, not a measurement
+                 "eta_seconds": float(np.mean(epoch_seconds)) * (cfg.epochs - 1 - epoch)},
             )
 
         model.eval()
