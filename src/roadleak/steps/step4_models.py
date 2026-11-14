@@ -225,7 +225,7 @@ def training_evaluator(
         values = {"val_accuracy": float(correct.mean()), "val_accuracy_target": float(correct[target].mean()),
                   "val_accuracy_non_target": float(correct[~target].mean())}
         if gate_pairs is not None:
-            values["gate"] = step4_gate.gate_value(predict, gate_pairs)
+            values.update(gate=step4_gate.gate_value(predict, gate_pairs))
         return values
 
     return evaluate
