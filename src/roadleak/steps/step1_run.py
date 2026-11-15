@@ -5,31 +5,29 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import sys
 from pathlib import Path
 
 import numpy as np
 import yaml
 
-from roadleak import data, paths
+from roadleak import data
 from roadleak.attribution.model_free import (
     shortcut_first_map,
     shortcut_neighbor_first_map,
 )
 from roadleak.provenance.gitio import git, git_ok, show
 from roadleak.provenance.run import Run, RunError
+from roadleak.steps.early_run import STEP1_INPUTS, prepared_run, watermark_descriptor
 from roadleak.steps.step1_checks import (
     load_reference,
     official_compare_done,
     run_checks,
 )
 from roadleak.types import (
-    ShortcutDescriptor,
     erased_count,
     erased_region,
     load_image_pairs,
-    sha_bytes,
 )
 
 
@@ -47,36 +45,7 @@ class CheckRun(Run):
 
 
 def check_fill(repo: Path, name: str, data_dir: Path, reference_dir: Path) -> dict[str, object]:
-    repo = repo.resolve()
-    if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", name) is None:
-        raise ValueError("Run names use letters, digits, underscores and hyphens.")
-    if Path(git(repo, "rev-parse", "--show-toplevel").decode().strip()).resolve() != repo:
-        raise ValueError("--repo must be the project repository root.")
-    run_dir = repo / "out" / name
-    if run_dir.resolve() != run_dir:
-        raise ValueError(f"Run directory resolves to a different path: {run_dir}")
-    for filename in ("step0.json", paths.REGISTRATION, paths.DATASET_MANIFEST):
-        if not (run_dir / filename).is_file():
-            raise RunError(f"Missing {run_dir / filename}. Prepare this run with Step 0 first.")
-
-    run = CheckRun(repo, name)
-    step0 = json.loads(run.read("step0.json"))
-    tag = run.tag_ref(paths.PREREG_V1_TAG)
-    registered = git_ok(repo, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
-    if registered:
-        sealed = run.preregistered()
-        config = show(repo, tag, paths.PREREG_FILE)
-        prereg = sealed.prereg_at(paths.PREREG_V1_TAG)
-        manifest = sealed.dataset_manifest()
-    else:
-        config = (repo / paths.PREREG_FILE).read_bytes()
-        if sha_bytes(config) != step0["prereg_sha256"]:
-            raise RunError("The settings changed after Step 0. Prepare a new run with those settings.")
-        prereg = run.prereg_working()
-        manifest = run.dataset_manifest()
-    if manifest.sha256 != step0["dataset_manifest_sha256"]:
-        raise RunError("The dataset manifest does not match Step 0.")
-    settings = yaml.safe_load(config)
+    run, _, prereg, manifest, settings = prepared_run(repo, name, CheckRun)
 
     reference_dir = reference_dir.resolve()
     source_path = "road/imputations.py"
@@ -90,19 +59,8 @@ def check_fill(repo: Path, name: str, data_dir: Path, reference_dir: Path) -> di
         raise RunError(f"The official checkout has uncommitted changes in {source_path}.")
     reference = load_reference(str(reference_dir))
 
-    watermark = prereg["watermark"]
-    corners = {
-        "bottom_right": "br", "bottom_left": "bl", "top_right": "tr",
-        "top_left": "tl", "center": "center",
-    }
-    if watermark["blend"] != "alpha":
-        raise ValueError("Step 1 requires an alpha-blended watermark.")
-    descriptor = ShortcutDescriptor(
-        size=int(settings["watermark_size"]["value"]),
-        alpha=float(prereg["alpha_candidates"][0]),
-        color=tuple(watermark["color"]),
-        corner=corners[watermark["position"]],
-    )
+    descriptor = watermark_descriptor(prereg, int(settings["watermark_size"]["value"]),
+                                     min(float(value) for value in prereg["alpha_candidates"]))
     dataset = prereg["dataset"]
     splits = data.build_splits(
         *data.load_cifar10(str(data_dir.resolve())),
@@ -146,7 +104,7 @@ def check_fill(repo: Path, name: str, data_dir: Path, reference_dir: Path) -> di
         "dataset_manifest_sha256": manifest.sha256,
         "cases": cases,
     }
-    run.write_once("checks/step1-inputs.json", (json.dumps(inputs, indent=2, sort_keys=True) + "\n").encode())
+    run.write_once(STEP1_INPUTS, (json.dumps(inputs, indent=2, sort_keys=True) + "\n").encode())
 
     report = run_checks(run, checked_pairs, regions, reference=reference)
     if not (
@@ -159,14 +117,14 @@ def check_fill(repo: Path, name: str, data_dir: Path, reference_dir: Path) -> di
     return report
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd(), help="Project repository root.")
     parser.add_argument("--run", required=True, help="The same run name used in Step 0.")
     parser.add_argument("--data-dir", required=True, type=Path, help="CIFAR-10 cache directory.")
     parser.add_argument("--reference", type=Path, default=os.environ.get("ROAD_REFERENCE"),
                         help="Official ROAD checkout, or set ROAD_REFERENCE.")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.reference is None:
         parser.error("provide --reference or set ROAD_REFERENCE to the official ROAD checkout")
     try:

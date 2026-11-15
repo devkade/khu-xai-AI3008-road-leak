@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -15,96 +14,27 @@ from roadleak import data, paths
 from roadleak.attribution.methods import random_ranking
 from roadleak.attribution.model_free import (
     partially_covered_k,
-    shortcut_area,
     shortcut_first_map,
     shortcut_neighbor_first_map,
 )
-from roadleak.imputation import leaked_part_size
 from roadleak.provenance.gitio import git, git_ok, show
 from roadleak.provenance.run import Run, RunError
+from roadleak.steps.early_run import prepared_run, watermark_descriptor
+from roadleak.steps.step2_exposure import exposure_summary
 from roadleak.types import (
-    ImagePair,
-    ShortcutDescriptor,
-    erased_count,
-    erased_region,
     load_image_pairs,
-    sha_bytes,
 )
 
 N_PHOTOS = 200
 MIN_EXPOSURE_KS = 10
-CORNERS = {
-    "bottom_right": "br", "bottom_left": "bl", "top_right": "tr",
-    "top_left": "tl", "center": "center",
-}
-
-
-def ranking_report(
-    pairs: tuple[ImagePair, ...],
-    attrs: np.ndarray,
-    area: np.ndarray,
-    ks: tuple[int, ...],
-    *,
-    sigma: float,
-    min_ratio: float,
-    tie_seed: int,
-) -> dict:
-    maps = np.broadcast_to(attrs, (len(pairs), area.size))
-    area_size = int(area.sum())
-    channels = pairs[0].clean.shape[0]
-    exposed, per_k = [], {}
-    for k in ks:
-        ratios, coverage = [], []
-        n_erased = erased_count(k, area.size)
-        for pair, attr in zip(pairs, maps, strict=True):
-            idx = erased_region(attr, k, tie_seed, pair.id).idx
-            n_patch_erased = int(area[idx].sum())
-            coverage.append(n_patch_erased / area_size)
-            # With the entire patch erased, the kept pixels have zero watermark difference.
-            ratio = 0.0 if n_patch_erased == area_size else leaked_part_size(pair, idx, sigma)
-            ratios.append(ratio)
-        mean_ratio = float(np.mean(ratios))
-        if not np.isfinite(mean_ratio):
-            raise RunError(f"NLI returned a non-finite leakage ratio at k={k}.")
-        if mean_ratio >= min_ratio:
-            exposed.append(k)
-        per_k[k] = {
-            "mean_coverage": float(np.mean(coverage)),
-            "mean_leak_to_noise": mean_ratio,
-            "mean_leaked_l2": mean_ratio * sigma * float(np.sqrt(channels * n_erased)),
-        }
-    return {"n_exposure": len(exposed), "exposure_ks": exposed, "per_k": per_k}
 
 
 def measure(repo: Path, name: str, data_dir: Path, alpha: float | None = None) -> dict:
-    repo = repo.resolve()
-    if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", name) is None:
-        raise ValueError("Run names use letters, digits, underscores and hyphens.")
-    if Path(git(repo, "rev-parse", "--show-toplevel").decode().strip()).resolve() != repo:
-        raise ValueError("--repo must be the project repository root.")
-    run_dir = repo / "out" / name
-    if run_dir.resolve() != run_dir or not (run_dir / "step0.json").is_file():
-        raise RunError(f"Prepare {run_dir} with Step 0 first.")
-
-    run = Run(repo, name)
-    step0 = json.loads(run.read("step0.json"))
-    tag = run.tag_ref(paths.PREREG_V1_TAG)
-    if git_ok(repo, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"):
-        sealed = run.preregistered()
-        config = show(repo, tag, paths.PREREG_FILE)
-        prereg = sealed.prereg_at(paths.PREREG_V1_TAG)
-        manifest = sealed.dataset_manifest()
-    else:
-        config = (repo / paths.PREREG_FILE).read_bytes()
-        if sha_bytes(config) != step0["prereg_sha256"]:
-            raise RunError("The settings changed after Step 0. Prepare a new run with those settings.")
-        prereg = run.prereg_working()
-        manifest = run.dataset_manifest()
-    if manifest.sha256 != step0["dataset_manifest_sha256"]:
-        raise RunError("The dataset manifest does not match Step 0.")
+    run, step0, prereg, manifest, settings = prepared_run(repo, name, Run)
+    repo = run.repo
 
     # Step 2 checks the size in the Step 0 settings. The final size belongs to prereg-v2.
-    planned_size = int(yaml.safe_load(config)["watermark_size"]["value"])
+    planned_size = int(settings["watermark_size"]["value"])
     sizes = tuple(int(size) for size in prereg["watermark_size_candidates"])
     if planned_size not in sizes:
         raise ValueError("The planned watermark size must appear in watermark_size_candidates.")
@@ -112,9 +42,6 @@ def measure(repo: Path, name: str, data_dir: Path, alpha: float | None = None) -
     alpha = min(candidates) if alpha is None else alpha
     if alpha not in candidates or not 0 < alpha <= 1:
         raise ValueError(f"Step 2 alpha must be a positive candidate from {candidates}.")
-    watermark = prereg["watermark"]
-    if watermark["blend"] != "alpha":
-        raise ValueError("Step 2 requires an alpha-blended watermark.")
     ks = tuple(int(k) for k in prereg["ks"])
     sigma = float(prereg["sigma"])
     min_ratio = float(prereg["exposure_min_ratio"])
@@ -145,8 +72,8 @@ def measure(repo: Path, name: str, data_dir: Path, alpha: float | None = None) -
     random_maps = random_ranking(N_PHOTOS, height * width, tie_seed)
     inputs = {
         "dataset_manifest_sha256": manifest.sha256,
-        "prereg_sha256": sha_bytes(config),
-        "entrypoint_sha256": sha_bytes(Path(__file__).read_bytes()),
+        "prereg_sha256": step0["prereg_sha256"],
+        "code_sha256": step0["code_sha256"],
         "split": "validation",
         "target_class": target,
         "photo_ids": sorted(records),
@@ -175,10 +102,7 @@ def measure(repo: Path, name: str, data_dir: Path, alpha: float | None = None) -
 
     results = {}
     for size in sizes:
-        descriptor = ShortcutDescriptor(
-            size=size, alpha=alpha, color=tuple(watermark["color"]), corner=CORNERS[watermark["position"]],
-        )
-        area = shortcut_area(descriptor, height, width)
+        descriptor = watermark_descriptor(prereg, size, alpha)
         partial = partially_covered_k(tuple(range(1, 100)), descriptor, height * width)
         if not set(partial).issubset(ks):
             raise ValueError(f"ks must include all 1% grid points that partially erase the {size}x{size} watermark.")
@@ -188,36 +112,35 @@ def measure(repo: Path, name: str, data_dir: Path, alpha: float | None = None) -
             "shortcut_neighbor_first": shortcut_neighbor_first_map(descriptor, height, width),
             "random": random_maps,
         }
-        summaries = {}
-        for ranking, attrs in rankings.items():
-            print(f"Measuring {size}x{size}, alpha={alpha:g}, {ranking} ({N_PHOTOS} photos)", flush=True)
-            summaries[ranking] = ranking_report(
-                pairs, attrs, area, ks, sigma=sigma, min_ratio=min_ratio, tie_seed=tie_seed,
-            )
+        print(f"Measuring {size}x{size}, alpha={alpha:g} ({N_PHOTOS} photos)", flush=True)
+        summaries = exposure_summary(pairs, rankings, ks, descriptor, sigma=sigma, min_ratio=min_ratio, tie_seed=tie_seed)
         results[str(size)] = {
             "watermark": descriptor.as_json(),
             "n_partially_covered_ks": len(partial),
             "partially_covered_ks": list(partial),
             "rankings": summaries,
         }
-    count = results[str(planned_size)]["rankings"]["shortcut_first"]["n_exposure"]
+    planned = results[str(planned_size)]["rankings"]
+    exposed = {name: set(summary["exposure_ks"]) for name, summary in planned.items()}
+    count = planned["shortcut_first"]["n_exposure"]
     report = {
         "inputs": inputs,
         "code_commit": git(repo, "rev-parse", "HEAD").decode().strip(),
         "sizes": results,
+        "exposure": {name: {k: k in selected for k in ks} for name, selected in exposed.items()},
         "planned_size_meets_minimum": count >= MIN_EXPOSURE_KS,
     }
     run.write_once(paths.EXPOSURE, (json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n").encode())
     return report
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd(), help="Project repository root.")
     parser.add_argument("--run", required=True, help="Run name from Step 0.")
     parser.add_argument("--data-dir", required=True, type=Path, help="CIFAR-10 cache directory.")
     parser.add_argument("--alpha", type=float, help="Alpha candidate to check. Defaults to the smallest candidate.")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         report = measure(args.repo, args.run, args.data_dir, args.alpha)
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, yaml.YAMLError) as exc:
@@ -233,7 +156,7 @@ def main() -> int:
     state = "met" if report["planned_size_meets_minimum"] else "not met"
     size = inputs["planned_size"]
     print(f"Planned {size}x{size} criterion (>={MIN_EXPOSURE_KS} shortcut-first k): {state}")
-    return 0
+    return 0 if report["planned_size_meets_minimum"] else 1
 
 
 if __name__ == "__main__":

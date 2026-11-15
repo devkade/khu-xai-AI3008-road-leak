@@ -22,6 +22,13 @@ from drive_checks import definition_nli
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / "tests"))
 
+from entrypoint_world import (
+    RUN,
+    early_args,
+    early_repo,
+    synthetic_inputs,
+    tag_early_run,
+)
 from lockworld import build_lock_ready_repo
 
 from roadleak import paths
@@ -44,7 +51,7 @@ from roadleak.stats import (
     road_score_by_photo,
     sign_p_value,
 )
-from roadleak.steps.step1_checks import Reference, run_checks
+from roadleak.steps import step0_prepare, step1_run, step2_run
 from roadleak.steps.step2_exposure import exposure_ks
 from roadleak.steps.step3_pilot import summary_range_ks
 from roadleak.steps.step4_gate import passes
@@ -53,10 +60,39 @@ from roadleak.steps.step9_verdict import Interval, VerdictInput, verdict
 from roadleak.types import ModelRole
 
 
+def drive_early_cli(root: Path, report: Report) -> None:
+    """Exercise Steps 0-2 via CLI with the real split and exposure code and offline fixtures."""
+    repo = early_repo(root)
+    args = early_args(repo)
+    with synthetic_inputs(root, definition_nli) as ref:
+        for entry, extra in ((step0_prepare, []), (step1_run, ["--reference", str(ref)]), (step2_run, [])):
+            if entry.main([*args, *extra]) != 0:
+                raise RuntimeError(f"Synthetic CLI run failed at {entry.__name__}")
+
+        run = repo / "out" / RUN
+        record = json.loads((run / paths.EXPOSURE).read_bytes())
+        flags = {name: {int(k): on for k, on in row.items()} for name, row in record["exposure"].items()}
+        descriptor = record["sizes"]["12"]["rankings"]["shortcut_first"]
+        planned = sorted(k for k, on in flags["shortcut_first"].items() if on)
+        report.check("steps 0-2 ran through the CLI against offline fixtures",
+                     (run / paths.DATASET_MANIFEST).exists() and (run / paths.IMPL_COMPARE).exists()
+                     and record["planned_size_meets_minimum"] and planned == descriptor["exposure_ks"],
+                     f"{len(planned)} exposure k")
+        scores = pd.DataFrame({"ranking": "shortcut_first", "k": sorted(flags["shortcut_first"]), "p_correct": 0.5})
+        summary = summary_range_ks(scores, flags, window=(0.1, 0.9), methods=["shortcut_first"], min_methods=1)
+        report.check("step 3 can consume the step 2 exposure map", summary == tuple(planned), f"{len(summary)} k")
+        tag_early_run(repo)
+        report.check("the same early CLI commands work after recording prereg-v1",
+                     all(entry.main([*args, *extra]) == 0 for entry, extra in (
+                         (step0_prepare, []), (step1_run, ["--reference", str(ref)]), (step2_run, []),
+                     )))
+
+
 def main() -> int:
     args = parse()
     out = Path(args.out)
     r = Report("end-to-end", out)
+    drive_early_cli(out / "scratch" / "cli", r)
     world = build_lock_ready_repo(out / "scratch" / "e2e", n_pairs=4, step7=True,
                                  ks=(10, 14, 20))  # the corner shortcut is exposure at 10 and 14
     r.check("steps 0-7 completed: manifest, tags, lock, sealed actual scores",
@@ -72,13 +108,7 @@ def main() -> int:
     n_boot = int(prereg1["bootstrap_draws"])
     alpha_eq, alpha_diff = float(prereg1["interval_alpha_equivalence"]), float(prereg1["interval_alpha_difference"])
 
-    # Step 1: instrument checks on the run's own pairs.
-    run = world.reg
-    report = run_checks(run, list(world.pairs), [np.arange(60)] * len(world.pairs),
-                        reference=Reference.independent(definition_nli))
-    r.check("step 1 wrote the identity and the independent comparison", "impl_compare" in report)
-
-    # Step 2: exposure geometry and rule. random has no exposure rule, so the methods the verdict reads are these.
+    # The downstream fixture has its own scored photos and k grid.
     ks = tuple(world.spec.ks)
     exposure = exposure_ks(world.pairs, {"shortcut_first": shortcut_first_map(world.descriptor)}, ks,
                            sigma=world.spec.sigma, min_ratio=1.0, tie_seed=world.spec.tie_seed)
