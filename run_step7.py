@@ -8,23 +8,93 @@ run that dies at any point leaves only git-ignored shards and resumes with the s
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+import pyarrow.parquet as pq
+
 from roadleak import paths
+from roadleak.imputation import CounterfactualImputation
 from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.provenance.lock.verify import DeltaLockClearance, verify_delta_lock
 from roadleak.provenance.run import Preregistered
-from roadleak.scoring.cells import require_counterfactual_cell, score_cells
+from roadleak.scoring.cells import require_counterfactual_cell, score_cells, shard_rel
 from roadleak.scoring.collect import verify_manifest, write_manifest
-from roadleak.scoring.key import AttributionMaps, Model
+from roadleak.scoring.key import (
+    AttributionMaps,
+    Model,
+    canon,
+    cell_inputs,
+    changed_inputs,
+)
 from roadleak.steps.step7.imputations import ActualImputation, PlaceboImputation
 from roadleak.steps.step7.selfcheck import run_selfcheck
-from roadleak.types import ImagePair, RoadSpec
+from roadleak.types import ImagePair, RoadSpec, image_pairs_sha256
+
+# The inputs of a counterfactual cell that Step 7 must reuse unchanged (docs/experiment.md 3.2 비교 입력).
+COMPARED = (
+    "model.checkpoint_sha256",
+    "ranking.maps_sha256",
+    "image_pairs_sha256",
+    "spec.ks",
+    "spec.sigma",
+    "spec.tie_seed",
+    "noise_seed",
+)
 
 
 def leaked_imputations(clearance: DeltaLockClearance, scales: Sequence[float]) -> list[Any]:
     return [ActualImputation(clearance, s) for s in scales] + [PlaceboImputation(clearance)]
+
+
+def _counterfactual_inputs(reg: Preregistered, model: Model, maps: AttributionMaps, seed: int) -> dict[str, Any]:
+    """The `inputs` stamp of the finished counterfactual shard for this cell."""
+    metadata = pq.read_metadata(reg.dir / shard_rel(CounterfactualImputation(), model, seed, maps.name)).metadata or {}
+    return json.loads(metadata[b"inputs"].decode())
+
+
+def comparison_inputs(
+    reg: Preregistered,
+    clearance: DeltaLockClearance,
+    models: Sequence[Model],
+    pairs: Sequence[ImagePair],
+    by_model: Mapping[str, Sequence[AttributionMaps]],
+    noise_seeds: Sequence[int],
+    spec: RoadSpec,
+) -> dict[str, Any]:
+    """Step 7's inputs against the ones the counterfactual cells were scored with.
+
+    `require_counterfactual_cell` asserts the same equality; this keeps the leaves apart so the record says which
+    input moved. `fields` has one entry per input docs/experiment.md 3.2 names.
+    """
+    changed: set[str] = set()
+    cells = 0
+    for model in models:
+        for maps in by_model[model.id]:
+            for seed in noise_seeds:
+                current = json.loads(canon(cell_inputs(model, maps, pairs, spec, seed, CounterfactualImputation())))
+                changed.update(changed_inputs(_counterfactual_inputs(reg, model, maps, seed), current))
+                cells += 1
+    locked = {record.id: record.checkpoint_sha256 for record in clearance.lock.gate_passed_models}
+    checkpoints = {
+        model.id: {"locked": locked[model.id], "measured": model.checkpoint_sha256,
+                   "matches": locked[model.id] == model.checkpoint_sha256}
+        for model in models
+    }
+    return {
+        "matches": not changed and all(c["matches"] for c in checkpoints.values()),
+        "changed": sorted(changed),
+        "fields": {name: name not in changed for name in COMPARED},
+        "cells": cells,
+        "checkpoints": checkpoints,
+        "inputs": {
+            "image_pairs_sha256": image_pairs_sha256(pairs),
+            "spec": spec.as_json(),
+            "noise_seeds": list(noise_seeds),
+            "map_sha256": {model.id: {maps.name: maps.sha256 for maps in by_model[model.id]} for model in models},
+        },
+    }
 
 
 def run_step7(
@@ -38,6 +108,7 @@ def run_step7(
     scales: Sequence[float],
     require_push: bool,
     selfcheck_rows: int = 100,
+    selfcheck_draw_seed: int = 0,
     finish: bool = True,
     stop_after: int | None = None,
 ) -> dict[str, Any]:
@@ -68,14 +139,17 @@ def run_step7(
         for maps in by_model[model.id]:
             for seed in noise_seeds:
                 require_counterfactual_cell(reg, model, pairs, maps, seed, spec)
+    comparison = comparison_inputs(reg, clearance, models, pairs, by_model, noise_seeds, spec)
     all_maps = [maps for model in models for maps in by_model[model.id]]
-    result = run_selfcheck(clearance, pairs=pairs, rankings=all_maps, spec=spec, noise_seeds=noise_seeds, n_rows=selfcheck_rows)
+    result = run_selfcheck(clearance, pairs=pairs, rankings=all_maps, spec=spec, noise_seeds=noise_seeds,
+                           n_rows=selfcheck_rows, draw_seed=selfcheck_draw_seed)
     leaked = leaked_imputations(clearance, scales)
     computed = 0
     for imputation in leaked:
         for model in models:
             if stop_after is not None and computed >= stop_after:
-                return {"selfcheck": result, "cells": computed, "interrupted": True}
+                return {"selfcheck": result, "cells": computed, "interrupted": True, "comparison": comparison,
+                        "selfcheck_draw_seed": selfcheck_draw_seed, "size_matching": None}
             computed += score_cells(
                 reg, model=model, pairs=pairs, rankings=by_model[model.id], imputation=imputation,
                 noise_seeds=noise_seeds, spec=spec, clearance=clearance,
@@ -84,4 +158,6 @@ def run_step7(
         labels = {"by_scale": {f"{i.scale:g}": i.label for i in leaked if isinstance(i, ActualImputation)},
                   "leak_control": next(i.label for i in leaked if isinstance(i, PlaceboImputation))}
         write_manifest(reg, "actual", labels=labels, selfcheck=result)
-    return {"selfcheck": result, "cells": computed, "interrupted": False}
+    size = next(i.size_matching() for i in leaked if isinstance(i, PlaceboImputation))
+    return {"selfcheck": result, "cells": computed, "interrupted": False, "comparison": comparison,
+            "selfcheck_draw_seed": selfcheck_draw_seed, "size_matching": size}
