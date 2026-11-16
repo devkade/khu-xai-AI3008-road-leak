@@ -162,6 +162,19 @@ def test_storage_paths_default_to_separate_directories_under_storage(tmp_path: P
     assert finish.checkpoints == str(root / "checkpoints")
 
 
+def test_explicit_checkpoints_need_explicit_logs_and_snapshots(tmp_path: Path) -> None:
+    from roadleak.steps.step4_models import build_parser, resolve_storage
+
+    base = ["train", "--repo", str(tmp_path), "--run", "run-001", "--role", "main", "--checkpoints", str(tmp_path / "c")]
+    with pytest.raises(ModelsError, match="--logs and --snapshots"):
+        resolve_storage(build_parser().parse_args(base + ["--logs", str(tmp_path / "l")]))
+    args = resolve_storage(build_parser().parse_args(
+        base + ["--logs", str(tmp_path / "l"), "--snapshots", str(tmp_path / "s")]))
+    assert args.snapshots == str((tmp_path / "s").resolve())
+    finish = ["finish", "--repo", str(tmp_path), "--run", "run-001", "--checkpoints", str(tmp_path / "c")]
+    assert resolve_storage(build_parser().parse_args(finish)).checkpoints == str((tmp_path / "c").resolve())
+
+
 @pytest.mark.parametrize("extra", [
     ["--logs", "{repo}/storage/checkpoints/logs"],  # inside the checkpoint tree
     ["--snapshots", "{repo}/storage/checkpoints"],  # the same directory

@@ -337,9 +337,14 @@ def resolve_storage(args: argparse.Namespace) -> argparse.Namespace:
     """Fill unset storage paths with `<repo>/storage/<name>` (git-ignored), and refuse overlapping or `out/` paths.
 
     Each tree gets its own directory: checkpoints, logs and snapshots must not sit inside one another, and nothing
-    large may land under `out/`, which only takes json, csv and md.
+    large may land under `out/`, which only takes json, csv and md. A `train` given an explicit `--checkpoints` (a
+    shared path on a server) must also name `--logs` and `--snapshots`, so the records do not silently land in the
+    local clone while the weights go to the shared path.
     """
     repo = Path(args.repo).resolve()
+    if hasattr(args, "logs") and args.checkpoints is not None and (args.logs is None or args.snapshots is None):
+        raise ModelsError("--checkpoints was given without --logs and --snapshots; name all three so the logs and "
+                          "snapshots sit next to the checkpoints instead of under <repo>/storage")
     chosen = {}
     for attr, name in STORAGE_DIRS.items():
         if not hasattr(args, attr):

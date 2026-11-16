@@ -259,9 +259,9 @@ def test_the_epoch_log_records_the_learning_rate_and_a_finite_eta(tmp_path: Path
     train(job, TINY_CFG, images, labels, tmp_path, "cpu")
     rows = [json.loads(line) for line in (tmp_path / job.model_id / "log.jsonl").read_text().splitlines()]
     assert [r["epoch"] for r in rows] == [0, 1]
-    # Cosine over 2 epochs: epoch 0 trains at the initial rate, epoch 1 at half of it.
+    # Multistep with milestone 1: epoch 0 trains at the initial rate, epoch 1 at lr_gamma times it.
     assert rows[0]["lr"] == pytest.approx(TINY_CFG.lr)
-    assert rows[1]["lr"] == pytest.approx(TINY_CFG.lr / 2)
+    assert rows[1]["lr"] == pytest.approx(TINY_CFG.lr * TINY_CFG.lr_gamma)
     assert rows[0]["eta_seconds"] > 0 and rows[1]["eta_seconds"] == 0
 
 
