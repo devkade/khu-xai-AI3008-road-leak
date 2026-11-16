@@ -55,6 +55,9 @@ RANDOM = "random"
 SHORTCUT = "shortcut_first"
 ATTR_BATCH = 16
 PILOT_MAPS = "pilot/maps.json"
+# The two outcomes of the map regeneration check, as the Step 5 record reports them.
+CHECKED = "checked"
+SKIPPED_EXISTING_NPZ = "skipped_existing_npz"
 
 
 class Step5Error(RuntimeError):
@@ -115,6 +118,18 @@ def load_rankings(run, model_id, *, expected_inputs=None):
     return rankings
 
 
+def planned_scoring_groups(role, ranking_names, selection_seed, measure_seeds):
+    """The (noise seeds, ranking names) products Step 5 scores for one model.
+
+    The main model also spends the selection seed on every ranking except the shortcut control. The record counts
+    cells from this same plan, so an expectation cannot drift from what the loop scores.
+    """
+    groups = [(tuple(measure_seeds), list(ranking_names))]
+    if role is ModelRole.MAIN:
+        groups.append(((selection_seed,), [name for name in ranking_names if name != SHORTCUT]))
+    return groups
+
+
 def prepare_rankings(run, job, blob, cfg, device, pairs, names, controls, ig_steps, v1, common_inputs):
     rel = f"maps/{job.model_id}.npz"
     inputs = {
@@ -125,7 +140,7 @@ def prepare_rankings(run, job, blob, cfg, device, pairs, names, controls, ig_ste
         "control_sha256": {item.name: item.sha256 for item in controls},
     }
     if run.exists(rel):
-        return load_rankings(run, job.model_id, expected_inputs=inputs)
+        return load_rankings(run, job.model_id, expected_inputs=inputs), SKIPPED_EXISTING_NPZ
 
     print(f"{job.model_id}: generating and verifying {len(names)} explanation maps", flush=True)
     rankings = generate_rankings(blob, cfg, device, pairs, names, ig_steps, v1) if names else []
@@ -138,14 +153,15 @@ def prepare_rankings(run, job, blob, cfg, device, pairs, names, controls, ig_ste
     np.savez(buf, metadata=json.dumps({"inputs": inputs, "sha256": hashes}),
              **{item.name: item.maps for item in rankings})
     run.write_once(rel, buf.getvalue())
-    return rankings
+    return rankings, CHECKED
 
 
 def evaluate_model(run, model, model_rankings, pairs, spec, selection_seed, measure_seeds, imputation):
-    scoring_groups = [(measure_seeds, model_rankings)]
+    maps_by_name = {item.name: item for item in model_rankings}
+    scoring_groups = [(seeds, [maps_by_name[name] for name in names])
+                      for seeds, names in planned_scoring_groups(model.role, list(maps_by_name),
+                                                                 selection_seed, measure_seeds)]
     main = model.role is ModelRole.MAIN
-    if main:
-        scoring_groups.append(((selection_seed,), [item for item in model_rankings if item.name != SHORTCUT]))
     for seeds, maps in scoring_groups:
         print(f"{model.id}: counterfactual {len(maps)} rankings, noise seeds {list(seeds)}", flush=True)
         score_cells(run, model=model, pairs=pairs, rankings=maps, imputation=imputation,
@@ -265,7 +281,7 @@ def finalise(run, v1, v2, model_reports, photo_scores, probabilities, expected_s
     return report
 
 
-def run_step5(args):
+def run_step5(args, record):
     repo = Path(args.repo).resolve()
     if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", args.run) is None:
         raise Step5Error("Run names use letters, digits, underscores and hyphens.")
@@ -276,10 +292,10 @@ def run_step5(args):
         raise Step5Error(f"Run folder does not exist or resolves elsewhere: {run_dir}.")
     run = Run(repo, args.run).preregistered()
     with FileLock(str(run.dir / ".step5.lock"), timeout=0):
-        return score_run(run, args)
+        return score_run(run, args, record)
 
 
-def score_run(run, args):
+def score_run(run, args, record):
     v1 = run.prereg_at(paths.PREREG_V1_TAG)
     v2 = run.prereg_at(paths.PREREG_V2_TAG)
     summary = run.summary_range_ks()
@@ -337,24 +353,55 @@ def score_run(run, args):
     expected_shards, photo_scores, probabilities = set(), [], []
     model_reports = {"main": {}, "negative_control": {}}
     control_ratios = {}
-    for record in passed:
-        job = jobs[record.id]
+    planned_cells, scored_shards, map_regeneration, map_sha256 = {}, {}, {}, {}
+    for passed_model in passed:
+        job = jobs[passed_model.id]
         blob = trained_weights(job, cfg, args.checkpoints)
-        if sha_bytes(blob) != record.checkpoint_sha256:
-            raise Step5Error(f"{record.id}: checkpoint bytes differ from Step 4.")
+        if sha_bytes(blob) != passed_model.checkpoint_sha256:
+            raise Step5Error(f"{passed_model.id}: checkpoint bytes differ from Step 4.")
+        planned_names = names if job.role is ModelRole.MAIN else []
+        planned_rankings = [*planned_names, *(item.name for item in controls)]
+        planned_cells[passed_model.id] = sum(
+            len(seeds) * len(group) for seeds, group in planned_scoring_groups(
+                job.role, planned_rankings, selection_seed, measure_seeds,
+            )
+        )
         with _Deterministic():
-            model = Model.from_checkpoint(record.id, job.role, blob, lambda weights: predictor(weights, cfg, device))
-            rankings = prepare_rankings(run, job, blob, cfg, device, pairs,
-                                        names if job.role is ModelRole.MAIN else [], controls, ig_steps, v1, common_inputs)
+            model = Model.from_checkpoint(passed_model.id, job.role, blob,
+                                          lambda weights: predictor(weights, cfg, device))
+            rankings, regeneration = prepare_rankings(run, job, blob, cfg, device, pairs,
+                                                     planned_names, controls, ig_steps, v1, common_inputs)
             shards, scores, probs = evaluate_model(run, model, rankings, pairs, spec, selection_seed, measure_seeds, imputation)
+        map_regeneration[passed_model.id] = regeneration
+        map_sha256[passed_model.id] = {item.name: item.sha256 for item in rankings}
+        scored_shards[passed_model.id] = len(shards)
         expected_shards.update(shards)
         if scores is not None:
-            photo_scores.append(road_score_by_photo(scores, summary_ks=summary, model_role=record.role))
+            photo_scores.append(road_score_by_photo(scores, summary_ks=summary, model_role=passed_model.role))
             probabilities.append(probs)
-        model_reports[record.role][record.id] = model_diagnostics(
+        model_reports[passed_model.role][passed_model.id] = model_diagnostics(
             run, model, rankings, pairs, descriptor, spec, summary, minimum, control_ratios,
         )
-    return finalise(run, v1, v2, model_reports, photo_scores, probabilities, expected_shards, summary, names)
+    report = finalise(run, v1, v2, model_reports, photo_scores, probabilities, expected_shards, summary, names)
+    n_certain, registered_minimum = report["n_certain"], report["registered_minimum_n"]
+    record.facts.update({
+        "cells": {
+            "expected": sum(planned_cells.values()),
+            "scored": sum(scored_shards.values()),
+            "photos": len(pairs),
+            "by_model": {model_id: {"expected": planned_cells[model_id], "scored": scored_shards[model_id]}
+                         for model_id in planned_cells},
+        },
+        "image_pairs_sha256": common_inputs["image_pairs_sha256"],
+        "map_regeneration": map_regeneration,
+        "map_sha256": map_sha256,
+        "certain_pairs": {
+            "n_certain": n_certain,
+            "registered_minimum": registered_minimum,
+            "below_registered_minimum": n_certain < registered_minimum,
+        },
+    })
+    return report
 
 
 def main(argv=None):
@@ -365,12 +412,12 @@ def main(argv=None):
     parser.add_argument("--data-dir", "--data-root", type=Path, required=True)
     parser.add_argument("--device", choices=("auto", "cuda", "mps", "cpu"), default="auto")
     args = parser.parse_args(argv)
-    return recorded(args.repo, args.run, "step5", argv, lambda _record: _run(args, parser))
+    return recorded(args.repo, args.run, "step5", argv, lambda record: _run(args, parser, record))
 
 
-def _run(args, parser):
+def _run(args, parser, record):
     try:
-        report = run_step5(args)
+        report = run_step5(args, record)
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"Step 5 stopped: {exc}\n")
     print(f"Step 5 complete: {report['n_counterfactual_shards']} counterfactual shards, "
