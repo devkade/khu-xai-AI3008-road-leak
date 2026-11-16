@@ -157,6 +157,20 @@ def test_a_pilot_with_no_certain_pair_stops_step_three():
         _pilot_decisions(b_offset=0.0)
 
 
+def test_pilot_decision_uses_registered_minima_and_checks_against_random():
+    inputs = {"scores": scores_table(lambda _method, _k: 0.5), "exposure": all_exposure(), "window": (0.1, 0.9),
+              "methods": (*METHODS, "random"), "intervals": {("a", "b"): {"certain": True}},
+              "alpha": 0.5, "watermark_size": 12}
+    with pytest.raises(PilotError, match="fewer than 21"):
+        decisions_from_pilot(**inputs, summary_min_ks=21)
+    with pytest.raises(PilotError, match="min_methods=5"):
+        decisions_from_pilot(**inputs, min_methods=5)
+    with pytest.raises(PilotError, match="scored lower than random"):
+        decisions_from_pilot(**inputs, road_scores={m: 0.5 for m in (*METHODS, "random")})
+    good = {**dict.fromkeys(METHODS, 0.4), "random": 0.5}
+    assert decisions_from_pilot(**inputs, min_methods=1, road_scores=good)["order_certain_min_n"] == 1
+
+
 def _clean_table(models=("m0",), photos=20, seed=0):
     rng = np.random.default_rng(seed)
     return pd.DataFrame([

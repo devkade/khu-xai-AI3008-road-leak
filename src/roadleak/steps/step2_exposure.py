@@ -18,6 +18,9 @@ from roadleak.attribution.model_free import coverage
 from roadleak.imputation import leaked_part_size
 from roadleak.types import ImagePair, ShortcutDescriptor, erased_count, erased_region
 
+VALIDATION_PHOTOS = 200
+MIN_EXPOSURE_KS = 10
+
 
 class ExposureError(RuntimeError):
     pass
@@ -29,20 +32,17 @@ def leaked_part_ratio(pair: ImagePair, attr: np.ndarray, k: int, spec_tie_seed: 
     return leaked_part_size(pair, region.idx, sigma)
 
 
-def exposure_ks(
+def mean_leak_to_noise(
     pairs: Sequence[ImagePair],
     rankings: Mapping[str, np.ndarray],
     ks: Sequence[int],
     *,
     sigma: float,
-    min_ratio: float,
     tie_seed: int,
-) -> dict[str, dict[int, bool]]:
-    """Per ranking name, which k are exposure. A k counts when the mean ratio over the image pairs reaches the rule."""
+) -> dict[str, dict[int, float]]:
+    """Mean of the per-image ratio for each ranking and deletion percentage."""
     if not pairs:
         raise ExposureError("the exposure check needs at least one image pair")
-    if min_ratio < 0:
-        raise ExposureError(f"exposure_min_ratio must be non-negative, got {min_ratio}")
     out: dict[str, dict[int, bool]] = {}
     for name, attrs in rankings.items():
         attrs = np.asarray(attrs, dtype=np.float64)
@@ -53,9 +53,24 @@ def exposure_ks(
         per_k = {}
         for k in ks:
             ratios = [leaked_part_ratio(p, a, k, tie_seed, sigma) for p, a in zip(pairs, attrs, strict=True)]
-            per_k[int(k)] = float(np.mean(ratios)) >= min_ratio
+            per_k[int(k)] = float(np.mean(ratios))
         out[name] = per_k
     return out
+
+
+def exposure_flags(ratios: Mapping[str, Mapping[int, float]], min_ratio: float) -> dict[str, dict[int, bool]]:
+    """Apply the registered exposure threshold to individual-model or pooled means."""
+    if not np.isfinite(min_ratio) or min_ratio < 0:
+        raise ExposureError(f"exposure_min_ratio must be finite and non-negative, got {min_ratio}")
+    return {name: {int(k): ratio >= min_ratio for k, ratio in by_k.items()} for name, by_k in ratios.items()}
+
+
+def exposure_ks(
+    pairs: Sequence[ImagePair], rankings: Mapping[str, np.ndarray], ks: Sequence[int], *,
+    sigma: float, min_ratio: float, tie_seed: int,
+) -> dict[str, dict[int, bool]]:
+    """Mark each k where the mean ratio reaches the registered threshold."""
+    return exposure_flags(mean_leak_to_noise(pairs, rankings, ks, sigma=sigma, tie_seed=tie_seed), min_ratio)
 
 
 def exposure_summary(

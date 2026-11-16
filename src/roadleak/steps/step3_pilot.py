@@ -74,11 +74,11 @@ def summary_range_ks(
     return tuple(chosen)
 
 
-def require_summary_range(ks: Sequence[int]) -> tuple[int, ...]:
-    """Step 3's pass condition: fewer than eight k means the ROAD summary cannot carry the response."""
-    if len(ks) < MIN_SUMMARY_K:
+def require_summary_range(ks: Sequence[int], min_ks: int = MIN_SUMMARY_K) -> tuple[int, ...]:
+    """Apply the minimum number of registered deletion percentages."""
+    if len(ks) < min_ks:
         raise PilotError(
-            f"the summary range has {len(ks)} k, fewer than {MIN_SUMMARY_K}: Step 3 fails (docs/experiment.md 3.1)"
+            f"the summary range has {len(ks)} k, fewer than {min_ks}: Step 3 fails (docs/experiment.md 3.1)"
         )
     return tuple(sorted(int(k) for k in ks))
 
@@ -160,9 +160,17 @@ def decisions_from_pilot(
     intervals: Mapping[tuple[str, str], Mapping[str, object]],
     alpha: float,
     watermark_size: int,
+    min_methods: int = 2,
+    summary_min_ks: int = MIN_SUMMARY_K,
+    road_scores: Mapping[str, float] | None = None,
 ) -> dict[str, object]:
     """Everything `prereg-v2` fixes, computed from the pilot artifacts in one place."""
-    ks = require_summary_range(summary_range_ks(scores, exposure, window=window, methods=methods))
+    selected = summary_range_ks(scores, exposure, window=window, methods=methods, min_methods=min_methods)
+    ks = require_summary_range(selected, summary_min_ks)
+    if road_scores is not None and (
+        "random" not in road_scores or not any(road_scores[m] < road_scores["random"] for m in methods if m != "random")
+    ):
+        raise PilotError("No attribution method scored lower than random in the summary range.")
     n_certain = count_certain_pairs(intervals)
     if n_certain == 0:
         raise PilotError(

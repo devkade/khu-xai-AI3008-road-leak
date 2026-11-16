@@ -1,0 +1,135 @@
+# ROAD 실험 실행 안내
+
+[experiment.md](experiment.md)에 있는 실험을 Step 0부터 Step 9까지 실행하는 명령입니다. 설정값과 판정 기준은 실험 문서와 사전 등록 파일 `configs/prereg.yaml`에서 확인합니다. 용어는 [GLOSSARY.md](../GLOSSARY.md)를 참고합니다.
+
+## 실행 준비
+
+- 팀이 합의한 코드와 설정이 있는 실행용 브랜치의 저장소 루트에서 시작합니다. `RUN`은 한 실험 묶음의 이름입니다. 예시의 `run-001`을 이번에 사용할 이름으로 지정하고, 모든 단계에서 같은 값을 씁니다. 결과는 `out/$RUN/`에 생깁니다.
+- [README의 설치 절차](../README.md#빠른-시작)로 환경을 준비합니다. Moana에서는 GPU 잡 안에서 PyTorch가 CUDA를 인식하는지 확인합니다. Step 5와 Step 7은 같은 PyTorch 버전과 실행 장치로 실행합니다.
+- `DATA_DIR`은 압축을 푼 `cifar-10-batches-py/`의 상위 폴더입니다. `CHECKPOINTS`는 모델을 실행하는 노드에서 모두 읽을 수 있는 공유 경로입니다. 실행마다 별도 폴더를 지정합니다.
+- Step 1은 공식 `tleemann/road_evaluation` 저장소의 복제본을 사용합니다. `ROAD_REFERENCE`에는 그 복제본의 루트 경로를 넣습니다. Step 7은 잡 실행 환경에서 Git의 `origin`에 접근해 원격에 올라간 잠금 태그를 확인합니다.
+
+아래는 Bash 예시입니다. 경로를 환경에 맞춰 바꾸고, 새 잡이나 셸에서 실행할 때도 같은 값을 지정합니다.
+
+```bash
+RUN=run-001
+DATA_DIR=/path/to/cifar10
+CHECKPOINTS="/path/to/shared/checkpoints/$RUN"
+ROAD_REFERENCE=/path/to/road_evaluation
+PY=./.venv/bin/python
+mkdir -p "$CHECKPOINTS"
+
+GPU_ARGS=(--run "$RUN" --data-root "$DATA_DIR" --checkpoints "$CHECKPOINTS" --device cuda)
+```
+
+`GPU_ARGS`는 Step 3·4·5·7의 모델 실행 명령에 씁니다. Step 0~2와 8의 데이터 인자는 `--data-dir`이며 `--data-root`도 사용할 수 있습니다. Step 6과 9는 등록된 실행 이름을 받습니다. [#54](https://github.com/devkade/khu-xai-AI3008-road-leak/issues/54)의 진행 상태 명령, `--storage`로 점수 조각 저장 위치를 분리하는 기능과 `--seeds`로 채점을 나누는 기능은 남은 범위입니다.
+
+## Step 0~2. 데이터와 채움 구현 확인
+
+Step 0에 앞서 팀이 정한 초기 값을 `configs/prereg.yaml`에 반영하고 코드와 초기 설정을 커밋합니다. 같은 run에서 방금 생성한 Step 0~2의 결과는 `prereg-v1`을 등록할 때 함께 커밋합니다. 다음 세 명령을 순서대로 실행합니다.
+
+```bash
+"$PY" -m roadleak.steps.step0_prepare --run "$RUN" --data-dir "$DATA_DIR"
+"$PY" -m roadleak.steps.step1_run --run "$RUN" --data-dir "$DATA_DIR" --reference "$ROAD_REFERENCE"
+"$PY" -m roadleak.steps.step2_run --run "$RUN" --data-dir "$DATA_DIR"
+```
+
+- **Step 0**이 만든 `registration.json`, `dataset-manifest.json`, `step0.json`에서 실행 이름과 데이터 분할을 확인합니다.
+- **Step 1**의 `checks/identity.json`과 `checks/impl-compare.json`에서 채움 항등식과 공식 ROAD 비교가 통과했는지 확인합니다.
+- **Step 2**의 `checks/exposure.json`에서 계획한 워터마크 크기의 `planned_size_meets_minimum`이 `true`인지 확인합니다. 기준 미달이면 결과를 남기고 실패 코드로 끝납니다. 가장 작은 등록 α 후보를 기본으로 씁니다. 다른 후보를 확인하려면 새 run에서 `--alpha`를 지정합니다.
+
+세 단계가 끝나면 Step 0이 출력한 `dataset_manifest_sha256` 값을 `configs/prereg.yaml`에 기록합니다. 기록을 검토한 뒤 사전 등록 태그를 붙입니다. Step 3은 이 태그에서 초기 설정을 읽습니다.
+
+```bash
+git add -- configs/prereg.yaml "out/$RUN/registration.json" "out/$RUN/dataset-manifest.json" "out/$RUN/step0.json" "out/$RUN/checks"
+git commit -m "$RUN 초기 설정과 사전 점검 기록"
+git tag "runs/$RUN/prereg-v1"
+```
+
+## Step 3. 파일럿 학습과 평가
+
+GPU 잡에서 파일럿을 학습합니다. 모든 파일럿이 끝나면 평가 명령을 실행합니다.
+
+```bash
+"$PY" -m roadleak.steps.step3_run train "${GPU_ARGS[@]}"
+"$PY" -m roadleak.steps.step3_run evaluate "${GPU_ARGS[@]}"
+```
+
+학습을 나누려면 `train`에 `--seed`와 사전 등록한 파일럿 시드를 지정합니다. `Step 3 passed`가 나온 뒤 `out/$RUN/pilot/`에서 평가 결과와 `prereg-v2.yaml` 초안을 검토합니다. 합의한 초안을 사전 등록 파일에 반영하고 태그를 붙입니다. 파일럿의 `maps.json`에는 Step 5가 읽는 IG 설정이 들어 있습니다.
+
+```bash
+cp "out/$RUN/pilot/prereg-v2.yaml" configs/prereg.yaml
+git add -- configs/prereg.yaml "out/$RUN/pilot/alpha.json" "out/$RUN/pilot/maps.json" "out/$RUN/pilot/exposure.json" "out/$RUN/pilot/order.json"
+git commit -m "$RUN 파일럿 결과와 본 실험 설정 기록"
+git tag "runs/$RUN/prereg-v2"
+```
+
+## Step 4. 본 모델 학습과 게이트 확인
+
+기존 `step4_models` 명령을 사용합니다. 주 모델(`main`)과 음성 대조 모델(`negative_control`)을 학습합니다. 여러 잡으로 나눌 때는 등록한 시드별로 `--seed`를 지정하고, 같은 역할과 시드를 중복 제출하지 않습니다. 모든 학습이 끝난 뒤 `finish`를 한 번 실행합니다.
+
+```bash
+"$PY" -m roadleak.steps.step4_models train --role main "${GPU_ARGS[@]}"
+"$PY" -m roadleak.steps.step4_models train --role negative_control "${GPU_ARGS[@]}"
+"$PY" -m roadleak.steps.step4_models finish "${GPU_ARGS[@]}"
+```
+
+체크포인트와 `log.jsonl`은 `CHECKPOINTS` 아래 모델별 폴더에 저장됩니다. `out/$RUN/models/gate.json`과 `checkpoints.json`이 생성되면 게이트 결과를 검토합니다. Step 5는 Git에 기록한 게이트 결과에서 통과 모델을 읽습니다.
+
+```bash
+git add -- "out/$RUN/models/gate.json" "out/$RUN/models/checkpoints.json"
+git commit -m "$RUN 본 모델 체크포인트와 게이트 결과 기록"
+```
+
+## Step 5~7. 기준 점수, 잠금, 번짐을 반영한 점수
+
+**Step 5**는 설명 맵과 번짐 없는 채움(counterfactual imputation)의 점수를 저장합니다. 점수 Parquet와 `maps/*.npz`는 이후 단계에서 다시 읽으므로 실행 폴더에 보관합니다. Step 7을 다른 노드에서 실행할 때도 같은 파일에 접근할 수 있어야 합니다.
+
+```bash
+"$PY" -m roadleak.steps.step5_run "${GPU_ARGS[@]}"
+git add -- "out/$RUN/maps" "out/$RUN/pairs.json" "out/$RUN/scores/counterfactual/manifest.json"
+git commit -m "$RUN Step 5 점수 목록과 확실한 순위 쌍 기록"
+```
+
+**Step 6**은 `lock.json`을 생성합니다. 검토하고 커밋한 뒤 `delta-lock` 태그를 `origin`에 올립니다. `--verify`를 실행하기 전에 `git status --short`로 미커밋 변경이 없는지 확인합니다.
+
+현재 잠금에는 Step 7 명령의 진입점도 들어갑니다. 이 버전으로 새 실험을 시작하고 Step 6에서 잠급니다.
+
+```bash
+"$PY" -m roadleak.steps.step6_run --run "$RUN"
+git add -- "out/$RUN/lock.json"
+git commit -m "$RUN Step 6 비교 기준 잠금"
+git tag "runs/$RUN/delta-lock"
+git push origin "refs/tags/runs/$RUN/delta-lock"
+"$PY" -m roadleak.steps.step6_run --run "$RUN" --verify
+```
+
+다른 복제본에서 이어서 실행할 경우 실행 브랜치의 커밋과 `prereg-v1`, `prereg-v2` 태그도 공유합니다. 태그는 Git에 기록되지 않은 Parquet, 맵, 모델 가중치를 옮겨 주지 않으므로 이 파일들의 공유 경로를 별도로 확인합니다.
+
+**Step 7**은 잠금 확인을 통과한 뒤 번짐을 반영한 채움(actual imputation)의 점수를 계산합니다. Step 8이 읽을 점수 목록을 커밋합니다.
+
+```bash
+"$PY" -m roadleak.steps.step7_run "${GPU_ARGS[@]}"
+git add -- "out/$RUN/scores/actual/manifest.json"
+git commit -m "$RUN Step 7 실제 채움 점수 목록 기록"
+```
+
+## Step 8~9. 분석과 판정
+
+두 단계 모두 CPU에서 실행합니다. Step 8은 저장된 점수와 설명 맵, CIFAR-10으로 분석하고 `analysis/summary.json`과 `analysis/leaked-part-scales.png`를 만듭니다. Step 9는 Git에 기록한 요약을 읽어 팀의 판정표에 적용하고 `analysis/verdict.json`에 판정과 근거를 남깁니다.
+
+```bash
+"$PY" -m roadleak.steps.step8_run --run "$RUN" --data-dir "$DATA_DIR"
+git add -- "out/$RUN/analysis/summary.json"
+git commit -m "$RUN Step 8 분석 요약 기록"
+"$PY" -m roadleak.steps.step9_run --run "$RUN"
+```
+
+계획에서 달라진 점을 기록하려면 Step 9 명령에 `--deviation "팀과 합의한 변경 내용"`을 추가합니다. `verdict row 5`는 판정표의 5번(판정 불가)입니다. 실행 완료 여부는 `Step 9 complete`와 `verdict.json`으로 확인합니다.
+
+## 잡 제출과 확인 범위
+
+- Step 3과 4의 모델 학습, Step 5와 7의 점수 계산은 GPU 잡으로 제출할 수 있습니다. Step 3의 평가와 Step 4의 `finish`도 `--device cuda`로 실행할 때는 GPU 잡에서 돌립니다. Step 8은 전체 이미지의 번짐 크기를 다시 계산하므로 시간이 오래 걸리면 CPU 잡으로 제출합니다.
+- `sbatch` 파일에서는 실행 환경의 계정, 파티션, 자원 요청과 로그 경로를 지정하고, 위의 해당 명령을 호출합니다. 실행 이름, 경로, 시드는 등록된 실행과 맞춥니다.
+- **(확인됨)** [CI의 합성 실행](../.agents/skills/verify-roadleak/scripts/drive_end_to_end.py)은 한 임시 run에서 Step 0~9의 명령을 순서대로 호출합니다. 모델 학습과 설명 맵에는 고정된 시험 자료를 공급합니다. 잠금과 채점, 분석, 판정은 실제 코드로 실행합니다. Step 3·5의 점수와 Step 8의 그림을 쓰는 도중 멈췄다가 같은 명령으로 이어서 실행하는 과정도 확인합니다.
+- **(미완료)** 이 버전으로 Moana에서 전체 본 모델과 전체 평가 사진을 사용한 실행은 남아 있습니다.
