@@ -59,7 +59,7 @@ GPU 잡에서 파일럿을 학습합니다. 모든 파일럿이 끝나면 평가
 
 ```bash
 cp "out/$RUN/pilot/prereg-v2.yaml" configs/prereg.yaml
-git add -- configs/prereg.yaml "out/$RUN/pilot/alpha.json" "out/$RUN/pilot/maps.json" "out/$RUN/pilot/exposure.json" "out/$RUN/pilot/order.json" "out/$RUN/provenance"
+git add -- configs/prereg.yaml "out/$RUN/pilot/alpha.json" "out/$RUN/pilot/maps.json" "out/$RUN/pilot/exposure.json" "out/$RUN/pilot/order.json" "out/$RUN/pilot/scores/manifest.json" "out/$RUN/provenance"
 git commit -m "$RUN 파일럿 결과와 본 실험 설정 기록"
 git tag "runs/$RUN/prereg-v2"
 ```
