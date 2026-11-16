@@ -13,7 +13,7 @@ import pyarrow.parquet as pq
 
 from roadleak import paths, stats
 from roadleak.imputation import leaked_part_size
-from roadleak.provenance.gitio import git_ok, show
+from roadleak.provenance.gitio import git_ok, path_hash, show
 from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.scoring.collect import actual_labels, verify_manifest
@@ -31,6 +31,8 @@ from roadleak.types import (
 
 SUMMARY = "analysis/summary.json"
 FIGURE = "analysis/leaked-part-scales.png"
+# The code behind different parts of the analysis; their HEAD blob ids let a reviewer rebuild the numbers.
+SOURCE_PATHS = ("src/roadleak/steps/step8_analysis.py", "src/roadleak/stats.py", "src/roadleak/steps/step9_verdict.py")
 COUNTERFACTUAL = "counterfactual"
 MAIN = "main"
 NEGATIVE = "negative_control"
@@ -112,6 +114,8 @@ def _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes
     patch_size = int(patch.sum())
     tie_seed, sigma = int(v1["tie_seed"]), float(v1["sigma"])
     shared = {}
+    # (map sha256, photo, k) whose leak size is 0 because the erased region covers the whole watermark patch.
+    zeroed = set()
     frames = {role: {name: [] for name in names}
               for role, names in ((MAIN, methods), (NEGATIVE, CONTROL_RANKINGS))}
     for model in models:
@@ -127,7 +131,11 @@ def _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes
                     ratios = []
                     for k in summary:
                         idx = erased_region(attr, k, tie_seed, pair.id).idx
-                        ratios.append(leaked_part_size(pair, idx, sigma) if patch[idx].sum() < patch_size else 0.0)
+                        if patch[idx].sum() < patch_size:
+                            ratios.append(leaked_part_size(pair, idx, sigma))
+                        else:
+                            ratios.append(0.0)
+                            zeroed.add((item.sha256, pair.id, k))
                     values.append(float(np.mean(ratios)))
                 if name in CONTROL_RANKINGS:
                     shared[item.sha256] = values
@@ -136,8 +144,15 @@ def _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes
             frames[model.role][name].append(pd.DataFrame({
                 "model_id": model.id, "pair_id": [pair.id for pair in pairs], "ratio": values,
             }))
-    return {role: {name: pd.concat(parts, ignore_index=True) for name, parts in by_name.items()}
-            for role, by_name in frames.items()}
+    sizes = {role: {name: pd.concat(parts, ignore_index=True) for name, parts in by_name.items()}
+             for role, by_name in frames.items()}
+    erased = {
+        "cells": len(zeroed), "k": sorted({k for _, _, k in zeroed}),
+        "photos": len({photo for _, photo, _ in zeroed}),
+        "definition": "Leak size replaced by 0 for a photo and k whose erased region covers the whole watermark "
+                      "patch, so no leaked part is left. Counted once per distinct attribution map set.",
+    }
+    return sizes, erased
 
 
 def _measure(frame, column, levels):
@@ -252,7 +267,140 @@ def _order_analysis(scores, methods, pairs, summary, conditions, seeds, levels):
     return margins, noise_floor, reverse
 
 
-def analyze(run, data_dir):
+_INTERVAL_KEYS = ("estimate", "ci90", "ci95", "p")
+
+
+def _is_interval(value):
+    return isinstance(value, dict) and set(_INTERVAL_KEYS) <= set(value)
+
+
+def _interval_cells(report):
+    """Every interval-bearing cell of the result tables, keyed by its path inside analysis/summary.json."""
+    cells = {}
+    for role, table in report["by_role"].items():
+        for label, row in table.items():
+            for metric in ("leak_to_noise", "response", "road_accuracy"):
+                for name, value in row[metric].items():
+                    cells[f"by_role/{role}/{label}/{metric}/{name}"] = value
+            cells[f"by_role/{role}/{label}/mean_response"] = row["mean_response"]
+    for metric in ("order_margins", "noise_floor"):
+        for label, row in report[metric].items():
+            for name, value in row.items():
+                cells[f"{metric}/{label}/{name}"] = value
+    for name, value in report["differential_at_scale_one"].items():
+        cells[f"differential_at_scale_one/{name}"] = value
+    for kind, row in report["condition_intervals"].items():
+        for name, value in row.items():
+            cells[f"condition_intervals/{kind}/{name}"] = value
+    return cells
+
+
+def result_cells(report):
+    """Step 8's pass condition: every cell of the result tables carries an interval (docs/experiment.md 3.1).
+
+    A cell without one is named rather than counted away; the point is to see which measurement is missing.
+    """
+    cells = _interval_cells(report)
+    missing = [path for path, value in cells.items() if not _is_interval(value)]
+    return {"total": len(cells), "with_interval": len(cells) - len(missing), "missing": missing}
+
+
+def _above_zero(interval):
+    return _is_interval(interval) and interval["ci95"][0] > 0
+
+
+def _inside_bound(interval, bound):
+    return _is_interval(interval) and interval["ci90"][0] >= -bound and interval["ci90"][1] <= bound
+
+
+def condition_failures(report, roles):
+    """Which method or negative-control ranking breaks each Step 8 condition, with the interval that breaks it.
+
+    The tests are exactly those of stats.is_monotone, stats.is_placebo_flat and stats.is_negative_control_flat: a
+    95% lower end above zero, or a 90% interval inside +-`equivalence_bound`. A missing interval fails the
+    condition too, because it cannot show the predicted sign or flatness.
+    """
+    main, negative = report["by_role"][MAIN], report["by_role"][NEGATIVE]
+    bound = report["verdict_input"]["equivalence_bound"]
+    half, one, control = roles["half"], roles["one"], roles["control"]
+
+    def response(table, label, name):
+        return table.get(label, {}).get("response", {}).get(name)
+
+    def collect(names, parts):
+        failures = []
+        for name in names:
+            checks = {check: {"passed": holds(interval), "interval": interval}
+                      for check, (interval, holds) in parts(name).items()}
+            broken = [check for check, result in checks.items() if not result["passed"]]
+            if broken:
+                failures.append({"method": name, "failed": broken, "checks": checks})
+        return failures
+
+    def monotone_parts(name):
+        return {
+            "scale_half_above_zero": (response(main, half, name), _above_zero),
+            "growth_above_zero": (report["condition_intervals"]["scale_one_minus_half"].get(name), _above_zero),
+        }
+
+    def control_parts(name):
+        return {
+            "control_inside_bound": (response(main, control, name), lambda iv: _inside_bound(iv, bound)),
+            "scale_one_minus_control_above_zero": (
+                report["condition_intervals"]["scale_one_minus_placebo"].get(name), _above_zero),
+        }
+
+    def negative_parts(name):
+        return {
+            "scale_half_inside_bound": (response(negative, half, name), lambda iv: _inside_bound(iv, bound)),
+            "scale_one_inside_bound": (response(negative, one, name), lambda iv: _inside_bound(iv, bound)),
+        }
+
+    checks = report["verdict_input"]
+    return {
+        "monotone": {"passed": checks["monotone"], "failures": collect(report["methods"], monotone_parts)},
+        "placebo_flat": {"passed": checks["placebo_flat"], "failures": collect(report["methods"], control_parts)},
+        "negative_control_flat": {"passed": checks["negative_control_flat"],
+                                  "failures": collect(CONTROL_RANKINGS, negative_parts)},
+    }
+
+
+def mean_response_omitted(report):
+    """Why a condition has no mean response: a method without an exposure k is left out, never averaged away.
+
+    The scale-0 reference gets zero intervals for the exposed methods, so its mean is present; a mean disappears
+    only when some method has no response interval at all.
+    """
+    omitted = []
+    for role, table in report["by_role"].items():
+        names = report["methods"] if role == MAIN else CONTROL_RANKINGS
+        for label, row in table.items():
+            if row["mean_response"] is not None:
+                continue
+            absent = [name for name in names if row["response"].get(name) is None]
+            reason = (f"no exposure k in the locked summary range for {', '.join(absent)}" if absent
+                      else "a method has no response interval")
+            omitted.append({"role": role, "condition": label, "methods_without_response": absent, "reason": reason})
+    return omitted
+
+
+def source_blobs(repo, paths_=SOURCE_PATHS):
+    """The git blob id at HEAD of every file whose behaviour produced the analysis."""
+    return {path: path_hash(Path(repo), "HEAD", path) for path in paths_}
+
+
+def step_facts(report, erased, repo, roles):
+    """The Step 8 facts that prove its pass condition and name the code that produced them."""
+    return {
+        "result_cells": result_cells(report),
+        "condition_failures": condition_failures(report, roles),
+        "source_blobs_at_head": source_blobs(repo),
+        "leak_size_zeroed": erased,
+        "mean_response_omitted": mean_response_omitted(report),
+    }
+
+
+def analyze(run, data_dir, facts=None):
     actual_manifest = run.read(paths.ACTUAL_MANIFEST)
     manifest_rel = run.rel(paths.ACTUAL_MANIFEST)
     if not git_ok(run.repo, "cat-file", "-e", f"HEAD:{manifest_rel}") or actual_manifest != show(
@@ -292,7 +440,7 @@ def analyze(run, data_dir):
     spec = RoadSpec(tuple(v1["ks"]), float(v1["sigma"]), int(v1["tie_seed"]))
     scores, map_hashes = _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs,
                                      clearance.lock_commit, v1["noise_seed_selection"])
-    leak_sizes = _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes)
+    leak_sizes, erased = _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes)
     main, main_response = _role_analysis(scores, MAIN, methods, conditions, exposure, summary,
                                          leak_sizes[MAIN], levels)
     controls, control_response = _role_analysis(scores, NEGATIVE, CONTROL_RANKINGS, conditions, exposure,
@@ -306,7 +454,7 @@ def analyze(run, data_dir):
     checks, contrasts = _condition_checks(main_response, control_response, half, one, control_label, methods, levels)
     point_reversals = sum(iv["estimate"] < 0 for iv in margins[one].values())
 
-    return {
+    report = {
         "run": run.name, "lock_commit": clearance.lock_commit, "actual_manifest_sha256": sha_bytes(actual_manifest),
         "counterfactual_manifest_sha256": clearance.lock.counterfactual_manifest_sha256,
         "methods": methods, "placebo": control_label, "conditions": dict(conditions), "summary_range_ks": summary,
@@ -333,5 +481,8 @@ def analyze(run, data_dir):
             **checks,
         },
     }
+    if facts is not None:
+        facts.update(step_facts(report, erased, run.repo, {"half": half, "one": one, "control": control_label}))
+    return report
 
 
