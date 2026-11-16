@@ -17,6 +17,7 @@ from roadleak.provenance.lock.schema import (
 from roadleak.provenance.lock.verify import DeltaLockClearance
 from roadleak.provenance.prereg import SOURCE_TAG, WrongSourceTag
 from roadleak.provenance.run import _PREREGISTERED, Preregistered
+from roadleak.types import ModelRole
 
 
 class DeltaLockValues:
@@ -49,6 +50,14 @@ class DeltaLockValues:
     @property
     def summary_range_ks(self) -> tuple[int, ...]:
         return tuple(int(k) for k in self["summary_range_ks"])
+
+    def gate_meets_minimum(self) -> bool:
+        reg = Preregistered(self._c.repo, self._c.run, _PREREGISTERED)
+        v2 = reg.prereg_at(paths.PREREG_V2_TAG)
+        models = self.gate_passed_models
+        return (sum(model.role == ModelRole.MAIN.value for model in models) >= int(v2["min_main_pass"])
+                and sum(model.role == ModelRole.NEGATIVE_CONTROL.value for model in models)
+                >= int(v2["min_negative_control_pass"]))
 
 
 def changed_since_lock(clearance: DeltaLockClearance, paths_: tuple[str, ...] = (".",)) -> tuple[str, ...]:

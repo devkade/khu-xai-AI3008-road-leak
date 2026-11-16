@@ -49,6 +49,7 @@ git config core.hooksPath .githooks   # clone 후 1회. pre-commit(ruff, pytest,
 |---|---|---|
 | [docs/logic.md](docs/logic.md) | 문제의식에서 검증까지의 논리 구조, 선행연구 확인 기록 | 왜 이 설계인지 알고 싶을 때 |
 | [docs/experiment.md](docs/experiment.md) | 실험 순서, 지표와 판정 규칙, 설정, Quantus 사용 범위, 열린 문제 | 실험을 실행하거나 숫자를 볼 때. **실행 기준** |
+| [docs/runbook.md](docs/runbook.md) | Step 0~9 실행 명령, 결과 위치, 커밋과 태그 시점 | 명령을 실행할 때 |
 | [GLOSSARY.md](GLOSSARY.md) | 용어집. 이름의 기준 | 이름을 쓰거나 헷갈릴 때 |
 | [docs/writing.md](docs/writing.md) | 문서 쓰는 규칙 | 문서를 쓰기 전에 |
 | [docs/proposal/](docs/proposal/XAI_Project_Proposal_v0.0.2.pdf) | 제출한 제안서 v0.0.2 | 처음 가설을 볼 때 |

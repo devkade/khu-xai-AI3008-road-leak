@@ -16,7 +16,7 @@ from roadleak.provenance.lock.read import DeltaLockValues, changed_since_lock
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.stats import holm
 from roadleak.steps.step6_run import registered_run
-from roadleak.steps.step8_run import RANDOM, SUMMARY
+from roadleak.steps.step8_analysis import RANDOM, SUMMARY
 from roadleak.steps.step9_verdict import Interval, VerdictInput, verdict
 from roadleak.types import sha_bytes
 
@@ -115,7 +115,7 @@ def make_report(run, notes):
     registered_fields = {
         "summary_range_ks": sorted(settings.summary_range_ks),
         "min_summary_range_ks": int(v1["summary_min_ks"]),
-        "gate_ok": True,
+        "gate_ok": settings.gate_meets_minimum(),
         "min_certain_pairs": int(settings["order_certain_min_n"]),
         "equivalence_bound": float(settings["equivalence_bound"]),
         "interval_alpha": float(settings["interval_alpha_difference"]),

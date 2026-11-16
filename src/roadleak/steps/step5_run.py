@@ -19,19 +19,20 @@ from roadleak.attribution.methods import (
     random_ranking,
 )
 from roadleak.attribution.model_free import shortcut_first_map
-from roadleak.imputation import CounterfactualImputation, leaked_part_size
+from roadleak.imputation import CounterfactualImputation
 from roadleak.provenance.gitio import (
     git,
     git_ok,
     show,
 )
-from roadleak.provenance.lock.write import select_gate_passed
+from roadleak.provenance.lock.write import _committed, select_gate_passed
 from roadleak.provenance.run import Run
 from roadleak.scoring.cells import score_cells, shard_rel
 from roadleak.scoring.collect import verify_manifest, write_manifest
 from roadleak.scoring.key import AttributionMaps, Model
 from roadleak.stats import road_score_by_photo
 from roadleak.steps import step4_models, step5_pairs
+from roadleak.steps.step2_exposure import exposure_flags, mean_leak_to_noise
 from roadleak.steps.step3_pilot import summary_range_ks
 from roadleak.training import (
     TrainConfig,
@@ -44,11 +45,9 @@ from roadleak.training import (
 from roadleak.types import (
     ModelRole,
     RoadSpec,
-    erased_region,
     image_pairs_sha256,
     load_image_pairs,
     sha_bytes,
-    shortcut_slices,
 )
 
 RANDOM = "random"
@@ -141,32 +140,6 @@ def prepare_rankings(run, job, blob, cfg, device, pairs, names, controls, ig_ste
     return rankings
 
 
-def mean_exposure(pairs, maps, descriptor, spec):
-    """Mean of the same per-image leak-to-noise ratio used by the team's Step 2 checker."""
-    height, width = pairs[0].clean.shape[-2:]
-    patch = np.zeros((height, width), dtype=bool)
-    patch[shortcut_slices(descriptor, height, width)] = True
-    patch = patch.ravel()
-    patch_size = int(patch.sum())
-    means = {}
-    for item in maps:
-        by_k = {}
-        for k in spec.ks:
-            total = 0.0
-            for pair, attr in zip(pairs, item.maps, strict=True):
-                idx = erased_region(attr, k, spec.tie_seed, pair.id).idx
-                # If the whole watermark is erased, every kept pixel has zero watermark difference.
-                if np.count_nonzero(patch[idx]) < patch_size:
-                    total += leaked_part_size(pair, idx, spec.sigma)
-            by_k[k] = total / len(pairs)
-        means[item.name] = by_k
-    return means
-
-
-def flag_exposure(ratios, minimum):
-    return {name: {int(k): value >= minimum for k, value in series.items()} for name, series in ratios.items()}
-
-
 def evaluate_model(run, model, model_rankings, pairs, spec, selection_seed, measure_seeds, imputation):
     scoring_groups = [(measure_seeds, model_rankings)]
     main = model.role is ModelRole.MAIN
@@ -211,7 +184,8 @@ def model_diagnostics(run, model, rankings, pairs, descriptor, spec, summary, mi
         return report
 
     maps = {item.name: item.maps for item in rankings}
-    ratios = mean_exposure(pairs, [item for item in rankings if item.name not in control_ratios], descriptor, spec)
+    ratios = mean_leak_to_noise(pairs, {name: attrs for name, attrs in maps.items() if name not in control_ratios},
+                                spec.ks, sigma=spec.sigma, tie_seed=spec.tie_seed)
     for name in (RANDOM, SHORTCUT):
         if name not in control_ratios:
             control_ratios[name] = ratios[name]
@@ -225,7 +199,7 @@ def model_diagnostics(run, model, rankings, pairs, descriptor, spec, summary, mi
         "reference_order": list(step5_pairs.reference_order(reference_coverage)),
         "mean_leak_to_noise": ratios,
         "exposure_ks": {name: [k for k, yes in by_k.items() if yes]
-                        for name, by_k in flag_exposure(ratios, minimum).items()},
+                        for name, by_k in exposure_flags(ratios, minimum).items()},
     }
     report_once(run, rel, report)
     return json.loads(run.read(rel))
@@ -260,7 +234,7 @@ def finalise(run, v1, v2, model_reports, photo_scores, probabilities, expected_s
                  for k in v1["ks"]}
         for method in rankings
     }
-    exposed = flag_exposure(pooled, float(v1["exposure_min_ratio"]))
+    exposed = exposure_flags(pooled, float(v1["exposure_min_ratio"]))
     per_model_selection = pd.concat(probabilities, ignore_index=True)
     selection = per_model_selection.groupby(["ranking", "k"], as_index=False)["p_correct"].mean()
     low, high = window = v2["probability_window"]
@@ -323,7 +297,7 @@ def score_run(run, args):
         for role in (ModelRole.MAIN, ModelRole.NEGATIVE_CONTROL)
         for job in step4_models.plan(run, role)
     }
-    rows = json.loads(run.read(paths.CHECKPOINTS))
+    rows = json.loads(_committed(run, paths.CHECKPOINTS))
     verified = {row["id"]: row for row in rows}
     if len(rows) != len(verified) or set(verified) != set(jobs):
         raise Step5Error("Step 4's checkpoint list does not match the registered training plan.")

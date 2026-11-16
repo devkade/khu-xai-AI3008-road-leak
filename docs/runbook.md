@@ -22,6 +22,8 @@ mkdir -p "$CHECKPOINTS"
 GPU_ARGS=(--run "$RUN" --data-root "$DATA_DIR" --checkpoints "$CHECKPOINTS" --device cuda)
 ```
 
+`GPU_ARGS`는 Step 3·4·5·7의 모델 실행 명령에 씁니다. Step 0~2와 8의 데이터 인자는 `--data-dir`이며 `--data-root`도 사용할 수 있습니다. Step 6과 9는 등록된 실행 이름을 받습니다. [#54](https://github.com/devkade/khu-xai-AI3008-road-leak/issues/54)의 진행 상태 명령, `--storage`로 점수 조각 저장 위치를 분리하는 기능과 `--seeds`로 채점을 나누는 기능은 남은 범위입니다.
+
 ## Step 0~2. 데이터와 채움 구현 확인
 
 Step 0에 앞서 팀이 정한 초기 값을 `configs/prereg.yaml`에 반영하고 코드와 초기 설정을 커밋합니다. 같은 run에서 방금 생성한 Step 0~2의 결과는 `prereg-v1`을 등록할 때 함께 커밋합니다. 다음 세 명령을 순서대로 실행합니다.
@@ -91,6 +93,8 @@ git commit -m "$RUN Step 5 점수 목록과 확실한 순위 쌍 기록"
 
 **Step 6**은 `lock.json`을 생성합니다. 검토하고 커밋한 뒤 `delta-lock` 태그를 `origin`에 올립니다. `--verify`를 실행하기 전에 `git status --short`로 미커밋 변경이 없는지 확인합니다.
 
+현재 잠금에는 Step 7 명령의 진입점도 들어갑니다. 이 버전으로 새 실험을 시작하고 Step 6에서 잠급니다.
+
 ```bash
 "$PY" -m roadleak.steps.step6_run --run "$RUN"
 git add -- "out/$RUN/lock.json"
@@ -127,5 +131,5 @@ git commit -m "$RUN Step 8 분석 요약 기록"
 
 - Step 3과 4의 모델 학습, Step 5와 7의 점수 계산은 GPU 잡으로 제출할 수 있습니다. Step 3의 평가와 Step 4의 `finish`도 `--device cuda`로 실행할 때는 GPU 잡에서 돌립니다. Step 8은 전체 이미지의 번짐 크기를 다시 계산하므로 시간이 오래 걸리면 CPU 잡으로 제출합니다.
 - `sbatch` 파일에서는 실행 환경의 계정, 파티션, 자원 요청과 로그 경로를 지정하고, 위의 해당 명령을 호출합니다. 실행 이름, 경로, 시드는 등록된 실행과 맞춥니다.
-- **(확인됨)** Moana에서 Step 0~3은 CIFAR-10으로 실행했습니다. Step 4~9는 합성 사진 3장으로 체크포인트 인계, 점수 저장, 잠금, 분석, 판정 파일 생성을 확인했습니다.
-- **(미완료)** 본 모델 전체를 학습하고 전체 평가 사진으로 Step 9까지 완료하는 실행은 남아 있습니다.
+- **(확인됨)** [CI의 합성 실행](../.agents/skills/verify-roadleak/scripts/drive_end_to_end.py)은 한 임시 run에서 Step 0~9의 명령을 순서대로 호출합니다. 모델 학습과 설명 맵에는 고정된 시험 자료를 공급합니다. 잠금과 채점, 분석, 판정은 실제 코드로 실행합니다. Step 3·5의 점수와 Step 8의 그림을 쓰는 도중 멈췄다가 같은 명령으로 이어서 실행하는 과정도 확인합니다.
+- **(미완료)** 이 버전으로 Moana에서 전체 본 모델과 전체 평가 사진을 사용한 실행은 남아 있습니다.

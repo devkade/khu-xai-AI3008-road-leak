@@ -19,14 +19,13 @@ from roadleak.attribution.model_free import (
 )
 from roadleak.provenance.gitio import git, git_ok, show
 from roadleak.provenance.run import Run, RunError
+from roadleak.steps import step2_exposure
 from roadleak.steps.early_run import prepared_run, watermark_descriptor
-from roadleak.steps.step2_exposure import exposure_summary
 from roadleak.types import (
     load_image_pairs,
 )
 
-N_PHOTOS = 200
-MIN_EXPOSURE_KS = 10
+MIN_EXPOSURE_KS = step2_exposure.MIN_EXPOSURE_KS
 
 
 def measure(repo: Path, name: str, data_dir: Path, alpha: float | None = None) -> dict:
@@ -64,12 +63,13 @@ def measure(repo: Path, name: str, data_dir: Path, alpha: float | None = None) -
         split_seed=sample_seed,
     )["validation"]
     pool = np.flatnonzero(validation.labels == target)
-    if len(pool) < N_PHOTOS:
-        raise RunError(f"Need {N_PHOTOS} target-class validation photos, found {len(pool)}.")
-    chosen = np.random.default_rng(sample_seed).choice(pool, size=N_PHOTOS, replace=False)
+    n_photos = step2_exposure.VALIDATION_PHOTOS
+    if len(pool) < n_photos:
+        raise RunError(f"Need {n_photos} target-class validation photos, found {len(pool)}.")
+    chosen = np.random.default_rng(sample_seed).choice(pool, size=n_photos, replace=False)
     records = {int(validation.ids[i]): (int(validation.labels[i]), validation.images[i]) for i in chosen}
     _, height, width = validation.images.shape[1:]
-    random_maps = random_ranking(N_PHOTOS, height * width, tie_seed)
+    random_maps = random_ranking(n_photos, height * width, tie_seed)
     inputs = {
         "dataset_manifest_sha256": manifest.sha256,
         "prereg_sha256": step0["prereg_sha256"],
@@ -112,8 +112,10 @@ def measure(repo: Path, name: str, data_dir: Path, alpha: float | None = None) -
             "shortcut_neighbor_first": shortcut_neighbor_first_map(descriptor, height, width),
             "random": random_maps,
         }
-        print(f"Measuring {size}x{size}, alpha={alpha:g} ({N_PHOTOS} photos)", flush=True)
-        summaries = exposure_summary(pairs, rankings, ks, descriptor, sigma=sigma, min_ratio=min_ratio, tie_seed=tie_seed)
+        print(f"Measuring {size}x{size}, alpha={alpha:g} ({n_photos} photos)", flush=True)
+        summaries = step2_exposure.exposure_summary(
+            pairs, rankings, ks, descriptor, sigma=sigma, min_ratio=min_ratio, tie_seed=tie_seed,
+        )
         results[str(size)] = {
             "watermark": descriptor.as_json(),
             "n_partially_covered_ks": len(partial),
@@ -138,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd(), help="Project repository root.")
     parser.add_argument("--run", required=True, help="Run name from Step 0.")
-    parser.add_argument("--data-dir", required=True, type=Path, help="CIFAR-10 cache directory.")
+    parser.add_argument("--data-dir", "--data-root", required=True, type=Path, help="CIFAR-10 cache directory.")
     parser.add_argument("--alpha", type=float, help="Alpha candidate to check. Defaults to the smallest candidate.")
     args = parser.parse_args(argv)
     try:

@@ -22,6 +22,7 @@ COUNTERFACTUAL_MANIFEST = f"{COUNTERFACTUAL_DIR}/{MANIFEST_NAME}"
 ACTUAL_MANIFEST = f"{ACTUAL_DIR}/{MANIFEST_NAME}"
 
 DELTA_LOCK_TAG = "delta-lock"
+STEP7_ENTRYPOINT = "src/roadleak/steps/step7_run.py"
 PREREG_V1_TAG = "prereg-v1"
 PREREG_V2_TAG = "prereg-v2"
 PREREG_FILE = "configs/prereg.yaml"
@@ -36,6 +37,7 @@ LOCKED_PATHS = (
     "src/roadleak/imputation",
     "src/roadleak/scoring",
     "src/roadleak/steps/step7",
+    STEP7_ENTRYPOINT,
     "src/roadleak/stats.py",
     "src/roadleak/steps/step9_verdict.py",
     "run_step7.py",

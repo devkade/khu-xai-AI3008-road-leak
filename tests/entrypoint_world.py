@@ -11,15 +11,15 @@ import yaml
 from lockworld import git, new_repo
 
 from roadleak import data, paths
-from roadleak.steps import step1_run, step2_run
+from roadleak.steps import step1_run, step2_exposure
 from roadleak.steps.step1_checks import Reference
 
 RUN = "run-cli"
 PROJECT = Path(__file__).resolve().parents[1]
 
 
-def early_repo(root, *, min_ratio=1.0):
-    repo = new_repo(root / "early-run", with_remote=False)
+def early_repo(root, *, min_ratio=1.0, with_remote=False):
+    repo = new_repo(root / "early-run", with_remote=with_remote)
     config = yaml.safe_load((PROJECT / paths.PREREG_FILE).read_bytes())
     config["dataset"]["value"].update(train=20, validation=40)
     config["watermark_size"]["value"] = 12
@@ -57,7 +57,7 @@ def synthetic_inputs(root, independent_nli):
         patch.object(data, "load_cifar10", return_value=arrays),
         patch.object(data, "build_splits", small_splits),
         patch.object(step1_run, "load_reference", return_value=reference),
-        patch.object(step2_run, "N_PHOTOS", 4),
+        patch.object(step2_exposure, "VALIDATION_PHOTOS", 4),
     ):
         yield ref
 

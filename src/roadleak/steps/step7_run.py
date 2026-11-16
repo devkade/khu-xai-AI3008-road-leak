@@ -13,6 +13,7 @@ import torch
 from filelock import FileLock
 
 from roadleak import paths
+from roadleak.provenance.gitio import show
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.scoring.cells import shard_rel
 from roadleak.scoring.collect import actual_labels, verify_manifest
@@ -155,6 +156,11 @@ def main(argv: list[str] | None = None) -> int:
         run = registered_run(args.repo, args.run)
         with FileLock(str(run.dir / ".step7.lock"), timeout=0), _Deterministic():
             clearance = verify_delta_lock(run, require_push=True)
+            # --repo may point at a different checkout from the running Python package.
+            source = Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+            locked_source = show(run.repo, clearance.lock_commit, paths.STEP7_ENTRYPOINT).replace(b"\r\n", b"\n")
+            if source != locked_source:
+                raise Step7Error("The running Step 7 entry point differs from the one in the locked checkout.")
             run_actual(args, run, clearance)
     except (ImportError, OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"Step 7 stopped: {exc}\n")

@@ -33,13 +33,14 @@ from roadleak.scoring.key import (
     cell_key,
 )
 from roadleak.stats import road_score_by_photo
-from roadleak.steps import step4_models
+from roadleak.steps import step2_exposure, step4_models
 from roadleak.steps.step1_checks import official_compare_done
 from roadleak.steps.step2_exposure import exposure_ks
 from roadleak.steps.step3_alpha import alpha_report, non_target_clean_accuracy
 from roadleak.steps.step3_pilot import (
     PilotError,
     count_certain_pairs,
+    decisions_from_pilot,
     pair_difference_intervals,
     require_summary_range,
     summary_range_ks,
@@ -125,10 +126,10 @@ def registered_inputs(repo: Path, name: str):
     if (
         checked["watermark"] != descriptor.as_json()
         or descriptor.alpha not in v1["alpha_candidates"]
-        or len(set(photo_ids)) != 200
-        or len(photo_ids) != 200
+        or len(set(photo_ids)) != step2_exposure.VALIDATION_PHOTOS
+        or len(photo_ids) != step2_exposure.VALIDATION_PHOTOS
     ):
-        raise PilotError("Step 2 must record the registered watermark and 200 distinct validation photos.")
+        raise PilotError(f"Step 2 must record the registered watermark and {step2_exposure.VALIDATION_PHOTOS} distinct validation photos.")
     n_exposed = checked["rankings"]["shortcut_first"]["n_exposure"]
     if "exposure" in exposure:
         canonical = {
@@ -140,7 +141,7 @@ def registered_inputs(repo: Path, name: str):
             raise PilotError("Step 2's per-k exposure flags differ from the saved ranking summary.")
         if n_exposed != sum(flags["shortcut_first"].values()):
             raise PilotError("Step 2's exposure count differs from its per-k flags.")
-    if not exposure["planned_size_meets_minimum"] or n_exposed < 10:
+    if not exposure["planned_size_meets_minimum"] or n_exposed < step2_exposure.MIN_EXPOSURE_KS:
         raise PilotError("Step 2 exposure criterion was not met. Review the fallback condition with the team.")
     return reg, v1, manifest, planned_size
 
@@ -226,9 +227,7 @@ def finish_pilot(run, v1, size, alpha, rankings, pairs, descriptor, scores, spec
     )
     coverage = coverage_by_method(maps, pairs, spec.ks, descriptor, tie_seed=spec.tie_seed)
     write_json(run, "pilot/exposure.json", {"exposure": exposed, "coverage": coverage, "summary_range_ks": summary})
-    summary = require_summary_range(summary)
-    if len(summary) < int(v1["summary_min_ks"]):
-        raise PilotError(f"Only {len(summary)} k met the registered summary range criterion.")
+    summary = require_summary_range(summary, int(v1["summary_min_ks"]))
     by_photo = road_score_by_photo(scores, summary_ks=summary, model_role=PILOT.value)
     average = by_photo.groupby("ranking")["score"].mean().to_dict()
     named_methods = [method for method in methods if method != "random"]
@@ -242,14 +241,11 @@ def finish_pilot(run, v1, size, alpha, rankings, pairs, descriptor, scores, spec
         "intervals": [{"methods": list(pair), **row} for pair, row in intervals.items()],
         "n_certain": n_certain,
     })
-    if not any(average[method] < average["random"] for method in named_methods):
-        raise PilotError("No attribution method scored lower than random in the summary range.")
-    if n_certain == 0:
-        raise PilotError("No method pair has a certain counterfactual order. Review the pilot with the team.")
-    decisions = {
-        "alpha": alpha, "watermark_size": size, "probability_window": list(WINDOW),
-        "summary_range_ks": list(summary), "order_certain_min_n": n_certain,
-    }
+    decisions = decisions_from_pilot(
+        scores=scores, exposure=exposed, window=WINDOW, methods=methods, intervals=intervals,
+        alpha=alpha, watermark_size=size, min_methods=int(v1["min_methods"]),
+        summary_min_ks=int(v1["summary_min_ks"]), road_scores=average,
+    )
     write_record(run, "pilot/prereg-v2.yaml", write_prereg_v2(v1, decisions))
     print(f"Step 3 passed: alpha={alpha:g}, {len(summary)} summary k, N={n_certain}")
     print(f"Review {run.dir / 'pilot/prereg-v2.yaml'} before registering prereg-v2.")

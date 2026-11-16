@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd(), help="Project repository root.")
     parser.add_argument("--run", required=True, help="The same run name used in Step 0.")
-    parser.add_argument("--data-dir", required=True, type=Path, help="CIFAR-10 cache directory.")
+    parser.add_argument("--data-dir", "--data-root", required=True, type=Path, help="CIFAR-10 cache directory.")
     parser.add_argument("--reference", type=Path, default=os.environ.get("ROAD_REFERENCE"),
                         help="Official ROAD checkout, or set ROAD_REFERENCE.")
     args = parser.parse_args(argv)

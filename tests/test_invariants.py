@@ -1,8 +1,6 @@
 """AGENTS.md 실험 불변식 중 기계적으로 검사되는 것 (docs/experiment.md 2-3절)."""
 import ast
-import io
 import re
-import tokenize
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "roadleak"
@@ -15,6 +13,14 @@ ACTUAL = re.compile(
 )
 # quantus.ROAD 클래스 사용 (noisy_linear_imputation 함수는 허용)
 QUANTUS_ROAD = re.compile(r"quantus\.ROAD\b|from\s+quantus\s+import\s+[^\n]*\bROAD\b")
+# These exact strings name registered values, saved scores or the figure. The exemption never applies to code names.
+METADATA_STRINGS = {
+    "imputation/__init__.py": {"roadleak.steps.step7"},  # name checked by the runtime constructor guard
+    "steps/step7_run.py": {"leaked_part_scales"},
+    "steps/step8_analysis.py": {"leaked_part_scales", "placebo", "scale_one_minus_placebo"},
+    "steps/step8_run.py": {"placebo", "Leaked part scale (× marks placebo at scale 1)"},
+}
+SEALED_MODULE = re.compile(r"^roadleak\.steps\.(?:step7(?:\.|$))")
 
 
 def _sources():
@@ -26,25 +32,39 @@ def _in_step7(p):
     return rel.parts[:2] in (STEP7, (STEP7[0], f"{STEP7[1]}.py"))
 
 
-def _fill_names(source: str) -> set[str]:
-    """Check Python identifiers. Config keys and saved score labels can name the fill after scoring."""
-    return {token.string for token in tokenize.generate_tokens(io.StringIO(source).readline)
-            if token.type == tokenize.NAME and ACTUAL.search(token.string)}
+def _fill_names(source: str, metadata=()) -> set[str]:
+    """Scan code names and string literals, including names passed to dynamic attribute/import calls."""
+    seen = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if node.value not in metadata and (ACTUAL.search(node.value) or SEALED_MODULE.search(node.value)):
+                seen.add(node.value)
+            continue
+        for field in ("id", "name", "asname", "arg", "attr", "module"):
+            value = getattr(node, field, None)
+            if isinstance(value, str) and ACTUAL.search(value):
+                seen.add(value)
+    return seen
 
 
 def test_actual_imputation_only_in_step7():
     bad = [
         str(p.relative_to(SRC))
         for p in _sources()
-        if not _in_step7(p) and _fill_names(p.read_text(encoding="utf-8"))
+        if not _in_step7(p) and _fill_names(p.read_text(encoding="utf-8"), METADATA_STRINGS.get(p.relative_to(SRC).as_posix(), ()))
     ]
     assert not bad, f"actual imputation과 placebo 채움은 Step 7 코드에서만 만든다 (3.2절): {bad}"
 
 
 def test_fill_name_check_allows_metadata_and_flags_constructors():
-    assert not _fill_names('scales = v1["leaked_part_scales"]\ncontrol_label = summary["placebo"]\n')
+    assert not _fill_names('scales = v1["leaked_part_scales"]\ncontrol_label = summary["placebo"]\n',
+                           {"leaked_part_scales", "placebo"})
     assert _fill_names("z_act = ActualImputation(lock, scale)\ncontrol = PlaceboImputation(lock)\n") == {
         "z_act", "ActualImputation", "PlaceboImputation",
+    }
+    attack = 'getattr(runner, "ActualImputation")\nimportlib.import_module("roadleak.steps." "step7.imputations")'
+    assert _fill_names(attack, {"leaked_part_scales", "placebo"}) == {
+        "ActualImputation", "roadleak.steps.step7.imputations",
     }
 
 

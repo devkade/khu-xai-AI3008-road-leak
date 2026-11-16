@@ -11,10 +11,17 @@ Step's module (Step 5 uses Step 3's pair intervals).
     Step 3  step3_pilot      summary range, pair intervals, N, prereg-v2
             step3_alpha      alpha from the pilots
     Step 3  step4_models     pilot training jobs (shares the module with Step 4)
+            step3_run        commands to train and evaluate the pilots
     Step 4  step4_gate       gate and gate.json
             step4_models     main/negative_control training jobs, gate, checkpoints.json
     Step 5  step5_pairs      pairs.json
+            step5_run        command for the reference scores and method pairs
     Step 6  roadleak.provenance.lock.write
+            step6_run        command to write or verify the lock
     Step 7  step7/           sealed; only run_step7.py imports it (docs/experiment.md 3.2)
+            step7_run        command for the locked score runner
+    Step 8  step8_analysis   summary statistics from saved scores
+            step8_run        command for the analysis and figure
     Step 9  step9_verdict    the verdict table, locked
+            step9_run        command to apply the verdict table
 """
