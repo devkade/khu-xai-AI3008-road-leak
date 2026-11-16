@@ -37,22 +37,22 @@ def read_interval(row, name):
     return Interval(estimate, (lo90, hi90), (lo95, hi95), p)
 
 
-def read_verdict_input(summary, expected):
+def read_verdict_input(summary, registered_fields):
     source = summary["verdict_input"]
-    for name, value in expected.items():
+    for name, value in registered_fields.items():
         if source[name] != value:
             raise ReportError(f"The Step 8 summary's {name} differs from the registered run.")
 
-    if set(source["responses"]) != set(expected["methods"]):
+    if set(source["responses"]) != set(registered_fields["methods"]):
         raise ReportError("The Step 8 responses do not cover the registered explanation methods.")
-    if set(source["order_margins"]) != set(expected["certain_pairs"]):
+    if set(source["order_margins"]) != set(registered_fields["certain_pairs"]):
         raise ReportError("The Step 8 order margins do not cover the locked order-certain pairs.")
     for name in ("monotone", "placebo_flat", "negative_control_flat"):
         if type(source[name]) is not bool:
             raise ReportError(f"The Step 8 check {name} must be true or false.")
 
-    missing = [m for m in expected["methods"] if source["responses"][m] is None]
-    no_exposure = [m for m in expected["methods"] if not summary["exposure_ks"][m]]
+    missing = [m for m in registered_fields["methods"] if source["responses"][m] is None]
+    no_exposure = [m for m in registered_fields["methods"] if not summary["exposure_ks"][m]]
     if missing != no_exposure:
         raise ReportError("The missing response intervals do not match the Step 8 exposure records.")
     margins = {name: read_interval(row, name) for name, row in source["order_margins"].items()}
@@ -112,7 +112,7 @@ def make_report(run, notes):
     enrolled = {role: [m.id for m in locked_models if m.role == role] for role in ("main", "negative_control")}
     if summary["models"] != enrolled:
         raise ReportError("The Step 8 model lists differ from the locked model lists.")
-    expected = {
+    registered_fields = {
         "summary_range_ks": sorted(settings.summary_range_ks),
         "min_summary_range_ks": int(v1["summary_min_ks"]),
         "gate_ok": True,
@@ -122,7 +122,7 @@ def make_report(run, notes):
         "methods": [name for name in v1["methods"] if name != RANDOM],
         "certain_pairs": [f"{r['a']}|{r['b']}" for r in pair_rows.pairs if r["certain"]],
     }
-    data, missing = read_verdict_input(summary, expected)
+    data, missing = read_verdict_input(summary, registered_fields)
     return {
         **expected_sources,
         **evaluate(data, missing),

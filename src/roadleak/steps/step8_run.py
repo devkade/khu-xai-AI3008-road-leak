@@ -207,7 +207,7 @@ def _role_analysis(scores, role, names, conditions, exposure, summary, leak_size
     return out, responses
 
 
-def _condition_checks(frames, main, controls, half, one, placebo, names, levels):
+def _condition_checks(frames, main, controls, half, one, control_label, names, levels):
     def contrast(left, right, name):
         if name not in frames[left] or name not in frames[right]:
             return None
@@ -215,26 +215,26 @@ def _condition_checks(frames, main, controls, half, one, placebo, names, levels)
         return _measure(diff, "response", levels)[0]
 
     monotone_delta = {name: contrast(one, half, name) for name in names}
-    placebo_delta = {name: contrast(one, placebo, name) for name in names}
+    control_delta = {name: contrast(one, control_label, name) for name in names}
 
     def response(table, label, name):
         row = table[label]["response"][name]
         return Interval(**row) if row is not None else None
 
     half_main = {name: response(main, half, name) for name in names}
-    placebo_main = {name: response(main, placebo, name) for name in names}
+    control_main = {name: response(main, control_label, name) for name in names}
     negative = [response(controls, label, name) for label in (half, one) for name in CONTROL_RANKINGS]
     monotone = all(a is not None and b is not None and a.ci95[0] > 0 and b.ci95[0] > 0
                    for a, b in zip(half_main.values(), monotone_delta.values(), strict=True))
     placebo_flat = all(a is not None and b is not None and a.inside(levels.bound) and b.ci95[0] > 0
-                       for a, b in zip(placebo_main.values(), placebo_delta.values(), strict=True))
+                       for a, b in zip(control_main.values(), control_delta.values(), strict=True))
     checks = {
         "monotone": monotone, "placebo_flat": placebo_flat,
         "negative_control_flat": all(iv is not None and iv.inside(levels.bound) for iv in negative),
     }
     contrasts = {
         "scale_one_minus_half": {name: asdict(iv) if iv else None for name, iv in monotone_delta.items()},
-        "scale_one_minus_placebo": {name: asdict(iv) if iv else None for name, iv in placebo_delta.items()},
+        "scale_one_minus_placebo": {name: asdict(iv) if iv else None for name, iv in control_delta.items()},
     }
     return checks, contrasts
 
@@ -270,7 +270,7 @@ def _figure(report):
     margin = accuracy.twinx()
     selected = report["conditions"]
     ordinary = [label for label in selected if label != report["placebo"]]
-    placebo = report["placebo"]
+    control_label = report["placebo"]
 
     def series(ax, table, metric, labels, name, text, style, color=None):
         points = [(table[label]["scale"], table[label][metric].get(name)) for label in labels]
@@ -291,11 +291,11 @@ def _figure(report):
             style = "o-" if role == MAIN else "s--"
             for ax, metric in ((leak, "leak_to_noise"), (response, "response"), (accuracy, "road_accuracy")):
                 color = series(ax, table, metric, ordinary, name, text, style)
-                series(ax, table, metric, [placebo], name, "_nolegend_", "x", color=color)
+                series(ax, table, metric, [control_label], name, "_nolegend_", "x", color=color)
     average = {label: {"scale": selected[label], "response": {"mean": row["mean_response"]}}
                for label, row in report["by_role"][MAIN].items()}
     if series(response, average, "response", ordinary, "mean", "Mean across methods", "D-", "black"):
-        series(response, average, "response", [placebo], "mean", "_nolegend_", "x", color="black")
+        series(response, average, "response", [control_label], "mean", "_nolegend_", "x", color="black")
         response.legend(loc="best", fontsize=8)
     for name in report["certain_pairs"]:
         x = [selected[label] for label in ordinary]
@@ -351,8 +351,8 @@ def _analyze(run, data_dir):
     labels = actual_labels(run)
     if set(labels.by_scale) != set(v1["leaked_part_scales"]) or set(labels.by_scale) != {0.5, 1.0}:
         raise AnalysisError("The Step 7 manifest must contain the registered 0.5 and 1 scales.")
-    half, one, placebo = labels.by_scale[0.5], labels.by_scale[1.0], labels.leak_control
-    conditions = ((COUNTERFACTUAL, 0.0), (half, 0.5), (one, 1.0), (placebo, 1.0))
+    half, one, control_label = labels.by_scale[0.5], labels.by_scale[1.0], labels.leak_control
+    conditions = ((COUNTERFACTUAL, 0.0), (half, 0.5), (one, 1.0), (control_label, 1.0))
     levels = stats.Levels(int(locked["bootstrap_draws"]), float(locked["interval_alpha_equivalence"]),
                           float(locked["interval_alpha_difference"]), float(locked["equivalence_bound"]),
                           int(locked["bootstrap_seed"]))
@@ -380,13 +380,13 @@ def _analyze(run, data_dir):
     for a, b in combinations(main_response[one], 2):
         diff = _paired_difference(main_response[one][a], main_response[one][b], "response")
         differential[f"{a}|{b}"] = asdict(_measure(diff, "response", levels)[0]) if not diff.empty else None
-    checks, contrasts = _condition_checks(main_response, main, controls, half, one, placebo, methods, levels)
+    checks, contrasts = _condition_checks(main_response, main, controls, half, one, control_label, methods, levels)
     point_reversals = sum(iv["estimate"] < 0 for iv in margins[one].values())
 
     return {
         "run": run.name, "lock_commit": clearance.lock_commit, "actual_manifest_sha256": sha_bytes(actual_manifest),
         "counterfactual_manifest_sha256": clearance.lock.counterfactual_manifest_sha256,
-        "methods": methods, "placebo": placebo, "conditions": dict(conditions), "summary_range_ks": summary,
+        "methods": methods, "placebo": control_label, "conditions": dict(conditions), "summary_range_ks": summary,
         "exposure_ks": {name: sorted(set(ks).intersection(summary)) for name, ks in exposure.items()},
         "missing_exposure": [name for name in (*methods, *CONTROL_RANKINGS) if not set(exposure[name]).intersection(summary)],
         "auxiliary_summary_range_ks": step5_report["auxiliary_summary_range_ks"],

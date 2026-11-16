@@ -1,15 +1,16 @@
 """AGENTS.md 실험 불변식 중 기계적으로 검사되는 것 (docs/experiment.md 2-3절)."""
 import ast
+import io
 import re
+import tokenize
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "roadleak"
 STEP7 = ("steps", "step7")  # actual imputation을 만들 수 있는 유일한 모듈(steps/step7.py 또는 steps/step7/)
-# `counterfactual_imputation` contains "actual_imp", and the lock schema legitimately names the locked value
 # `counterfactual_imputation` contains "actual_imp"; `placebo_size_rule` (a locked value) and `placebo_flat` (the
 # verdict reads that control's interval) are names, not code that builds a fill. Those three are excluded on purpose.
 ACTUAL = re.compile(
-    r"(?<!counterf)actual_imp|z_act|placebo(?!(?:_size_rule|_flat)\b)|leaked_part_scale|leak_scale|z_prime|zprime|baseline_(fill|imputation)",
+    r"(?<!counterf)actual_?imp|z_act|placebo(?!(?:_size_rule|_flat)\b)|leaked_part_scale|leak_scale|z_prime|zprime|baseline_(fill|imputation)",
     re.IGNORECASE,
 )
 # quantus.ROAD 클래스 사용 (noisy_linear_imputation 함수는 허용)
@@ -25,13 +26,26 @@ def _in_step7(p):
     return rel.parts[:2] in (STEP7, (STEP7[0], f"{STEP7[1]}.py"))
 
 
+def _fill_names(source: str) -> set[str]:
+    """Check Python identifiers. Config keys and saved score labels can name the fill after scoring."""
+    return {token.string for token in tokenize.generate_tokens(io.StringIO(source).readline)
+            if token.type == tokenize.NAME and ACTUAL.search(token.string)}
+
+
 def test_actual_imputation_only_in_step7():
     bad = [
         str(p.relative_to(SRC))
         for p in _sources()
-        if not _in_step7(p) and ACTUAL.search(p.read_text())
+        if not _in_step7(p) and _fill_names(p.read_text(encoding="utf-8"))
     ]
     assert not bad, f"actual imputation과 placebo 채움은 Step 7 코드에서만 만든다 (3.2절): {bad}"
+
+
+def test_fill_name_check_allows_metadata_and_flags_constructors():
+    assert not _fill_names('scales = v1["leaked_part_scales"]\ncontrol_label = summary["placebo"]\n')
+    assert _fill_names("z_act = ActualImputation(lock, scale)\ncontrol = PlaceboImputation(lock)\n") == {
+        "z_act", "ActualImputation", "PlaceboImputation",
+    }
 
 
 def test_no_quantus_road_class():
