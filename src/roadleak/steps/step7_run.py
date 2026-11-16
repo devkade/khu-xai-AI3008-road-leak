@@ -15,6 +15,7 @@ from filelock import FileLock
 from roadleak import paths
 from roadleak.provenance.gitio import show
 from roadleak.provenance.lock.verify import verify_delta_lock
+from roadleak.provenance.record import recorded
 from roadleak.scoring.cells import shard_rel
 from roadleak.scoring.collect import actual_labels, verify_manifest
 from roadleak.scoring.key import Model
@@ -152,6 +153,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-dir", "--data-root", type=Path, required=True)
     parser.add_argument("--device", choices=("auto", "cuda", "mps", "cpu"), default="auto")
     args = parser.parse_args(argv)
+    return recorded(args.repo, args.run, "step7", argv, lambda _record: _run(args, parser))
+
+
+def _run(args, parser):
     try:
         run = registered_run(args.repo, args.run)
         with FileLock(str(run.dir / ".step7.lock"), timeout=0), _Deterministic():

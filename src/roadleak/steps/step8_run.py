@@ -13,6 +13,7 @@ from filelock import FileLock
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+from roadleak.provenance.record import recorded
 from roadleak.steps.step6_run import registered_run
 from roadleak.steps.step8_analysis import (
     CONTROL_RANKINGS,
@@ -115,6 +116,10 @@ def main(argv=None):
     parser.add_argument("--run", required=True)
     parser.add_argument("--data-dir", "--data-root", type=Path, required=True)
     args = parser.parse_args(argv)
+    return recorded(args.repo, args.run, "step8", argv, lambda _record: _run(args, parser))
+
+
+def _run(args, parser):
     try:
         run = registered_run(args.repo, args.run)
         with FileLock(str(run.dir / ".step8.lock"), timeout=0):

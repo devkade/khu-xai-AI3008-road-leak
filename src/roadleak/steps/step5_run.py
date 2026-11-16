@@ -26,6 +26,7 @@ from roadleak.provenance.gitio import (
     show,
 )
 from roadleak.provenance.lock.write import _committed, select_gate_passed
+from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Run
 from roadleak.scoring.cells import score_cells, shard_rel
 from roadleak.scoring.collect import verify_manifest, write_manifest
@@ -364,6 +365,10 @@ def main(argv=None):
     parser.add_argument("--data-dir", "--data-root", type=Path, required=True)
     parser.add_argument("--device", choices=("auto", "cuda", "mps", "cpu"), default="auto")
     args = parser.parse_args(argv)
+    return recorded(args.repo, args.run, "step5", argv, lambda _record: _run(args, parser))
+
+
+def _run(args, parser):
     try:
         report = run_step5(args)
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:

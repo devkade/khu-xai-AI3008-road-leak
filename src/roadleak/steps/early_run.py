@@ -16,7 +16,8 @@ from roadleak.types import ShortcutDescriptor, sha_bytes
 STEP0 = "step0.json"
 STEP1_INPUTS = "checks/step1-inputs.json"
 EARLY_OUTPUTS = (STEP0, paths.REGISTRATION, paths.DATASET_MANIFEST, STEP1_INPUTS,
-                 paths.IDENTITY, paths.IMPL_COMPARE, paths.EXPOSURE)
+                 paths.IDENTITY, paths.IMPL_COMPARE, paths.EXPOSURE,
+                 "provenance/step0.json", "provenance/step1.json", "provenance/step2.json")
 CORNERS = {"bottom_right": "br", "bottom_left": "bl", "top_right": "tr", "top_left": "tl", "center": "center"}
 
 

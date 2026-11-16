@@ -14,6 +14,7 @@ from roadleak import paths
 from roadleak.provenance.gitio import git_ok, show
 from roadleak.provenance.lock.read import DeltaLockValues, changed_since_lock
 from roadleak.provenance.lock.verify import verify_delta_lock
+from roadleak.provenance.record import recorded
 from roadleak.stats import holm
 from roadleak.steps.step6_run import registered_run
 from roadleak.steps.step8_analysis import RANDOM, SUMMARY
@@ -156,6 +157,10 @@ def main(argv=None):
     parser.add_argument("--run", required=True)
     parser.add_argument("--deviation", action="append", default=[], help="Record a deviation from the plan. Repeatable.")
     args = parser.parse_args(argv)
+    return recorded(args.repo, args.run, "step9", argv, lambda _record: _run(args, parser))
+
+
+def _run(args, parser):
     try:
         run = registered_run(args.repo, args.run)
         with FileLock(str(run.dir / ".step9.lock"), timeout=0):

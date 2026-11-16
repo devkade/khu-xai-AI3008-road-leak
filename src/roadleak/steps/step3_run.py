@@ -23,6 +23,7 @@ from roadleak.attribution.methods import (
 )
 from roadleak.imputation import CounterfactualImputation
 from roadleak.provenance.gitio import git, show
+from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Run
 from roadleak.scoring.cells import _score_cell, shard_state
 from roadleak.scoring.key import (
@@ -313,6 +314,12 @@ def main(argv=None) -> int:
         if name == "train":
             cmd.add_argument("--seed", type=int, help="Train only this registered pilot seed.")
     args = parser.parse_args(argv)
+    seed = getattr(args, "seed", None)
+    label = f"step3-{args.command}" + (f"-seed{seed}" if seed is not None else "")
+    return recorded(args.repo, args.run, label, argv, lambda _record: _run(args, parser))
+
+
+def _run(args, parser):
     try:
         run, v1, manifest, size = registered_inputs(args.repo.resolve(), args.run)
         if args.command == "train":
