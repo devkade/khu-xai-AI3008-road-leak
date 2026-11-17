@@ -162,6 +162,16 @@ def test_storage_paths_default_to_separate_directories_under_storage(tmp_path: P
     assert finish.checkpoints == str(root / "checkpoints")
 
 
+def test_written_trees_may_sit_inside_the_data_root(tmp_path: Path) -> None:
+    from roadleak.steps.step4_models import build_parser, resolve_storage
+
+    root = tmp_path / "shared"
+    args = resolve_storage(build_parser().parse_args([
+        "train", "--repo", str(tmp_path / "repo"), "--run", "run-001", "--role", "main", "--data-root", str(root),
+        "--checkpoints", str(root / "c"), "--logs", str(root / "l"), "--snapshots", str(root / "s")]))
+    assert args.data_root == str(root.resolve())
+
+
 def test_explicit_checkpoints_need_explicit_logs_and_snapshots(tmp_path: Path) -> None:
     from roadleak.steps.step4_models import build_parser, resolve_storage
 

@@ -336,7 +336,8 @@ STORAGE_DIRS = {"checkpoints": "checkpoints", "logs": "logs", "snapshots": "snap
 def resolve_storage(args: argparse.Namespace) -> argparse.Namespace:
     """Fill unset storage paths with `<repo>/storage/<name>` (git-ignored), and refuse overlapping or `out/` paths.
 
-    Each tree gets its own directory: checkpoints, logs and snapshots must not sit inside one another, and nothing
+    Each written tree gets its own directory: checkpoints, logs and snapshots must not sit inside one another (the
+    read-only CIFAR cache may contain them), and nothing
     large may land under `out/`, which only takes json, csv and md. A `train` given an explicit `--checkpoints` (a
     shared path on a server) must also name `--logs` and `--snapshots`, so the records do not silently land in the
     local clone while the weights go to the shared path.
@@ -355,8 +356,10 @@ def resolve_storage(args: argparse.Namespace) -> argparse.Namespace:
             raise ModelsError(f"--{attr.replace('_', '-')} {path} is under out/, which only takes json, csv and md")
         setattr(args, attr, str(path))
         chosen[attr] = path
-    for a, pa in chosen.items():
-        for b, pb in chosen.items():
+    # Only the written trees must stay apart; the CIFAR cache is read-only input and may hold them (e2e, shared roots).
+    trees = {attr: path for attr, path in chosen.items() if attr != "data_root"}
+    for a, pa in trees.items():
+        for b, pb in trees.items():
             if a != b and pa.is_relative_to(pb):
                 raise ModelsError(f"--{a.replace('_', '-')} {pa} overlaps --{b.replace('_', '-')} {pb}; each gets its own directory")
     return args
