@@ -130,6 +130,7 @@ git commit -m "$RUN Step 8 분석 요약 기록"
 ## 잡 제출과 확인 범위
 
 - Step 3과 4의 모델 학습, Step 5와 7의 점수 계산은 GPU 잡으로 제출할 수 있습니다. Step 3의 평가와 Step 4의 `finish`도 `--device cuda`로 실행할 때는 GPU 잡에서 돌립니다. Step 8은 전체 이미지의 번짐 크기를 다시 계산하므로 시간이 오래 걸리면 CPU 잡으로 제출합니다.
-- `sbatch` 파일에서는 실행 환경의 계정, 파티션, 자원 요청과 로그 경로를 지정하고, 위의 해당 명령을 호출합니다. 실행 이름, 경로, 시드는 등록된 실행과 맞춥니다.
+- Moana에서는 `scripts/slurm/submit.sh`로 단계를 제출합니다. 저장소 루트에서 실행 준비의 변수를 `export`한 뒤 `submit.sh early`(Step 0→1→2), `step3`, `step4`, `step5`, `step7`, `step8`, `step9`를 실행합니다. 한 단계의 명령은 앞 잡이 성공해야 시작하고, 로그는 `logs/slurm/`에 남습니다. 명령 하나만 낼 때는 `submit.sh step4 train --role main --seed 3`처럼 인자를 붙입니다. 할당받은 interactive 셸에서는 `bash scripts/slurm/step.sbatch step3 train`으로 같은 명령을 바로 실행합니다. Step 6과 단계 사이의 커밋·태그는 사람이 실행합니다.
+- **(확인됨)** Moana의 GPU 드라이버(535, CUDA 12.2)에서 GPU를 쓰려고 Linux의 torch를 2.14.1+cu126, torchvision을 0.29.1+cu126으로 고정했습니다. `ugrad` QOS는 사용자당 GPU 1개라서 GPU 잡은 하나씩 실행되고, interactive 할당이 GPU를 잡고 있으면 제출한 GPU 잡은 대기합니다. GPU 없는 잡은 CPU 1개만 요청할 수 있습니다.
 - **(확인됨)** [CI의 합성 실행](../.agents/skills/verify-roadleak/scripts/drive_end_to_end.py)은 한 임시 run에서 Step 0~9의 명령을 순서대로 호출합니다. 모델 학습과 설명 맵에는 고정된 시험 자료를 공급합니다. 잠금과 채점, 분석, 판정은 실제 코드로 실행합니다. Step 3·5의 점수와 Step 8의 그림을 쓰는 도중 멈췄다가 같은 명령으로 이어서 실행하는 과정도 확인합니다.
 - **(미완료)** 이 버전으로 Moana에서 전체 본 모델과 전체 평가 사진을 사용한 실행은 남아 있습니다.
