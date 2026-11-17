@@ -31,6 +31,7 @@ from pathlib import Path
 
 from roadleak import data, paths
 from roadleak.provenance.prereg import Prereg
+from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Preregistered, Run
 from roadleak.steps import step4_gate
 from roadleak.training import TrainConfig, TrainJob, predictor, train, trained_weights
@@ -267,7 +268,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return int(args.func(args))
+    if args.command == "train":
+        label = f"step4-train-{args.role}" + (f"-seed{args.seed}" if args.seed is not None else "")
+    else:
+        label = "step4-finish"
+    return recorded(Path(args.repo), args.run, label, argv, lambda _record: int(args.func(args)))
 
 
 if __name__ == "__main__":

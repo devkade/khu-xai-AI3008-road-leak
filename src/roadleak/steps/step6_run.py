@@ -13,6 +13,7 @@ from roadleak.provenance.gitio import git, git_ok, is_ancestor, tag_commit
 from roadleak.provenance.lock.schema import LockError
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.provenance.lock.write import write_lock
+from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Preregistered, Run
 
 
@@ -51,6 +52,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run", required=True, help="The run used for Steps 4 and 5.")
     parser.add_argument("--verify", action="store_true", help="Verify the committed lock and its tag on origin.")
     args = parser.parse_args(argv)
+    label = "step6-verify" if args.verify else "step6"
+    return recorded(args.repo, args.run, label, argv, lambda _record: _run(args, parser), provenance=not args.verify)
+
+
+def _run(args, parser):
     try:
         run = registered_run(args.repo, args.run)
         if args.verify:
