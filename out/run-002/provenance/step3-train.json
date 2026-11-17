@@ -1,0 +1,63 @@
+{
+  "argv": [
+    "train",
+    "--run",
+    "run-002",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/roadleak-storage/run-002/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step3-train-20261117T164602228945Z-927649.jsonl",
+  "events_sha256": "e5d3a40f95734c3f4e1d0b6dd6ba826855490159fd9f8c3d09776a167f1cf173",
+  "facts": {
+    "models": {
+      "pilot-200": {
+        "epochs_completed": 40,
+        "eval_sha256": "ff7864298b8566968bf3a5a049d934428269327bd253a4245a70c2f1f12926b6",
+        "log_sha256": "ac9a37c362f78f628e73004a2ea6a7938a545d9a56ebdd6df3b2e756302b2f5c",
+        "planned_epochs": 40
+      },
+      "pilot-201": {
+        "epochs_completed": 40,
+        "eval_sha256": "69c42c4d43a211d735147c838d30ee040764d034548d65754b70d7e9a0778b71",
+        "log_sha256": "a31c9f06a2d6fe25f6f2f01d488e8999a05cae00044217e2e9b969c78890713e",
+        "planned_epochs": 40
+      },
+      "pilot-202": {
+        "epochs_completed": 40,
+        "eval_sha256": "57a90a9f084321f4a0895c0532579ccdbb2e4edffd302b171c99798a31268b0a",
+        "log_sha256": "45ab374b3658226c2cf68221d3f50b96a70170fa6aba46c0082016d418b667b5",
+        "planned_epochs": 40
+      }
+    }
+  },
+  "finished_at": "2026-11-17T17:07:08+00:00",
+  "head": "f89647f8d9eaa5721a3ef1e60bd8b636f88ff9cd",
+  "host": "moana-y5",
+  "label": "step3-train",
+  "log": "logs/step3-train-20261117T164602228945Z-927649.log",
+  "log_sha256": "d215f4dc72b8038406ecf267641a1c9897fca1d11803bed13f5cd2d66860dc13",
+  "run": "run-002",
+  "slurm_job_id": "220702",
+  "started_at": "2026-11-17T16:46:02+00:00"
+}
