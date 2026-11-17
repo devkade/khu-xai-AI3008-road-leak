@@ -9,10 +9,12 @@
 #   scripts/slurm/submit.sh step5 | step7             (GPU)
 #   scripts/slurm/submit.sh step8 | step9 [args...]   (CPU)
 #   scripts/slurm/submit.sh <step0..step9> [args...]  one command, args as in step.sbatch (`step4 train --role main --seed 3`)
+#   scripts/slurm/submit.sh e2e                       Step 0 -> 9 with commits, tags, delta-lock push (GPU, e2e.sh)
 #
-# Commit and tag between stages as docs/runbook.md says; no stage waits for a person. Override the partition or
-# time with SBATCH_PARTITION / SBATCH_TIMELIMIT, e.g. SBATCH_PARTITION=debug_ce_ugrad for a short check. Pin every
-# job to one node with NODELIST (e.g. NODELIST=moana-y5) so Step 5 and Step 7 run on the same GPU model.
+# Commit and tag between stages as docs/runbook.md says (e2e does it itself); no stage waits for a person. Override
+# the partition or time with SBATCH_PARTITION / SBATCH_TIMELIMIT, e.g. SBATCH_PARTITION=debug_ce_ugrad for a short
+# check. Pin every job to one node with NODELIST (e.g. NODELIST=moana-y5) so Step 5 and Step 7 run on the same GPU
+# model.
 
 set -euo pipefail
 
@@ -41,7 +43,7 @@ submit() {
   echo "$previous $step ${*:2}"
 }
 
-stage=${1:?usage: submit.sh <early|step0..step9> [args...]}
+stage=${1:?usage: submit.sh <early|e2e|step0..step9> [args...]}
 shift
 case $stage in
   early)
@@ -61,6 +63,19 @@ case $stage in
       submit step4 train --role negative_control
       submit step4 finish
     fi
+    ;;
+  e2e)
+    # One job runs every Step. E2E_JOBS jobs are chained with afternotok, so a job cut at the time limit is followed
+    # by one that resumes, and the rest are cancelled once a job succeeds.
+    resources=(--gres=gpu:1 --cpus-per-task=8)
+    [[ -n ${NODELIST:-} ]] && resources+=(--nodelist="$NODELIST")
+    for ((i = 1; i <= ${E2E_JOBS:-3}; i++)); do
+      after=()
+      [[ -n $previous ]] && after=(--dependency="afternotok:$previous" --kill-on-invalid-dep=yes)
+      previous=$(sbatch --parsable --job-name="roadleak-$RUN-e2e" --output="logs/slurm/%x-%j.out" \
+        "${resources[@]}" "${after[@]}" scripts/slurm/e2e.sh)
+      echo "$previous e2e $i"
+    done
     ;;
   step6)
     echo "step6 tags and pushes delta-lock; run it by hand (docs/runbook.md)" >&2
