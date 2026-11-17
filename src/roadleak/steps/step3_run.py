@@ -62,6 +62,8 @@ from roadleak.types import ModelRole, RoadSpec, load_image_pairs, sha_bytes
 PILOT = ModelRole.PILOT
 WINDOW = (0.1, 0.9)  # Step 3 applies the window in docs/experiment.md §5 before writing prereg-v2.
 ATTR_BATCH = 16
+PILOT_SCORES = "pilot/scores"
+PILOT_MANIFEST = f"{PILOT_SCORES}/{paths.MANIFEST_NAME}"
 
 
 def write_record(run, name: str, content: str) -> None:
@@ -200,7 +202,7 @@ def pilot_scores(run, model, pairs, rankings, spec, seed):
     imputation = CounterfactualImputation()
     frames = []
     for maps in rankings:
-        rel = f"pilot/scores/{model.id}/{seed}-{maps.name}.parquet"
+        rel = f"{PILOT_SCORES}/{model.id}/{seed}-{maps.name}.parquet"
         inputs = cell_inputs(model, maps, pairs, spec, seed, imputation)
         if shard_state(run.dir / rel, inputs, len(pairs) * len(spec.ks)):
             frame = pd.read_parquet(run.dir / rel)
@@ -215,6 +217,42 @@ def pilot_scores(run, model, pairs, rankings, spec, seed):
             run.write_once(rel, buf.getvalue())
         frames.append(frame)
     return pd.concat(frames, ignore_index=True)
+
+
+def pilot_manifest(run) -> dict:
+    """The sha256 and row count of every pilot shard, keyed by its path under `pilot/scores/`.
+
+    The shards are git-ignored, so git cannot witness them; this file is committed with the rest of Step 3 (DESIGN.md
+    D1). Same shape as `scoring.collect.write_manifest`, keyed the same way, with the row count added.
+    """
+    base = run.dir / PILOT_SCORES
+    shards = {}
+    for path in sorted(base.rglob("*.parquet")):
+        shards[str(path.relative_to(base))] = {
+            "sha256": sha_bytes(path.read_bytes()),
+            "rows": pq.read_metadata(path).num_rows,
+        }
+    if not shards:
+        raise PilotError(f"{run.rel(PILOT_SCORES)} holds no shard to record")
+    return {"shards": shards}
+
+
+def label_alpha_rows(report: dict, jobs) -> dict:
+    """Name the job behind each row of `pilot/alpha.json`: its model id and seed.
+
+    `alpha_report` only knows the alpha table, so the ids are added here from the planned pilot jobs. A row that no
+    planned job trains is an error: then the table and the checkpoints would disagree about what was measured.
+    """
+    owners = {None if job.shortcut is None else float(job.shortcut.alpha): job for job in jobs}
+    if len(owners) != len(jobs):
+        raise PilotError("two planned pilot jobs train the same alpha")
+    for row in report["rows"]:
+        key = None if row["alpha"] is None else float(row["alpha"])
+        job = owners.get(key)
+        if job is None:
+            raise PilotError(f"pilot/alpha.json has a row for alpha {key!r}, which no planned pilot job trains")
+        row["model_id"], row["seed"] = job.model_id, int(job.seed)
+    return report
 
 
 def finish_pilot(run, v1, size, alpha, rankings, pairs, descriptor, scores, spec):
@@ -252,7 +290,7 @@ def finish_pilot(run, v1, size, alpha, rankings, pairs, descriptor, scores, spec
     print(f"Review {run.dir / 'pilot/prereg-v2.yaml'} before registering prereg-v2.")
 
 
-def evaluate(args, run, v1, manifest, size):
+def evaluate(args, run, v1, manifest, size, record):
     jobs = step4_models.plan(run, PILOT, pilot_watermark_size=size)
     cfg = TrainConfig.from_prereg(v1)
     blobs = {job.model_id: trained_weights(job, cfg, args.checkpoints) for job in jobs}
@@ -263,12 +301,19 @@ def evaluate(args, run, v1, manifest, size):
     device = step4_models._resolve_device(args.device)
     reference = max((job.shortcut for job in jobs if job.shortcut is not None), key=lambda sc: sc.alpha)
     measurements = {}
+    denominators = {}
     for job in jobs:
         descriptor = job.shortcut or reference
         pairs = load_image_pairs(records, manifest, descriptor)
         predict = predictor(blobs[job.model_id], cfg, device)
-        gate = gate_value(predict, gate_pairs(pairs, target, validation_ids=validation.ids), batch=cfg.batch_size)
+        marked = gate_pairs(pairs, target, validation_ids=validation.ids)
+        gate = gate_value(predict, marked, batch=cfg.batch_size)
         accuracy = non_target_clean_accuracy(predict, pairs, target, batch=cfg.batch_size)
+        denominators[job.model_id] = {
+            "role": "negative_control" if job.shortcut is None else "pilot",
+            "gate_photos": len(marked),
+            "accuracy_photos": sum(1 for pair in pairs if pair.label != target),
+        }
         key = 0.0 if job.shortcut is None else descriptor.alpha
         measurements[key] = {
             "role": "negative_control" if job.shortcut is None else "pilot",
@@ -276,8 +321,9 @@ def evaluate(args, run, v1, manifest, size):
             "clean_accuracy": accuracy,
         }
         print(f"{job.model_id}: gate={gate:.4f}, non-target clean accuracy={accuracy:.4f}", flush=True)
+    record.facts["alpha_denominators"] = denominators
 
-    report = alpha_report(measurements, v1)
+    report = label_alpha_rows(alpha_report(measurements, v1), jobs)
     report["negative_control_gate_test_alpha"] = reference.alpha
     report["checkpoint_sha256"] = {name: sha_bytes(blob) for name, blob in blobs.items()}
     write_json(run, "pilot/alpha.json", report)
@@ -286,7 +332,7 @@ def evaluate(args, run, v1, manifest, size):
         raise PilotError("No registered alpha passed. See pilot/alpha.json.")
     chosen = next(job for job in jobs if job.shortcut is not None and job.shortcut.alpha == alpha)
     blob = blobs[chosen.model_id]
-    target_records = {pid: record for pid, record in records.items() if record[0] == target}
+    target_records = {pid: entry for pid, entry in records.items() if entry[0] == target}
     pairs = load_image_pairs(target_records, manifest, chosen.shortcut)
     for pair in pairs:
         manifest.require(pair)
@@ -297,7 +343,16 @@ def evaluate(args, run, v1, manifest, size):
         "photo_ids": [pair.id for pair in pairs], "map_sha256": {item.name: item.sha256 for item in rankings},
     })
     spec = RoadSpec(tuple(v1["ks"]), float(v1["sigma"]), int(v1["tie_seed"]), batch=cfg.batch_size)
+    record.facts["summary_range"] = {
+        "noise_seed": int(v1["noise_seed_selection"]),
+        "sigma": float(spec.sigma),
+        "ks": [int(k) for k in spec.ks],
+        "min_methods": int(v1["min_methods"]),
+        "probability_window": [float(WINDOW[0]), float(WINDOW[1])],
+        "validation_photos": len(records),
+    }
     scores = pilot_scores(run, model, pairs, rankings, spec, int(v1["noise_seed_selection"]))
+    write_json(run, PILOT_MANIFEST, pilot_manifest(run))
     finish_pilot(run, v1, size, alpha, rankings, pairs, chosen.shortcut, scores, spec)
 
 
@@ -316,10 +371,10 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     seed = getattr(args, "seed", None)
     label = f"step3-{args.command}" + (f"-seed{seed}" if seed is not None else "")
-    return recorded(args.repo, args.run, label, argv, lambda _record: _run(args, parser))
+    return recorded(args.repo, args.run, label, argv, lambda record: _run(args, parser, record))
 
 
-def _run(args, parser):
+def _run(args, parser, record):
     try:
         run, v1, manifest, size = registered_inputs(args.repo.resolve(), args.run)
         if args.command == "train":
@@ -330,10 +385,11 @@ def _run(args, parser):
             ]
             if args.seed is not None:
                 existing_args.extend(("--seed", str(args.seed)))
-            return step4_models.main(existing_args)
+            # The Step 4 trainer records under the nested label, so this Step 3 record is the one that keeps the facts.
+            return step4_models.main(existing_args, record=record)
         # Attribution requires reproducible CUDA backward kernels. Enter before the first GPU forward pass.
         with _Deterministic():
-            evaluate(args, run, v1, manifest, size)
+            evaluate(args, run, v1, manifest, size, record)
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, yaml.YAMLError) as exc:
         parser.exit(1, f"Step 3 stopped: {exc}\n")
     return 0
