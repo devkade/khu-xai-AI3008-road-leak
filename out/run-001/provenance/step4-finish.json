@@ -1,0 +1,62 @@
+{
+  "argv": [
+    "finish",
+    "--run",
+    "run-001",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/roadleak-storage/run-001/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-finish-20261117T102156902286Z-913220.jsonl",
+  "events_sha256": "431bf0ea530ee7502d6fdfc414e4b425ef5673875b0caa4fb06380a8f77d41d5",
+  "facts": {
+    "gate": {
+      "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+      "models": {
+        "main": 12,
+        "negative_control": 4
+      },
+      "pass_counts": {
+        "main": 12,
+        "negative_control": 1
+      },
+      "photos": 500,
+      "split": "validation",
+      "thresholds": {
+        "gate_main_min": 0.8,
+        "gate_negative_control_max": 0.1,
+        "min_main_pass": 8,
+        "min_negative_control_pass": 3
+      }
+    }
+  },
+  "finished_at": "2026-11-17T10:22:10+00:00",
+  "head": "18a52b48924bfbce787cd7ade2c7bcca8ff53a3e",
+  "host": "moana-y5",
+  "label": "step4-finish",
+  "log": "logs/step4-finish-20261117T102156902286Z-913220.log",
+  "log_sha256": "0ee3a5078f0021f5ca2c57a00bd1593f495b92b2e059348086676db66e53d864",
+  "run": "run-001",
+  "slurm_job_id": "220453",
+  "started_at": "2026-11-17T10:21:56+00:00"
+}
