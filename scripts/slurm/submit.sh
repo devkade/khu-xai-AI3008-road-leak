@@ -11,7 +11,8 @@
 #   scripts/slurm/submit.sh <step0..step9> [args...]  one command, args as in step.sbatch (`step4 train --role main --seed 3`)
 #
 # Commit and tag between stages as docs/runbook.md says; no stage waits for a person. Override the partition or
-# time with SBATCH_PARTITION / SBATCH_TIMELIMIT, e.g. SBATCH_PARTITION=debug_ce_ugrad for a short check.
+# time with SBATCH_PARTITION / SBATCH_TIMELIMIT, e.g. SBATCH_PARTITION=debug_ce_ugrad for a short check. Pin every
+# job to one node with NODELIST (e.g. NODELIST=moana-y5) so Step 5 and Step 7 run on the same GPU model.
 
 set -euo pipefail
 
@@ -26,11 +27,13 @@ mkdir -p logs/slurm
 
 previous=""
 submit() {
-  # Moana rejects a job without a GPU that asks for more than one CPU.
+  # Moana rejects a job without a GPU that asks for more than one CPU. A GPU job takes 8 CPUs through
+  # --cpus-per-task: --cpus-per-gpu and --mem-per-gpu would clash with the --cpus-per-task and --mem in step.sbatch.
   local step=$1 resources=(--cpus-per-task=1)
   case $step in
-    step3 | step4 | step5 | step7) resources=(--gres=gpu:1) ;;
+    step3 | step4 | step5 | step7) resources=(--gres=gpu:1 --cpus-per-task=8) ;;
   esac
+  [[ -n ${NODELIST:-} ]] && resources+=(--nodelist="$NODELIST")
   local after=()
   [[ -n $previous ]] && after=(--dependency="afterok:$previous" --kill-on-invalid-dep=yes)
   previous=$(sbatch --parsable --job-name="roadleak-$RUN-$step" --output="logs/slurm/%x-%j.out" \
