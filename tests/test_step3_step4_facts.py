@@ -188,15 +188,40 @@ def test_train_facts_count_the_epochs_its_log_records(tmp_path, monkeypatch, tra
     assert step4_models.cmd_train(args, record) == 0
 
     cfg = TrainConfig.from_prereg(reg.prereg_at(paths.PREREG_V1_TAG))
-    log = checkpoints / "negative_control-100" / "log.jsonl"
+    logs = tmp_path / "logs" / "negative_control-100"  # next to the checkpoints, not inside them
+    log = logs / "log.jsonl"
     assert record.facts["models"] == {
         "negative_control-100": {
             "planned_epochs": cfg.epochs,
             "epochs_completed": len(log.read_text(encoding="utf-8").splitlines()),
             "log_sha256": sha_bytes(log.read_bytes()),
+            "eval_sha256": sha_bytes((logs / "eval.jsonl").read_bytes()),
         },
     }
     assert record.facts["models"]["negative_control-100"]["epochs_completed"] == cfg.epochs == 2
+    assert not (checkpoints / "negative_control-100" / "log.jsonl").exists()
+
+
+def test_train_facts_read_an_explicit_log_tree_apart_from_the_checkpoints(tmp_path, monkeypatch, trained):
+    """The facts must follow `--logs`: reading the checkpoint folder would commit None for every model."""
+    splits, _ = trained
+    reg = pass_prereg(tmp_path, splits)
+    monkeypatch.setattr(step4_models, "_load_splits", lambda *args, **kwargs: splits)
+    checkpoints, logs = tmp_path / "weights" / "ckpt", tmp_path / "records" / "logs"
+    args = step4_models.resolve_storage(step4_models.build_parser().parse_args([
+        "train", "--role", "negative_control", "--repo", str(reg.repo), "--run", "run-001",
+        "--checkpoints", str(checkpoints), "--logs", str(logs), "--data-root", str(tmp_path / "cache"),
+        "--device", "cpu", "--seed", "100",
+    ]))
+    record = RunRecord()
+
+    assert step4_models.cmd_train(args, record) == 0
+
+    facts = record.facts["models"]["negative_control-100"]
+    log = logs / "negative_control-100" / "log.jsonl"
+    assert facts["epochs_completed"] == TrainConfig.from_prereg(reg.prereg_at(paths.PREREG_V1_TAG)).epochs
+    assert facts["log_sha256"] == sha_bytes(log.read_bytes())
+    assert facts["eval_sha256"] == sha_bytes((logs / "negative_control-100" / "eval.jsonl").read_bytes())
 
 
 def test_step3_train_keeps_the_step4_facts_under_its_own_label(tmp_path, monkeypatch, trained):
@@ -215,5 +240,5 @@ def test_step3_train_keeps_the_step4_facts_under_its_own_label(tmp_path, monkeyp
     provenance = json.loads((reg.dir / "provenance/step3-train.json").read_text())
     facts = provenance["facts"]["models"]["negative_control-100"]
     assert facts["epochs_completed"] == 2
-    assert facts["log_sha256"] == sha_bytes((checkpoints / "negative_control-100" / "log.jsonl").read_bytes())
+    assert facts["log_sha256"] == sha_bytes((tmp_path / "logs" / "negative_control-100" / "log.jsonl").read_bytes())
     assert [p.name for p in (reg.dir / "provenance").iterdir()] == ["step3-train.json"]

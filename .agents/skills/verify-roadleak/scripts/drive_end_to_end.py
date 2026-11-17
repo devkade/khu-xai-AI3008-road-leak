@@ -69,7 +69,7 @@ def commit(repo, message, *files):
     git(repo, "commit", "-qm", message)
 
 
-def fixture_train(job, cfg, _images, _labels, checkpoints, _device):
+def fixture_train(job, cfg, _images, _labels, checkpoints, _device, **_records):
     folder = Path(checkpoints) / job.model_id
     folder.mkdir(parents=True, exist_ok=True)
     state = {"seed": torch.tensor(job.seed)}
