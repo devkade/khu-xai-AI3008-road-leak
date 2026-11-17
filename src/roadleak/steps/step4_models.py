@@ -204,13 +204,15 @@ def finish(
     descriptor = _shortcut(v1, size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
     manifest = reg.dataset_manifest()
     all_pairs = load_image_pairs(splits["validation"].records(), manifest, descriptor)
-    validation_pairs = step4_gate.gate_pairs(all_pairs, int(v1["target_class"]), validation_ids=splits["validation"].ids)
+    target_class = int(v1["target_class"])
+    validation_pairs = {role: step4_gate.gate_pairs(all_pairs, role, target_class, validation_ids=splits["validation"].ids)
+                        for role in (ModelRole.MAIN, ModelRole.NEGATIVE_CONTROL)}
 
     gate_rows, checkpoint_rows = [], []
     for job in plan(reg, ModelRole.MAIN) + plan(reg, ModelRole.NEGATIVE_CONTROL):
         blob = trained_weights(job, cfg, checkpoints)
         weights_sha256 = sha_bytes(blob)
-        value = step4_gate.gate_value(predictor(blob, cfg, device), validation_pairs)
+        value = step4_gate.gate_value(predictor(blob, cfg, device), validation_pairs[job.role], job.role, target_class)
         gate_rows.append(step4_gate.gate_row(job.model_id, job.role, value, weights_sha256))
         checkpoint_rows.append(_checkpoint_row(job, weights_sha256, cfg, device))
         print(f"{job.model_id} ({job.role.value}): gate {value:.3f}")
@@ -235,7 +237,7 @@ def finish(
     if record is not None:
         record.facts["gate"] = {
             "split": "validation",
-            "photos": len(validation_pairs),
+            "photos": {role.value: len(pairs) for role, pairs in validation_pairs.items()},
             "dataset_manifest_sha256": manifest.sha256,
             "pass_counts": {"main": main_pass, "negative_control": neg_pass},
             "models": {
@@ -248,10 +250,11 @@ def finish(
 
 
 def training_evaluator(
-    validation: data.Split, target_class: int, gate_pairs: Sequence[ImagePair] | None, *, batch: int = 500,
+    validation: data.Split, target_class: int, gate: tuple[ModelRole, Sequence[ImagePair]] | None, *, batch: int = 500,
 ) -> Callable[[Predictor], dict[str, float]]:
     """What `train(evaluate=...)` runs on the snapshot epochs: validation accuracy and, when there is a shortcut to
-    measure, the gate (#55). Validation photos only; the test photos never steer training (docs/experiment.md 6절).
+    measure, the gate of the given role over its photos (#55). Validation photos only; the test photos never steer
+    training (docs/experiment.md 6절).
 
     `val_accuracy_non_target` is the clean accuracy of the classes the watermark never touches.
     """
@@ -266,8 +269,9 @@ def training_evaluator(
         correct = preds == labels
         values = {"val_accuracy": float(correct.mean()), "val_accuracy_target": float(correct[target].mean()),
                   "val_accuracy_non_target": float(correct[~target].mean())}
-        if gate_pairs is not None:
-            values.update(gate=step4_gate.gate_value(predict, gate_pairs))
+        if gate is not None:
+            role, pairs = gate
+            values.update(gate=step4_gate.gate_value(predict, pairs, role, target_class))
         return values
 
     return evaluate
@@ -323,13 +327,13 @@ def cmd_train(args: argparse.Namespace, record: RunRecord | None = None) -> int:
     for job in jobs:
         print(f"training {job.model_id} (seed {job.seed}, shortcut {job.shortcut}) on {device}")
         descriptor = _gate_descriptor(reg, v1, job)
-        gate_pairs = None
+        gate = None
         if descriptor is not None:
             pairs = load_image_pairs(validation.records(), reg.dataset_manifest(), descriptor)
-            gate_pairs = step4_gate.gate_pairs(pairs, target_class, validation_ids=validation.ids)
+            gate = (job.role, step4_gate.gate_pairs(pairs, job.role, target_class, validation_ids=validation.ids))
         result = train(job, cfg, splits["train"].images, splits["train"].labels, run_args.checkpoints, device,
                        keep_every=int(v1["checkpoint_keep_every"]), log_dir=args.logs, snapshot_dir=args.snapshots,
-                       evaluate=training_evaluator(validation, target_class, gate_pairs))
+                       evaluate=training_evaluator(validation, target_class, gate))
         if result is None:
             print(f"{job.model_id}: stopped early")
         else:

@@ -1,12 +1,20 @@
-"""The gate: how often the prediction changes when the shortcut is removed (docs/experiment.md 5절).
+"""The gate: how much a model's prediction follows the shortcut (docs/experiment.md 5절). It reads one of two
+validation photo sets and counts one of two changes, by role:
 
-    gate = share of images whose predicted class differs between the shortcut image and the clean image
+    main, pilot        target-class photos: share whose predicted class differs between the shortcut image and the
+                       clean image (removing the watermark changes the answer)
+    negative control   the other classes' photos: share predicted as the target class with the watermark but not
+                       without it (the watermark alone makes the answer the target class)
+
+The negative control counts only changes into the target class because a 12×12 patch at alpha 0.5 also flips some
+borderline photos of a model that never saw it, in either direction; run-001 measured about 0.1 of the target-class
+photos for all four negative control models, against 0.01–0.02 turned into the target class (docs/experiment.md 5절).
 
 A main-condition model must reach `gate_main_min` (0.8) and a negative control model must stay at or below
-`gate_negative_control_max` (0.1). Both numbers come from `configs/prereg.yaml`; this module never holds them.
+`gate_negative_control_max` (0.05). Both numbers come from `configs/prereg.yaml`; this module never holds them.
 
-The photos come from the validation split's target class, not from train (the model has seen those) and not from
-test (the experiment measures on those), per docs/experiment.md 5절 and 6절.
+The photos come from the validation split, not from train (the model has seen those) and not from test (the
+experiment measures on those), per docs/experiment.md 5절 and 6절.
 """
 
 from __future__ import annotations
@@ -28,8 +36,10 @@ class GateError(RuntimeError):
     pass
 
 
-def gate_pairs(pairs: Sequence[ImagePair], target_class: int, *, validation_ids: Sequence[int] | None = None) -> tuple[ImagePair, ...]:
-    """The validation photos of the target class. Empty is an error: a gate needs images it did not train on.
+def gate_pairs(pairs: Sequence[ImagePair], role: ModelRole, target_class: int, *,
+               validation_ids: Sequence[int] | None = None) -> tuple[ImagePair, ...]:
+    """The validation photos `role`'s gate reads: the target class, or every other class for the negative control.
+    Empty is an error: a gate needs images it did not train on.
 
     `validation_ids` is the id set of the validation split (`data.Split.ids`). Pass it whenever the caller has it:
     without it this function can only see the label, so a test photo passed by mistake looks the same as a
@@ -40,25 +50,32 @@ def gate_pairs(pairs: Sequence[ImagePair], target_class: int, *, validation_ids:
         outside = sorted(p.id for p in pairs if p.id not in allowed)
         if outside:
             raise GateError(f"{len(outside)} pair(s) are not in the validation split, for example id {outside[0]}")
-    chosen = tuple(p for p in pairs if p.label == target_class)
+    target_photos = role is not ModelRole.NEGATIVE_CONTROL
+    chosen = tuple(p for p in pairs if (p.label == target_class) == target_photos)
     if not chosen:
-        raise GateError(f"no pair has the target class {target_class}; the gate needs the validation split")
+        which = "has the target class" if target_photos else "has a class other than the target"
+        raise GateError(f"no pair {which} {target_class}; the {role.value} gate needs the validation split")
     return chosen
 
 
-def gate_value(predict: Predictor, pairs: Sequence[ImagePair], *, batch: int = 256) -> float:
-    """Share of pairs whose predicted class differs between the shortcut image and the clean image."""
+def gate_value(predict: Predictor, pairs: Sequence[ImagePair], role: ModelRole, target_class: int, *,
+               batch: int = 256) -> float:
+    """`role`'s gate over `pairs` (from `gate_pairs`): the share whose prediction changes with the watermark, or for
+    the negative control the share predicted as `target_class` with the watermark but not without it."""
     if not pairs:
         raise GateError("the gate needs at least one pair")
-    changed = 0
+    counted = 0
     for start in range(0, len(pairs), batch):
         chunk = pairs[start : start + batch]
         marked = np.stack([p.shortcut for p in chunk]).astype(np.float32)
         clean = np.stack([p.clean for p in chunk]).astype(np.float32)
         with_shortcut = np.asarray(predict(marked)).argmax(axis=1)
         without = np.asarray(predict(clean)).argmax(axis=1)
-        changed += int((with_shortcut != without).sum())
-    return changed / len(pairs)
+        if role is ModelRole.NEGATIVE_CONTROL:
+            counted += int(((with_shortcut == target_class) & (without != target_class)).sum())
+        else:
+            counted += int((with_shortcut != without).sum())
+    return counted / len(pairs)
 
 
 def gate_row(model_id: str, role: ModelRole, value: float, checkpoint_sha256: str) -> dict:

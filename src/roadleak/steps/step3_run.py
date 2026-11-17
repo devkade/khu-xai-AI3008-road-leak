@@ -306,8 +306,9 @@ def evaluate(args, run, v1, manifest, size, record):
         descriptor = job.shortcut or reference
         pairs = load_image_pairs(records, manifest, descriptor)
         predict = predictor(blobs[job.model_id], cfg, device)
-        marked = gate_pairs(pairs, target, validation_ids=validation.ids)
-        gate = gate_value(predict, marked, batch=cfg.batch_size)
+        role = ModelRole.NEGATIVE_CONTROL if job.shortcut is None else PILOT
+        marked = gate_pairs(pairs, role, target, validation_ids=validation.ids)
+        gate = gate_value(predict, marked, role, target, batch=cfg.batch_size)
         accuracy = non_target_clean_accuracy(predict, pairs, target, batch=cfg.batch_size)
         denominators[job.model_id] = {
             "role": "negative_control" if job.shortcut is None else "pilot",
