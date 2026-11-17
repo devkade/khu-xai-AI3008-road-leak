@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "--run",
+    "run-001",
+    "--data-dir",
+    "/data/woghd813/datasets/cifar10"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": false,
+    "cuda_runtime": "12.6",
+    "gpu": null,
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step0-20261117T140157917379Z-846471.jsonl",
+  "events_sha256": "f23e8c211003f69150619501c8d4f7e2f1696bee51d0d2f42588547ff66e788a",
+  "facts": {},
+  "finished_at": "2026-11-17T14:02:34+00:00",
+  "head": "fec0775c0c58303f12c9c4710e0c6d8604fb945a",
+  "host": "moana-master",
+  "label": "step0",
+  "log": "logs/step0-20261117T140157917379Z-846471.log",
+  "log_sha256": "88a98a088e3b781fa4033c27f00e1cc824e5a15fec6a68a3c1d4dd09debd0e2b",
+  "run": "run-001",
+  "slurm_job_id": null,
+  "started_at": "2026-11-17T14:01:57+00:00"
+}
