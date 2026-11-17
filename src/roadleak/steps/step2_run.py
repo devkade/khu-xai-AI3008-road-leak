@@ -18,6 +18,7 @@ from roadleak.attribution.model_free import (
     shortcut_neighbor_first_map,
 )
 from roadleak.provenance.gitio import git, git_ok, show
+from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Run, RunError
 from roadleak.steps import step2_exposure
 from roadleak.steps.early_run import prepared_run, watermark_descriptor
@@ -143,6 +144,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-dir", "--data-root", required=True, type=Path, help="CIFAR-10 cache directory.")
     parser.add_argument("--alpha", type=float, help="Alpha candidate to check. Defaults to the smallest candidate.")
     args = parser.parse_args(argv)
+    return recorded(args.repo, args.run, "step2", argv, lambda _record: _run(args, parser))
+
+
+def _run(args, parser):
     try:
         report = measure(args.repo, args.run, args.data_dir, args.alpha)
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, yaml.YAMLError) as exc:

@@ -37,6 +37,7 @@ import numpy as np
 
 from roadleak import data, paths
 from roadleak.provenance.prereg import Prereg
+from roadleak.provenance.record import RunRecord, recorded
 from roadleak.provenance.run import Preregistered, Run
 from roadleak.steps import step4_gate
 from roadleak.training import (
@@ -155,6 +156,25 @@ def _checkpoint_row(job: TrainJob, weights_sha256: str, cfg: TrainConfig, device
     }
 
 
+def training_log_facts(logs: str | Path, model_id: str) -> dict:
+    """The epochs the trainer finished and the sha256 of its two logs, read from the log tree (`--logs`).
+
+    `training.train` appends one `log.jsonl` line per epoch and, on a resume, first drops the lines of the epochs it
+    trains again, so the line count is the number of completed epochs. `eval.jsonl` holds the validation accuracy and
+    gate on the snapshot epochs and the last. Each value is None when its file is absent (a checkpoint copied in
+    without its logs).
+    """
+    folder = Path(logs) / model_id
+    log, evaluation = folder / "log.jsonl", folder / "eval.jsonl"
+    facts = {"epochs_completed": None, "log_sha256": None, "eval_sha256": None}
+    if log.exists():
+        rows = [line for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
+        facts.update(epochs_completed=len(rows), log_sha256=sha_bytes(log.read_bytes()))
+    if evaluation.exists():
+        facts["eval_sha256"] = sha_bytes(evaluation.read_bytes())
+    return facts
+
+
 def checkpoints_body(rows: Sequence[dict]) -> bytes:
     """The bytes of `models/checkpoints.json`, one row per trained checkpoint. Validated before anything is written."""
     rows = list(rows)
@@ -165,11 +185,14 @@ def checkpoints_body(rows: Sequence[dict]) -> bytes:
     return (json.dumps(rows, indent=2, sort_keys=True) + "\n").encode()
 
 
-def finish(reg: Preregistered, splits: dict, checkpoints: str | Path, device: str) -> list[dict]:
+def finish(
+    reg: Preregistered, splits: dict, checkpoints: str | Path, device: str, record: RunRecord | None = None,
+) -> list[dict]:
     """Gate every main and negative_control checkpoint and write `models/gate.json` and `models/checkpoints.json`.
 
     Every weights file must carry the job and config `plan` gives today (`training.trained_weights`). Both files are
     checked for absence and both bodies are validated before the first write, so a refusal leaves neither behind.
+    `record`, when given, receives the gate split, its photo count, the pass counts and the prereg thresholds.
     Returns the gate rows.
     """
     v1 = reg.prereg_at(paths.PREREG_V1_TAG)
@@ -179,7 +202,8 @@ def finish(reg: Preregistered, splits: dict, checkpoints: str | Path, device: st
         if reg.written(name):
             raise ModelsError(f"{reg.rel(name)} already exists or is committed; results are never modified, start a new run")
     descriptor = _shortcut(v1, size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
-    all_pairs = load_image_pairs(splits["validation"].records(), reg.dataset_manifest(), descriptor)
+    manifest = reg.dataset_manifest()
+    all_pairs = load_image_pairs(splits["validation"].records(), manifest, descriptor)
     validation_pairs = step4_gate.gate_pairs(all_pairs, int(v1["target_class"]), validation_ids=splits["validation"].ids)
 
     gate_rows, checkpoint_rows = [], []
@@ -195,12 +219,31 @@ def finish(reg: Preregistered, splits: dict, checkpoints: str | Path, device: st
     step4_gate.write_gate(reg, gate_rows)
     reg.write_once(paths.CHECKPOINTS, body)
 
-    main_pass = sum(1 for r in gate_rows if r["role"] == "main" and r["gate"] >= float(v1["gate_main_min"]))
-    neg_pass = sum(1 for r in gate_rows if r["role"] == "negative_control" and r["gate"] <= float(v1["gate_negative_control_max"]))
+    thresholds = {
+        "gate_main_min": float(v1["gate_main_min"]),
+        "gate_negative_control_max": float(v1["gate_negative_control_max"]),
+        "min_main_pass": int(v1["min_main_pass"]),
+        "min_negative_control_pass": int(v1["min_negative_control_pass"]),
+    }
+    main_pass = sum(1 for r in gate_rows if r["role"] == "main" and r["gate"] >= thresholds["gate_main_min"])
+    neg_pass = sum(1 for r in gate_rows if r["role"] == "negative_control" and r["gate"] <= thresholds["gate_negative_control_max"])
     print(
-        f"main pass {main_pass}/{int(v1['n_main_models'])} (need >= {int(v1['min_main_pass'])}), "
-        f"negative_control pass {neg_pass}/{int(v1['n_negative_control_models'])} (need >= {int(v1['min_negative_control_pass'])})"
+        f"main pass {main_pass}/{int(v1['n_main_models'])} (need >= {thresholds['min_main_pass']}), "
+        f"negative_control pass {neg_pass}/{int(v1['n_negative_control_models'])} "
+        f"(need >= {thresholds['min_negative_control_pass']})"
     )
+    if record is not None:
+        record.facts["gate"] = {
+            "split": "validation",
+            "photos": len(validation_pairs),
+            "dataset_manifest_sha256": manifest.sha256,
+            "pass_counts": {"main": main_pass, "negative_control": neg_pass},
+            "models": {
+                "main": int(v1["n_main_models"]),
+                "negative_control": int(v1["n_negative_control_models"]),
+            },
+            "thresholds": thresholds,
+        }
     return gate_rows
 
 
@@ -258,7 +301,8 @@ def _load_splits(args: RunArgs, reg: Preregistered, v1: Prereg):
                              split_seed=int(settings["split_seed"]))
 
 
-def cmd_train(args: argparse.Namespace) -> int:
+def cmd_train(args: argparse.Namespace, record: RunRecord | None = None) -> int:
+    args = resolve_storage(args)  # idempotent; direct callers get the same log and snapshot trees as `main`
     run_args = RunArgs(args.repo, args.run, args.checkpoints, args.data_root, args.device)
     reg = Run(run_args.repo, run_args.run).preregistered()
     v1 = reg.prereg_at(paths.PREREG_V1_TAG)
@@ -275,7 +319,7 @@ def cmd_train(args: argparse.Namespace) -> int:
 
     target_class = int(v1["target_class"])
     validation = splits["validation"]
-
+    trained: dict[str, dict] = {}
     for job in jobs:
         print(f"training {job.model_id} (seed {job.seed}, shortcut {job.shortcut}) on {device}")
         descriptor = _gate_descriptor(reg, v1, job)
@@ -290,14 +334,19 @@ def cmd_train(args: argparse.Namespace) -> int:
             print(f"{job.model_id}: stopped early")
         else:
             print(f"{job.model_id}: weights sha256 {result}")
+        trained[job.model_id] = {
+            "planned_epochs": cfg.epochs, **training_log_facts(args.logs, job.model_id),
+        }
+    if record is not None:
+        record.facts["models"] = trained
     return 0
 
 
-def cmd_finish(args: argparse.Namespace) -> int:
+def cmd_finish(args: argparse.Namespace, record: RunRecord | None = None) -> int:
     run_args = RunArgs(args.repo, args.run, args.checkpoints, args.data_root, args.device)
     reg = Run(run_args.repo, run_args.run).preregistered()
     splits = _load_splits(run_args, reg, reg.prereg_at(paths.PREREG_V1_TAG))
-    finish(reg, splits, run_args.checkpoints, _resolve_device(run_args.device))
+    finish(reg, splits, run_args.checkpoints, _resolve_device(run_args.device), record)
     return 0
 
 
@@ -371,9 +420,17 @@ def resolve_storage(args: argparse.Namespace) -> argparse.Namespace:
     return args
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    args = resolve_storage(build_parser().parse_args(argv))
-    return int(args.func(args))
+def main(argv: Sequence[str] | None = None, *, record: RunRecord | None = None) -> int:
+    """`record` is the outer Step's record when Step 3 `train` calls this trainer (nested `recorded` writes nothing)."""
+    args = resolve_storage(build_parser().parse_args(argv))  # Step 3's pilot training gets the same paths
+    if args.command == "train":
+        label = f"step4-train-{args.role}" + (f"-seed{args.seed}" if args.seed is not None else "")
+    else:
+        label = "step4-finish"
+    return recorded(
+        Path(args.repo), args.run, label, argv,
+        lambda own: int(args.func(args, record if record is not None else own)),
+    )
 
 
 if __name__ == "__main__":

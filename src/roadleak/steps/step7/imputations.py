@@ -54,6 +54,10 @@ class PlaceboImputation(LeakedImputation):
         if rule.get("measure") != "l2_total_on_erased":
             raise PlaceboRuleError(f"placebo size rule {rule} is not implemented; the team must decide it (DESIGN.md)")
         self.rule = rule
+        self.cells = 0
+        self.ratio_min = 0.0
+        self.ratio_max = 0.0
+        self.max_residual = 0.0
 
     def params(self) -> dict[str, Any]:
         return {"rule": self.rule, "color": list(PLACEBO_COLOR)}
@@ -65,7 +69,24 @@ class PlaceboImputation(LeakedImputation):
         fake = _leak(pair, region, placebo_image - pair.clean)
         size = float(np.linalg.norm(fake))
         real_size = float(np.linalg.norm(real))
-        if size == 0 and real_size > 0:
-            raise PlaceboRuleError("the placebo leaked part is empty, so it cannot be matched to the real one")
-        ratio = real_size / size if size > 0 else 0.0
+        if size == 0:
+            if real_size > 0:
+                raise PlaceboRuleError("the placebo leaked part is empty, so it cannot be matched to the real one")
+            return z_cf  # nothing was erased here, so there is no size to match
+        ratio = real_size / size
+        self.cells += 1
+        self.ratio_min = ratio if self.cells == 1 else min(self.ratio_min, ratio)
+        self.ratio_max = ratio if self.cells == 1 else max(self.ratio_max, ratio)
+        self.max_residual = max(self.max_residual, abs(ratio - 1.0))
         return z_cf + ratio * fake
+
+    def size_matching(self) -> dict[str, Any]:
+        """How the size rule scaled the fills it has applied: r itself, never a model output.
+
+        Counted over the cells whose erased region is not empty. `max_residual` is max |r - 1|: the part of the
+        real leaked part's size that no single scale can match.
+        """
+        if self.cells == 0:
+            return {"cells": 0, "ratio_min": None, "ratio_max": None, "max_residual": None}
+        return {"cells": self.cells, "ratio_min": self.ratio_min, "ratio_max": self.ratio_max,
+                "max_residual": self.max_residual}

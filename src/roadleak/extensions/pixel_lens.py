@@ -87,7 +87,7 @@ class PixelLensShortcut:
             raise ValueError("seed must be <= 2**63-1.")
         if self.kernel_size % 2 != 1:
             raise ValueError("kernel_size must be odd to preserve image dimensions.")
-        if any(p > dimension for p, dimension in zip(self.patch_shape, self.image_size)):
+        if any(p > dimension for p, dimension in zip(self.patch_shape, self.image_size, strict=True)):
             raise ValueError("patch_size must fit within image_size.")
         if position is not None and positions is not None:
             raise ValueError("Use position for a shared location OR positions for per-class locations.")
