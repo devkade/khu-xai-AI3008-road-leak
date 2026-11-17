@@ -21,7 +21,6 @@ PY=./.venv/bin/python
 mkdir -p "$STORAGE"
 
 GPU_ARGS=(--run "$RUN" --data-root "$DATA_DIR" --checkpoints "$CHECKPOINTS" --device cuda)
-TRAIN_ARGS=(--logs "$STORAGE/logs" --snapshots "$STORAGE/snapshots")
 ```
 
 `GPU_ARGS`는 Step 3·4·5·7의 모델 실행 명령에 씁니다. Step 0~2와 8의 데이터 인자는 `--data-dir`이며 `--data-root`도 사용할 수 있습니다. Step 6과 9는 등록된 실행 이름을 받습니다. [#54](https://github.com/devkade/khu-xai-AI3008-road-leak/issues/54)의 진행 상태 명령, `--storage`로 점수 조각 저장 위치를 분리하는 기능과 `--seeds`로 채점을 나누는 기능은 남은 범위입니다.
@@ -53,7 +52,7 @@ git tag "runs/$RUN/prereg-v1"
 GPU 잡에서 파일럿을 학습합니다. 모든 파일럿이 끝나면 평가 명령을 실행합니다.
 
 ```bash
-"$PY" -m roadleak.steps.step3_run train "${GPU_ARGS[@]}" "${TRAIN_ARGS[@]}"
+"$PY" -m roadleak.steps.step3_run train "${GPU_ARGS[@]}"
 "$PY" -m roadleak.steps.step3_run evaluate "${GPU_ARGS[@]}"
 ```
 
@@ -71,12 +70,12 @@ git tag "runs/$RUN/prereg-v2"
 기존 `step4_models` 명령을 사용합니다. 주 모델(`main`)과 음성 대조 모델(`negative_control`)을 학습합니다. 여러 잡으로 나눌 때는 등록한 시드별로 `--seed`를 지정하고, 같은 역할과 시드를 중복 제출하지 않습니다. 모든 학습이 끝난 뒤 `finish`를 한 번 실행합니다.
 
 ```bash
-"$PY" -m roadleak.steps.step4_models train --role main "${GPU_ARGS[@]}" "${TRAIN_ARGS[@]}"
-"$PY" -m roadleak.steps.step4_models train --role negative_control "${GPU_ARGS[@]}" "${TRAIN_ARGS[@]}"
+"$PY" -m roadleak.steps.step4_models train --role main "${GPU_ARGS[@]}"
+"$PY" -m roadleak.steps.step4_models train --role negative_control "${GPU_ARGS[@]}"
 "$PY" -m roadleak.steps.step4_models finish "${GPU_ARGS[@]}"
 ```
 
-모델별로 체크포인트와 `weights.pt`는 `$STORAGE/checkpoints/`, `log.jsonl`(epoch별 loss·정확도·lr·시간)과 `eval.jsonl`(5 epoch마다 검증 정확도와 gate)은 `$STORAGE/logs/`, 5 epoch마다 남기는 가중치는 `$STORAGE/snapshots/`에 저장됩니다. 학습 명령은 `--checkpoints`를 줄 때 `--logs`와 `--snapshots`도 함께 요구합니다. `out/$RUN/models/gate.json`과 `checkpoints.json`이 생성되면 게이트 결과를 검토합니다. Step 5는 Git에 기록한 게이트 결과에서 통과 모델을 읽습니다.
+모델별로 체크포인트와 `weights.pt`는 `$STORAGE/checkpoints/`, `log.jsonl`(epoch별 loss·정확도·lr·시간)과 `eval.jsonl`(5 epoch마다 검증 정확도와 gate)은 `$STORAGE/logs/`, 5 epoch마다 남기는 가중치는 `$STORAGE/snapshots/`에 저장됩니다. 로그와 스냅샷 폴더는 `--checkpoints` 옆에 자동으로 생기므로 따로 지정하지 않습니다. `out/$RUN/models/gate.json`과 `checkpoints.json`이 생성되면 게이트 결과를 검토합니다. Step 5는 Git에 기록한 게이트 결과에서 통과 모델을 읽습니다.
 
 ```bash
 git add -- "out/$RUN/models/gate.json" "out/$RUN/models/checkpoints.json"

@@ -162,8 +162,6 @@ def drive(root, report):
     base = ["--repo", str(repo), "--run", RUN]
     args = early_args(repo)
     model_args = [*base, "--data-root", str(root), "--checkpoints", str(root / "checkpoints"), "--device", "cpu"]
-    # Training also names its log and snapshot trees (docs/runbook.md); evaluation and scoring do not.
-    train_args = [*model_args, "--logs", str(root / "logs"), "--snapshots", str(root / "snapshots")]
     with ExitStack() as context:
         reference = context.enter_context(synthetic_inputs(root, definition_nli))
         context.enter_context(patch.object(step4_models, "train", fixture_train))
@@ -176,14 +174,14 @@ def drive(root, report):
         invoke(step0_prepare, args)
         invoke(step1_run, [*args, "--reference", str(reference)])
         invoke(step2_run, args)
-        invoke(step3_run, ["train", *train_args], fails=True)
+        invoke(step3_run, ["train", *model_args], fails=True)
         tag_early_run(repo)
         invoke(step0_prepare, args)
         report.check("Step 0–2 produced and registered the prepared inputs", reg.exists(paths.EXPOSURE))
 
-        invoke(step3_run, ["train", *train_args])
+        invoke(step3_run, ["train", *model_args])
         resume_scoring(step3_run, ["evaluate", *model_args], "_score_cell", reg.dir / "pilot/scores", report)
-        invoke(step4_models, ["train", "--role", "main", *train_args], fails=True)
+        invoke(step4_models, ["train", "--role", "main", *model_args], fails=True)
         pilot_draft = reg.read("pilot/prereg-v2.yaml")
         (repo / paths.PREREG_FILE).write_bytes(pilot_draft)
         commit(repo, "Register Step 3 pilot results", paths.PREREG_FILE, reg.rel("pilot"))
@@ -191,7 +189,7 @@ def drive(root, report):
         report.check("Step 3 registered the derived pilot settings", bool(pilot_draft))
 
         for role in ("main", "negative_control"):
-            invoke(step4_models, ["train", "--role", role, *train_args])
+            invoke(step4_models, ["train", "--role", role, *model_args])
         invoke(step4_models, ["finish", *model_args])
         commit(repo, "Record Step 4 gates", reg.rel(paths.GATE))
         invoke(step5_run, model_args, fails=True)

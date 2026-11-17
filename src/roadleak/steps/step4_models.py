@@ -7,8 +7,9 @@ Server runbook (docs/experiment.md 3.1 Step 4, #22).
     uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role main
     uv run python -m roadleak.steps.step4_models finish --repo . --run run-001
 
-Paths default to the git-ignored `<repo>/storage/` (`checkpoints/`, `logs/`, `snapshots/`, `cifar/`); pass
-`--checkpoints`, `--logs`, `--snapshots` or `--data-root` to put a tree elsewhere.
+Paths default to the git-ignored `<repo>/storage/` (`checkpoints/`, `logs/`, `snapshots/`, `cifar/`). Logs and
+snapshots always sit next to the checkpoints: `--checkpoints $STORAGE/checkpoints` writes them to `$STORAGE/logs` and
+`$STORAGE/snapshots` without further flags. `--logs` and `--snapshots` override that.
 
 `train` runs the jobs of one role, one process at a time (docs/experiment.md 5절), resuming any interrupted job.
 `finish` reads every main and negative_control `weights.pt`, measures the gate, and writes `models/gate.json` and
@@ -316,8 +317,8 @@ def build_parser() -> argparse.ArgumentParser:
     for flag, kwargs in common.items():
         t.add_argument(flag, **kwargs)
     t.add_argument("--role", required=True, choices=[r.value for r in ModelRole])
-    t.add_argument("--logs", default=None, help="log.jsonl and eval.jsonl (default <repo>/storage/logs)")
-    t.add_argument("--snapshots", default=None, help="kept intermediate weights (default <repo>/storage/snapshots)")
+    t.add_argument("--logs", default=None, help="log.jsonl and eval.jsonl (default: logs/ next to the checkpoints)")
+    t.add_argument("--snapshots", default=None, help="kept intermediate weights (default: snapshots/ next to the checkpoints)")
     t.add_argument("--seed", type=int, default=None, help="train only the job with this seed")
     t.add_argument("--pilot-watermark-size", type=int, default=None, dest="pilot_watermark_size")
     t.set_defaults(func=cmd_train)
@@ -330,33 +331,38 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-STORAGE_DIRS = {"checkpoints": "checkpoints", "logs": "logs", "snapshots": "snapshots", "data_root": "cifar"}
+def record_dirs(checkpoints: Path) -> dict[str, Path]:
+    """Where logs and snapshots go when not named: next to the checkpoint tree, never inside it.
+
+    `<root>/checkpoints` gives `<root>/logs` and `<root>/snapshots` (the `storage/` and runbook `STORAGE` layout);
+    any other name gets `<name>-logs` and `<name>-snapshots` beside it, so two runs' records never share a folder.
+    """
+    if checkpoints.name == "checkpoints":
+        return {"logs": checkpoints.parent / "logs", "snapshots": checkpoints.parent / "snapshots"}
+    return {kind: checkpoints.parent / f"{checkpoints.name}-{kind}" for kind in ("logs", "snapshots")}
 
 
 def resolve_storage(args: argparse.Namespace) -> argparse.Namespace:
-    """Fill unset storage paths with `<repo>/storage/<name>` (git-ignored), and refuse overlapping or `out/` paths.
+    """Fill unset paths and refuse overlapping or `out/` paths.
 
-    Each written tree gets its own directory: checkpoints, logs and snapshots must not sit inside one another (the
-    read-only CIFAR cache may contain them), and nothing
-    large may land under `out/`, which only takes json, csv and md. A `train` given an explicit `--checkpoints` (a
-    shared path on a server) must also name `--logs` and `--snapshots`, so the records do not silently land in the
-    local clone while the weights go to the shared path.
+    `--checkpoints` and `--data-root` default to `<repo>/storage/checkpoints` and `<repo>/storage/cifar` (git-ignored).
+    `--logs` and `--snapshots` default to folders next to the checkpoints (`record_dirs`), so training always leaves
+    its records beside its weights. Checkpoints, logs and snapshots must not sit inside one another (the read-only
+    CIFAR cache may contain them), and nothing large may land under `out/`, which only takes json, csv and md.
     """
     repo = Path(args.repo).resolve()
-    if hasattr(args, "logs") and args.checkpoints is not None and (args.logs is None or args.snapshots is None):
-        raise ModelsError("--checkpoints was given without --logs and --snapshots; name all three so the logs and "
-                          "snapshots sit next to the checkpoints instead of under <repo>/storage")
-    chosen = {}
-    for attr, name in STORAGE_DIRS.items():
-        if not hasattr(args, attr):
-            continue  # `finish` has no logs or snapshots
-        value = getattr(args, attr)
-        path = Path(value).resolve() if value is not None else repo / "storage" / name
+    checkpoints = Path(args.checkpoints).resolve() if args.checkpoints is not None else repo / "storage" / "checkpoints"
+    data_root = Path(args.data_root).resolve() if args.data_root is not None else repo / "storage" / "cifar"
+    chosen = {"checkpoints": checkpoints, "data_root": data_root}
+    if hasattr(args, "logs"):  # `finish` has no logs or snapshots
+        derived = record_dirs(checkpoints)
+        for kind in ("logs", "snapshots"):
+            value = getattr(args, kind)
+            chosen[kind] = Path(value).resolve() if value is not None else derived[kind]
+    for attr, path in chosen.items():
         if path.is_relative_to(repo / "out"):
             raise ModelsError(f"--{attr.replace('_', '-')} {path} is under out/, which only takes json, csv and md")
         setattr(args, attr, str(path))
-        chosen[attr] = path
-    # Only the written trees must stay apart; the CIFAR cache is read-only input and may hold them (e2e, shared roots).
     trees = {attr: path for attr, path in chosen.items() if attr != "data_root"}
     for a, pa in trees.items():
         for b, pb in trees.items():

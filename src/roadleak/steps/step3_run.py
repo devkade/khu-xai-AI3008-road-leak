@@ -312,8 +312,6 @@ def main(argv=None) -> int:
         cmd.add_argument("--device", choices=("auto", "cuda", "mps", "cpu"), default="auto")
         if name == "train":
             cmd.add_argument("--seed", type=int, help="Train only this registered pilot seed.")
-            cmd.add_argument("--logs", type=Path, required=True, help="log.jsonl and eval.jsonl per model.")
-            cmd.add_argument("--snapshots", type=Path, required=True, help="Weights kept every few epochs.")
     args = parser.parse_args(argv)
     try:
         run, v1, manifest, size = registered_inputs(args.repo.resolve(), args.run)
@@ -322,7 +320,6 @@ def main(argv=None) -> int:
                 "train", "--role", "pilot", "--repo", str(args.repo), "--run", args.run,
                 "--data-root", str(args.data_dir), "--checkpoints", str(args.checkpoints),
                 "--device", args.device, "--pilot-watermark-size", str(size),
-                "--logs", str(args.logs), "--snapshots", str(args.snapshots),
             ]
             if args.seed is not None:
                 existing_args.extend(("--seed", str(args.seed)))

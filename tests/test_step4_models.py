@@ -172,17 +172,22 @@ def test_written_trees_may_sit_inside_the_data_root(tmp_path: Path) -> None:
     assert args.data_root == str(root.resolve())
 
 
-def test_explicit_checkpoints_need_explicit_logs_and_snapshots(tmp_path: Path) -> None:
+def test_logs_and_snapshots_follow_the_checkpoints_automatically(tmp_path: Path) -> None:
     from roadleak.steps.step4_models import build_parser, resolve_storage
 
-    base = ["train", "--repo", str(tmp_path), "--run", "run-001", "--role", "main", "--checkpoints", str(tmp_path / "c")]
-    with pytest.raises(ModelsError, match="--logs and --snapshots"):
-        resolve_storage(build_parser().parse_args(base + ["--logs", str(tmp_path / "l")]))
-    args = resolve_storage(build_parser().parse_args(
-        base + ["--logs", str(tmp_path / "l"), "--snapshots", str(tmp_path / "s")]))
-    assert args.snapshots == str((tmp_path / "s").resolve())
-    finish = ["finish", "--repo", str(tmp_path), "--run", "run-001", "--checkpoints", str(tmp_path / "c")]
-    assert resolve_storage(build_parser().parse_args(finish)).checkpoints == str((tmp_path / "c").resolve())
+    def resolved(*extra):
+        return resolve_storage(build_parser().parse_args(
+            ["train", "--repo", str(tmp_path), "--run", "run-001", "--role", "main", *extra]))
+
+    shared = tmp_path.resolve() / "shared" / "run-001"
+    args = resolved("--checkpoints", str(shared / "checkpoints"))  # the runbook's $STORAGE layout
+    assert (args.logs, args.snapshots) == (str(shared / "logs"), str(shared / "snapshots"))
+    args = resolved("--checkpoints", str(shared / "ckpt"))  # any other name keeps its own records beside it
+    assert (args.logs, args.snapshots) == (str(shared / "ckpt-logs"), str(shared / "ckpt-snapshots"))
+    args = resolved("--checkpoints", str(shared / "checkpoints"), "--logs", str(tmp_path / "l"))  # explicit wins
+    assert (args.logs, args.snapshots) == (str((tmp_path / "l").resolve()), str(shared / "snapshots"))
+    finish = ["finish", "--repo", str(tmp_path), "--run", "run-001", "--checkpoints", str(shared / "checkpoints")]
+    assert resolve_storage(build_parser().parse_args(finish)).checkpoints == str(shared / "checkpoints")
 
 
 @pytest.mark.parametrize("extra", [
