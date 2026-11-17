@@ -15,6 +15,7 @@ from roadleak.provenance.gitio import git_ok, show
 from roadleak.provenance.lock.read import DeltaLockValues, changed_since_lock
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.provenance.record import recorded
+from roadleak.scoring.collect import actual_selfcheck
 from roadleak.stats import holm
 from roadleak.steps.step6_run import registered_run
 from roadleak.steps.step8_analysis import RANDOM, SUMMARY
@@ -128,6 +129,14 @@ def make_report(run, notes):
         **expected_sources,
         **evaluate(data, missing),
         "step8_summary_sha256": sha_bytes(body),
+        "step7_selfcheck": dict(actual_selfcheck(run)),
+        "locked_rules": {
+            "direction_prediction": settings["direction_prediction"],
+            "placebo_size_rule": dict(settings["placebo_size_rule"]),
+            "order_certain_min_n": int(settings["order_certain_min_n"]),
+            "equivalence_bound": float(settings["equivalence_bound"]),
+            "holm_family_size": len(registered_fields["methods"]),
+        },
         "verdict_inputs": {
             **asdict(data),
             "responses": {name: asdict(data.responses[name]) if name in data.responses else None

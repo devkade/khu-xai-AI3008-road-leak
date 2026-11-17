@@ -116,14 +116,14 @@ def main(argv=None):
     parser.add_argument("--run", required=True)
     parser.add_argument("--data-dir", "--data-root", type=Path, required=True)
     args = parser.parse_args(argv)
-    return recorded(args.repo, args.run, "step8", argv, lambda _record: _run(args, parser))
+    return recorded(args.repo, args.run, "step8", argv, lambda record: _run(args, parser, record))
 
 
-def _run(args, parser):
+def _run(args, parser, record):
     try:
         run = registered_run(args.repo, args.run)
         with FileLock(str(run.dir / ".step8.lock"), timeout=0):
-            report = analyze(run, args.data_dir)
+            report = analyze(run, args.data_dir, record.facts)
             _save(run, report)
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"Step 8 stopped: {exc}\n")
