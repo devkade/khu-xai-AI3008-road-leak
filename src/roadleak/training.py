@@ -331,11 +331,20 @@ def _append_log(path: Path, row: dict[str, Any]) -> None:
 def _trim_log(path: Path, start_epoch: int) -> None:
     """Drop rows of epochs that will be trained again, so a resume never leaves a duplicated or orphaned row.
 
-    Logs are written before the epoch checkpoint; a crash in between leaves a row for an epoch the resume reruns.
+    Logs are written before the epoch checkpoint; a crash in between leaves a row for an epoch the resume reruns. A
+    kill mid-write (SIGKILL, OOM, node or disk failure) can also leave a torn last line: it is dropped too, since its
+    epoch never reached a checkpoint and runs again.
     """
     if not path.exists():
         return
-    rows = [line for line in path.read_text().splitlines() if line and json.loads(line)["epoch"] < start_epoch]
+    rows = []
+    for line in path.read_text().splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue  # torn while being written; that epoch trains again
+        if row["epoch"] < start_epoch:
+            rows.append(line)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text("".join(line + "\n" for line in rows))
     os.replace(tmp, path)

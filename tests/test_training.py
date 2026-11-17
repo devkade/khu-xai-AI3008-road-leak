@@ -317,6 +317,7 @@ def test_a_resume_drops_log_rows_of_epochs_it_trains_again(tmp_path: Path) -> No
     for name in ("log.jsonl", "eval.jsonl"):
         with (tmp_path / "logs" / job.model_id / name).open("a") as f:
             f.write(json.dumps({"epoch": 1, "orphan": True}) + "\n")
+            f.write('{"epoch": 2, "lo')  # torn by a kill mid-write; must not block the resume
     train(job, cfg, images, labels, tmp_path / "ckpt", "cpu", **kw)
     for name in ("log.jsonl", "eval.jsonl"):
         rows = _rows(tmp_path / "logs" / job.model_id / name)
