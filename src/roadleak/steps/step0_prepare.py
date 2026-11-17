@@ -20,6 +20,7 @@ from roadleak.paths import (
 )
 from roadleak.provenance.gitio import git, git_ok, show
 from roadleak.provenance.prereg import Prereg
+from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Run, RunError
 from roadleak.steps.early_run import (
     STEP0,
@@ -131,6 +132,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run", required=True, help="Name of the run under out/.")
     parser.add_argument("--data-dir", "--data-root", required=True, type=Path, help="Parent of the extracted CIFAR-10 directory.")
     args = parser.parse_args(argv)
+    return recorded(args.repo, args.run, "step0", argv, lambda _record: _run(args, parser))
+
+
+def _run(args, parser):
     try:
         result = prepare(args.repo, args.run, args.data_dir)
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, yaml.YAMLError) as exc:

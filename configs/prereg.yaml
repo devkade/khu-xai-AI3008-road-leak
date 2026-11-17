@@ -7,6 +7,7 @@ target_class: {value: 3, status: proposal, step: 0}
 model: {value: {name: resnet18_cifar, stem: 3x3, maxpool: false}, status: proposal, step: 0}
 normalization: {value: {mean: [0.4914, 0.4822, 0.4465], std: [0.2470, 0.2435, 0.2616]}, status: proposal, step: 0}
 training: {value: {optimizer: sgd, momentum: 0.9, lr: 0.01, schedule: multistep, lr_milestones: [25], lr_gamma: 0.1, weight_decay: 0.0005, batch_size: 128, epochs: 40, watermark_after_augmentation: true}, status: proposal, step: 0}
+checkpoint_keep_every: {value: 5, status: proposal, step: 0}
 n_main_models: {value: 12, status: proposal, step: 0}
 n_negative_control_models: {value: 4, status: proposal, step: 0}
 n_pilot_models: {value: 3, status: proposal, step: 0}

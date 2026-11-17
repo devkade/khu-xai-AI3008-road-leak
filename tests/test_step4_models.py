@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 from lockworld import (
     PREREG,
@@ -115,3 +116,88 @@ def test_load_splits_forwards_registered_sizes_and_seed(tmp_path, monkeypatch):
     p = Prereg.from_bytes(b"dataset: {value: {name: CIFAR-10, stratified: true, train: 40000, validation: 10000, split_seed: 17}}\ntarget_class: {value: 3}\n", "tag prereg-v1")
     assert _load_splits(RunArgs(str(tmp_path), "unused", "unused", "cache", "cpu"), None, p) == {"loaded": True}
     assert received == {"target": 3, "n_train": 40000, "n_validation": 10000, "split_seed": 17}
+
+
+def test_training_evaluator_reports_validation_accuracy_by_class_and_the_gate() -> None:
+    from types import SimpleNamespace
+
+    from roadleak import data
+    from roadleak.steps.step4_models import training_evaluator
+
+    # Photo 0..5: labels 3,1,3,1,3,1. Bright photos are predicted 3, dark ones 1; photos 0,1,2 are bright.
+    images = np.zeros((6, 3, 32, 32))
+    images[:3] = 1.0
+    validation = data.Split("validation", images, np.array([3, 1] * 3))
+
+    def predict(batch: np.ndarray) -> np.ndarray:
+        out = np.zeros((len(batch), 10), dtype=np.float32)
+        out[np.arange(len(batch)), np.where(batch.mean(axis=(1, 2, 3)) > 0.5, 3, 1)] = 1
+        return out
+
+    # The watermark turns a dark photo bright for one pair out of two: gate 0.5.
+    pairs = [SimpleNamespace(clean=np.zeros((3, 32, 32)), shortcut=np.ones((3, 32, 32))),
+             SimpleNamespace(clean=np.zeros((3, 32, 32)), shortcut=np.zeros((3, 32, 32)))]
+    values = training_evaluator(validation, 3, pairs, batch=4)(predict)
+    # Correct: photo 0 (3->3), 1 (1->3 wrong), 2 (3->3), 3 (1->1), 4 (3->1 wrong), 5 (1->1).
+    assert values == {"val_accuracy": 4 / 6, "val_accuracy_target": 2 / 3, "val_accuracy_non_target": 2 / 3, "gate": 0.5}
+    assert "gate" not in training_evaluator(validation, 3, None)(predict)
+
+
+def test_training_evaluator_refuses_a_split_without_both_kinds_of_photo() -> None:
+    from roadleak import data
+    from roadleak.steps.step4_models import ModelsError, training_evaluator
+
+    with pytest.raises(ModelsError):
+        training_evaluator(data.Split("validation", np.zeros((2, 3, 32, 32)), np.array([3, 3])), 3, None)
+
+
+def test_storage_paths_default_to_separate_directories_under_storage(tmp_path: Path) -> None:
+    from roadleak.steps.step4_models import build_parser, resolve_storage
+
+    args = resolve_storage(build_parser().parse_args(["train", "--repo", str(tmp_path), "--run", "run-001", "--role", "main"]))
+    root = tmp_path.resolve() / "storage"
+    assert (args.checkpoints, args.logs, args.snapshots, args.data_root) == tuple(
+        str(root / n) for n in ("checkpoints", "logs", "snapshots", "cifar"))
+    finish = resolve_storage(build_parser().parse_args(["finish", "--repo", str(tmp_path), "--run", "run-001"]))
+    assert finish.checkpoints == str(root / "checkpoints")
+
+
+def test_written_trees_may_sit_inside_the_data_root(tmp_path: Path) -> None:
+    from roadleak.steps.step4_models import build_parser, resolve_storage
+
+    root = tmp_path / "shared"
+    args = resolve_storage(build_parser().parse_args([
+        "train", "--repo", str(tmp_path / "repo"), "--run", "run-001", "--role", "main", "--data-root", str(root),
+        "--checkpoints", str(root / "c"), "--logs", str(root / "l"), "--snapshots", str(root / "s")]))
+    assert args.data_root == str(root.resolve())
+
+
+def test_logs_and_snapshots_follow_the_checkpoints_automatically(tmp_path: Path) -> None:
+    from roadleak.steps.step4_models import build_parser, resolve_storage
+
+    def resolved(*extra):
+        return resolve_storage(build_parser().parse_args(
+            ["train", "--repo", str(tmp_path), "--run", "run-001", "--role", "main", *extra]))
+
+    shared = tmp_path.resolve() / "shared" / "run-001"
+    args = resolved("--checkpoints", str(shared / "checkpoints"))  # the runbook's $STORAGE layout
+    assert (args.logs, args.snapshots) == (str(shared / "logs"), str(shared / "snapshots"))
+    args = resolved("--checkpoints", str(shared / "ckpt"))  # any other name keeps its own records beside it
+    assert (args.logs, args.snapshots) == (str(shared / "ckpt-logs"), str(shared / "ckpt-snapshots"))
+    args = resolved("--checkpoints", str(shared / "checkpoints"), "--logs", str(tmp_path / "l"))  # explicit wins
+    assert (args.logs, args.snapshots) == (str((tmp_path / "l").resolve()), str(shared / "snapshots"))
+    finish = ["finish", "--repo", str(tmp_path), "--run", "run-001", "--checkpoints", str(shared / "checkpoints")]
+    assert resolve_storage(build_parser().parse_args(finish)).checkpoints == str(shared / "checkpoints")
+
+
+@pytest.mark.parametrize("extra", [
+    ["--logs", "{repo}/storage/checkpoints/logs"],  # inside the checkpoint tree
+    ["--snapshots", "{repo}/storage/checkpoints"],  # the same directory
+    ["--checkpoints", "{repo}/out/run-001/ckpt"],  # under out/
+])
+def test_storage_paths_refuse_overlap_and_out(tmp_path: Path, extra: list[str]) -> None:
+    from roadleak.steps.step4_models import build_parser, resolve_storage
+
+    argv = ["train", "--repo", str(tmp_path), "--run", "run-001", "--role", "main", extra[0], extra[1].format(repo=tmp_path)]
+    with pytest.raises(ModelsError):
+        resolve_storage(build_parser().parse_args(argv))

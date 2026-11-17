@@ -16,6 +16,7 @@ QUANTUS_ROAD = re.compile(r"quantus\.ROAD\b|from\s+quantus\s+import\s+[^\n]*\bRO
 # These exact strings name registered values, saved scores or the figure. The exemption never applies to code names.
 METADATA_STRINGS = {
     "imputation/__init__.py": {"roadleak.steps.step7"},  # name checked by the runtime constructor guard
+    "provenance/record.py": {"placebo"},  # one of the words that keeps blinded keys out of pre-Step-7 records
     "steps/step7_run.py": {"leaked_part_scales"},
     "steps/step8_analysis.py": {"leaked_part_scales", "placebo", "scale_one_minus_placebo"},
     "steps/step8_run.py": {"placebo", "Leaked part scale (× marks placebo at scale 1)"},

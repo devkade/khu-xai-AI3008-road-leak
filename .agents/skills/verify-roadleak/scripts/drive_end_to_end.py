@@ -69,7 +69,7 @@ def commit(repo, message, *files):
     git(repo, "commit", "-qm", message)
 
 
-def fixture_train(job, cfg, _images, _labels, checkpoints, _device):
+def fixture_train(job, cfg, _images, _labels, checkpoints, _device, **_records):
     folder = Path(checkpoints) / job.model_id
     folder.mkdir(parents=True, exist_ok=True)
     state = {"seed": torch.tensor(job.seed)}
@@ -184,24 +184,25 @@ def drive(root, report):
         invoke(step4_models, ["train", "--role", "main", *model_args], fails=True)
         pilot_draft = reg.read("pilot/prereg-v2.yaml")
         (repo / paths.PREREG_FILE).write_bytes(pilot_draft)
-        commit(repo, "Register Step 3 pilot results", paths.PREREG_FILE, reg.rel("pilot"))
+        commit(repo, "Register Step 3 pilot results", paths.PREREG_FILE, reg.rel("pilot"), reg.rel("provenance"))
         git(repo, "tag", reg.tag_ref(paths.PREREG_V2_TAG))
         report.check("Step 3 registered the derived pilot settings", bool(pilot_draft))
 
         for role in ("main", "negative_control"):
             invoke(step4_models, ["train", "--role", role, *model_args])
         invoke(step4_models, ["finish", *model_args])
-        commit(repo, "Record Step 4 gates", reg.rel(paths.GATE))
+        commit(repo, "Record Step 4 gates", reg.rel(paths.GATE), reg.rel("provenance"))
         invoke(step5_run, model_args, fails=True)
         commit(repo, "Record Step 4 checkpoints", reg.rel(paths.CHECKPOINTS))
         report.check("Step 4 gated its trained checkpoints", reg.exists(paths.GATE) and reg.exists(paths.CHECKPOINTS))
 
         invoke(step6_run, base, fails=True)
         resume_scoring(step5_run, model_args, "score_cells", reg.dir / paths.COUNTERFACTUAL_DIR, report)
-        commit(repo, "Record Step 5 score manifest", reg.rel("maps"), reg.rel(paths.PAIRS), reg.rel(paths.COUNTERFACTUAL_MANIFEST))
+        commit(repo, "Record Step 5 score manifest", reg.rel("maps"), reg.rel(paths.PAIRS), reg.rel(paths.COUNTERFACTUAL_MANIFEST),
+               reg.rel("provenance"))
         invoke(step7_run, model_args, fails=True)
         invoke(step6_run, base)
-        commit(repo, "Record Step 6 lock", reg.rel(paths.LOCK))
+        commit(repo, "Record Step 6 lock", reg.rel(paths.LOCK), reg.rel("provenance"))
         tag = reg.tag_ref(paths.DELTA_LOCK_TAG)
         git(repo, "tag", tag)
         invoke(step7_run, model_args, fails=True)
@@ -211,7 +212,7 @@ def drive(root, report):
 
         invoke(step8_run, args, fails=True)
         invoke(step7_run, model_args)
-        commit(repo, "Record Step 7 score manifest", reg.rel(paths.ACTUAL_MANIFEST))
+        commit(repo, "Record Step 7 score manifest", reg.rel(paths.ACTUAL_MANIFEST), reg.rel("provenance"))
         report.check("Step 7 sealed scoring produced the actual manifest", reg.exists(paths.ACTUAL_MANIFEST))
 
         invoke(step9_run, base, fails=True)
@@ -229,12 +230,20 @@ def drive(root, report):
         report.check("Step 8 resumes with the same figure and generates the analysis",
                      reg.read(step8_run.FIGURE) == figure and reg.exists(step8_run.SUMMARY))
         invoke(step9_run, base, fails=True)
-        commit(repo, "Record Step 8 summary", reg.rel(step8_run.SUMMARY))
+        commit(repo, "Record Step 8 summary", reg.rel(step8_run.SUMMARY), reg.rel("provenance"))
         invoke(step9_run, base)
         verdict = json.loads(reg.read(step9_run.VERDICT))
         report.check("Step 9 applies the verdict table to this run's analysis",
                      verdict["run"] == RUN and verdict["status"] == "judged" and verdict["row"] in range(6),
                      f"row {verdict['row']}")
+        commit(repo, "Record Step 9 verdict", reg.rel(step9_run.VERDICT), reg.rel("provenance"))
+        expected = {"step0", "step1", "step2", "step3-train", "step3-evaluate", "step4-train-main",
+                    "step4-train-negative_control", "step4-finish", "step5", "step6", "step7", "step8", "step9"}
+        written = {path.stem for path in (reg.dir / "provenance").glob("*.json")}
+        report.check("Every successful entry point wrote one provenance file", written == expected,
+                     f"missing={sorted(expected - written)} extra={sorted(written - expected)}")
+        report.check("Run logs stay out of the clean-tree checks after the last commit",
+                     git(repo, "status", "--porcelain") == "" and any((reg.dir / "logs").glob("*.jsonl")))
 
 
 def main():

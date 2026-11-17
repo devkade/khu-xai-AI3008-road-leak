@@ -6,6 +6,8 @@ real training docs/experiment.md 5절 describes.
 
 from __future__ import annotations
 
+import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -14,8 +16,10 @@ import torch
 
 from roadleak.scoring.key import Model
 from roadleak.training import (
+    ConfigError,
     ResumeError,
     TrainConfig,
+    TrainingError,
     TrainJob,
     apply_shortcut_batch,
     crop_and_flip,
@@ -211,3 +215,111 @@ def test_a_finished_model_keeps_only_its_last_epoch_checkpoint(tmp_path: Path) -
     weights_only = TrainJob("main-000", ModelRole.MAIN, seed=1, shortcut=None)
     with pytest.raises(ResumeError):
         train(weights_only, TINY_CFG, images, labels, tmp_path, "cpu")
+
+
+def test_keep_every_keeps_intermediate_weights_but_not_a_copy_of_the_last_epoch(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    cfg = replace(TINY_CFG, epochs=3)
+    train(job, cfg, images, labels, tmp_path / "kept", "cpu", keep_every=1)
+    snapshots = tmp_path / "kept" / job.model_id / "snapshots"
+    assert sorted(p.name for p in snapshots.glob("*.pt")) == ["epoch-000.pt", "epoch-001.pt"]
+    # The resume glob still sees only the latest epoch file.
+    assert sorted(p.name for p in (tmp_path / "kept" / job.model_id).glob("epoch-*.pt")) == ["epoch-002.pt"]
+
+    # A snapshot is the model at that epoch: a run stopped there ends with the same tensors.
+    train(job, cfg, images, labels, tmp_path / "stopped", "cpu", stop_after=2)
+    stopped = torch.load(tmp_path / "stopped" / job.model_id / "epoch-001.pt", weights_only=False)["model"]
+    kept = torch.load(snapshots / "epoch-001.pt", weights_only=True)
+    assert kept.keys() == stopped.keys() and all(torch.equal(kept[k], stopped[k]) for k in kept)
+
+
+def test_keep_every_survives_a_resume_and_does_not_change_the_weights(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    cfg = replace(TINY_CFG, epochs=3)
+    plain = train(job, cfg, images, labels, tmp_path / "plain", "cpu")
+    train(job, cfg, images, labels, tmp_path / "resumed", "cpu", stop_after=1, keep_every=1)
+    assert train(job, cfg, images, labels, tmp_path / "resumed", "cpu", keep_every=1) == plain
+    snapshots = tmp_path / "resumed" / job.model_id / "snapshots"
+    assert sorted(p.name for p in snapshots.glob("*.pt")) == ["epoch-000.pt", "epoch-001.pt"]
+
+
+@pytest.mark.parametrize("bad", [0, -1, 1.5, True])
+def test_keep_every_rejects_non_positive_integers(tmp_path: Path, bad: object) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    with pytest.raises(ConfigError):
+        train(job, TINY_CFG, images, labels, tmp_path, "cpu", keep_every=bad)  # type: ignore[arg-type]
+
+
+def test_the_epoch_log_records_the_learning_rate_and_a_finite_eta(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    train(job, TINY_CFG, images, labels, tmp_path, "cpu")
+    rows = [json.loads(line) for line in (tmp_path / job.model_id / "log.jsonl").read_text().splitlines()]
+    assert [r["epoch"] for r in rows] == [0, 1]
+    # Multistep with milestone 1: epoch 0 trains at the initial rate, epoch 1 at lr_gamma times it.
+    assert rows[0]["lr"] == pytest.approx(TINY_CFG.lr)
+    assert rows[1]["lr"] == pytest.approx(TINY_CFG.lr * TINY_CFG.lr_gamma)
+    assert rows[0]["eta_seconds"] > 0 and rows[1]["eta_seconds"] == 0
+
+
+def _rows(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def test_logs_and_snapshots_go_to_their_own_directories(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    cfg = replace(TINY_CFG, epochs=3)
+    train(job, cfg, images, labels, tmp_path / "ckpt", "cpu", keep_every=1,
+          log_dir=tmp_path / "logs", snapshot_dir=tmp_path / "snaps", evaluate=lambda predict: {"one": 1.0})
+    assert sorted(p.name for p in (tmp_path / "ckpt" / job.model_id).iterdir()) == ["epoch-002.pt", "weights.pt"]
+    assert sorted(p.name for p in (tmp_path / "logs" / job.model_id).iterdir()) == ["eval.jsonl", "log.jsonl"]
+    assert sorted(p.name for p in (tmp_path / "snaps" / job.model_id).iterdir()) == ["epoch-000.pt", "epoch-001.pt"]
+
+
+def test_evaluate_runs_on_snapshot_epochs_and_the_last_and_leaves_the_weights_alone(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    cfg = replace(TINY_CFG, epochs=3)
+    plain = train(job, cfg, images, labels, tmp_path / "plain", "cpu")
+    seen = []
+
+    def evaluate(predict):
+        probs = predict(images[:4])
+        seen.append(probs.shape)
+        return {"mean_top": float(probs.max(1).mean())}
+
+    evaluated = train(job, cfg, images, labels, tmp_path / "eval", "cpu", keep_every=2, evaluate=evaluate)
+    assert evaluated == plain
+    assert seen == [(4, 10), (4, 10)]
+    rows = _rows(tmp_path / "eval" / job.model_id / "eval.jsonl")
+    assert [r["epoch"] for r in rows] == [1, 2]  # epoch 1 is the snapshot (keep_every=2), epoch 2 the last
+    assert all(0 < r["mean_top"] <= 1 and r["seconds"] >= 0 for r in rows)
+
+
+def test_a_non_finite_evaluation_stops_training(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    with pytest.raises(TrainingError, match="non-finite"):
+        train(job, TINY_CFG, images, labels, tmp_path, "cpu", evaluate=lambda predict: {"gate": float("nan")})
+
+
+def test_a_resume_drops_log_rows_of_epochs_it_trains_again(tmp_path: Path) -> None:
+    images, labels = synthetic_data()
+    job = TrainJob("main-000", ModelRole.MAIN, seed=0, shortcut=None)
+    cfg = replace(TINY_CFG, epochs=3)
+    kw = {"keep_every": 1, "log_dir": tmp_path / "logs", "evaluate": lambda predict: {"one": 1.0}}
+    train(job, cfg, images, labels, tmp_path / "ckpt", "cpu", stop_after=1, **kw)
+    # A crash after the logs but before the epoch-1 checkpoint leaves rows for an epoch the resume reruns.
+    for name in ("log.jsonl", "eval.jsonl"):
+        with (tmp_path / "logs" / job.model_id / name).open("a") as f:
+            f.write(json.dumps({"epoch": 1, "orphan": True}) + "\n")
+            f.write('{"epoch": 2, "lo')  # torn by a kill mid-write; must not block the resume
+    train(job, cfg, images, labels, tmp_path / "ckpt", "cpu", **kw)
+    for name in ("log.jsonl", "eval.jsonl"):
+        rows = _rows(tmp_path / "logs" / job.model_id / name)
+        assert [r["epoch"] for r in rows] == [0, 1, 2]
+        assert not any(r.get("orphan") for r in rows)

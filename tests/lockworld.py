@@ -48,6 +48,7 @@ PREREG = {
     "train_seeds": {"value": {"main": [0, 1], "negative_control": [100, 100], "pilot": [200, 202]}, "status": "proposal", "step": 0},
     "watermark_size_candidates": {"value": [8, 12, 16], "status": "proposal", "step": 0},
     "alpha_candidates": {"value": [0.3, 0.5], "status": "proposal", "step": 0},
+    "checkpoint_keep_every": {"value": 1, "status": "proposal", "step": 0},
     "training": {
         "value": {
             "optimizer": "sgd", "momentum": 0.9, "lr": 0.01, "schedule": "multistep", "lr_milestones": [1],

@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
+from collections.abc import Mapping, Sequence
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -13,8 +16,10 @@ import torch
 from filelock import FileLock
 
 from roadleak import paths
-from roadleak.provenance.gitio import show
-from roadleak.provenance.lock.verify import verify_delta_lock
+from roadleak.provenance.gitio import GitError, show
+from roadleak.provenance.lock.verify import DeltaLockClearance, verify_delta_lock
+from roadleak.provenance.record import RunRecord, recorded
+from roadleak.provenance.run import Preregistered
 from roadleak.scoring.cells import shard_rel
 from roadleak.scoring.collect import actual_labels, verify_manifest
 from roadleak.scoring.key import Model
@@ -27,11 +32,95 @@ from roadleak.training import (
     predictor,
     trained_weights,
 )
-from roadleak.types import ModelRole, RoadSpec, load_image_pairs, sha_bytes
+from roadleak.types import ImagePair, ModelRole, RoadSpec, load_image_pairs, sha_bytes
 
 
 class Step7Error(RuntimeError):
     pass
+
+
+def _module_name(entry: str) -> str:
+    return entry.removesuffix(".py").removeprefix("src/").replace("/", ".")
+
+
+def _locked_rel(name: str, entry: str) -> str | None:
+    """The repo path that must provide module `name`, or None when `entry` is not its locked path."""
+    base = _module_name(entry)
+    if entry.endswith(".py"):
+        return entry if name == base else None
+    if name == base:
+        return f"{entry}/__init__.py"
+    if not name.startswith(f"{base}."):
+        return None
+    tail = name[len(base) + 1:].replace(".", "/")
+    return f"{entry}/{tail}/__init__.py" if hasattr(sys.modules[name], "__path__") else f"{entry}/{tail}.py"
+
+
+def imported_locked_code(repo: Path) -> dict[str, Any]:
+    """Every module in `sys.modules` that the delta-lock names: where it was loaded from, and whether that is HEAD.
+
+    `verify_delta_lock` compares git, not the interpreter, so a `roadleak` installed from another checkout would
+    pass it. Here the running code itself is asked; a file outside `repo` or differing from HEAD is visible.
+    The root runner is executed through a loader and never enters `sys.modules`, which is why it can be listed in
+    `not_loaded` even though Step 7 runs it; `verify_delta_lock` covers that file's bytes instead.
+    """
+    repo = Path(repo).resolve()
+    rows: list[dict[str, Any]] = []
+    covered: set[str] = set()
+    for name in sorted(sys.modules):
+        entry = next((e for e in paths.LOCKED_PATHS if _locked_rel(name, e)), None)
+        if entry is None:
+            continue
+        rel = _locked_rel(name, entry)
+        covered.add(entry)
+        source = getattr(sys.modules[name], "__file__", None)
+        row = {"module": name, "path": rel, "file": str(Path(source).resolve()) if source else None}
+        if source is None:
+            rows.append({**row, "sha256": None, "head_sha256": None, "matches_head": None})
+            continue
+        data = Path(source).read_bytes()
+        try:
+            head = show(repo, "HEAD", rel)
+        except GitError:
+            head = None
+        rows.append({**row, "sha256": sha_bytes(data),
+                     "head_sha256": sha_bytes(head) if head is not None else None,
+                     "matches_head": data == head})
+    return {"modules": rows, "locked_paths": list(paths.LOCKED_PATHS),
+            "not_loaded": [entry for entry in paths.LOCKED_PATHS if entry not in covered]}
+
+
+def step7_facts(
+    *,
+    run: Preregistered,
+    clearance: DeltaLockClearance,
+    models: Sequence[Model],
+    pairs: Sequence[ImagePair],
+    spec: RoadSpec,
+    noise_seeds: Sequence[int],
+    scales: Sequence[float],
+    shards: Mapping[str, int],
+    result: Mapping[str, Any],
+) -> dict[str, Any]:
+    """What Step 7 scored, with which inputs, and whether the inputs and the running code are the locked ones.
+
+    Fill sizes and input hashes only: no probability, no row of a shard (docs/experiment.md 3.2).
+    """
+    selfcheck = dict(result["selfcheck"])
+    selfcheck["draw_seed"] = result["selfcheck_draw_seed"]
+    return {
+        "lock_commit": clearance.lock_commit,
+        "models": [{"id": m.id, "role": m.role.value, "checkpoint_sha256": m.checkpoint_sha256} for m in models],
+        "photos": len(pairs),
+        "spec": spec.as_json(),
+        "noise_seeds": list(noise_seeds),
+        "scales": list(scales),
+        "shards": dict(shards),
+        "comparison": result["comparison"],
+        "size_matching": result["size_matching"],
+        "selfcheck": selfcheck,
+        "imported_locked_code": imported_locked_code(run.repo),
+    }
 
 
 def team_runner(repo: Path):
@@ -99,7 +188,7 @@ def check_partial_outputs(run, runner, clearance, models, rankings, noise_seeds,
             raise Step7Error(f"Unexpected actual shards from a different run: {extra[:4]}.")
 
 
-def run_actual(args, run, clearance):
+def run_actual(args, run, clearance, record: RunRecord):
     v1 = run.prereg_at(paths.PREREG_V1_TAG)
     v2 = run.prereg_at(paths.PREREG_V2_TAG)
     cfg = TrainConfig.from_prereg(v1)
@@ -109,15 +198,16 @@ def run_actual(args, run, clearance):
     locked = clearance.lock.gate_passed_models
     rankings = {}
     models = []
-    for record in locked:
-        job = jobs.get(record.id)
-        if job is None or job.role.value != record.role:
-            raise Step7Error(f"{record.id}: the locked model differs from the registered Step 4 plan.")
+    for locked_model in locked:
+        job = jobs.get(locked_model.id)
+        if job is None or job.role.value != locked_model.role:
+            raise Step7Error(f"{locked_model.id}: the locked model differs from the registered Step 4 plan.")
         blob = trained_weights(job, cfg, args.checkpoints)
-        if sha_bytes(blob) != record.checkpoint_sha256:
-            raise Step7Error(f"{record.id}: checkpoint bytes differ from the delta-lock.")
-        rankings[record.id] = recorded_rankings(run, record.id, job.role, v1, device)
-        models.append(Model.from_checkpoint(record.id, job.role, blob, lambda weights: predictor(weights, cfg, device)))
+        if sha_bytes(blob) != locked_model.checkpoint_sha256:
+            raise Step7Error(f"{locked_model.id}: checkpoint bytes differ from the delta-lock.")
+        rankings[locked_model.id] = recorded_rankings(run, locked_model.id, job.role, v1, device)
+        models.append(Model.from_checkpoint(locked_model.id, job.role, blob,
+                                            lambda weights: predictor(weights, cfg, device)))
 
     descriptor = step4_models._shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
     run_args = step4_models.RunArgs(str(run.repo), run.name, str(args.checkpoints), str(args.data_dir), device)
@@ -139,6 +229,11 @@ def run_actual(args, run, clearance):
         spec=spec, scales=scales, require_push=True,
     )
     n_shards = check_actual_outputs(run, rankings, noise_seeds, scales, rows_per_shard)
+    record.facts.update(step7_facts(
+        run=run, clearance=clearance, models=models, pairs=pairs, spec=spec, noise_seeds=noise_seeds,
+        scales=scales, shards={"count": n_shards, "rows_per_shard": rows_per_shard,
+                               "rows": n_shards * rows_per_shard}, result=result,
+    ))
     print(f"Step 7 complete: {n_shards} actual shards, {n_shards * rows_per_shard} rows, "
           f"{result['cells']} newly scored.")
     print(f"Manifest: {run.dir / paths.ACTUAL_MANIFEST}")
@@ -152,6 +247,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-dir", "--data-root", type=Path, required=True)
     parser.add_argument("--device", choices=("auto", "cuda", "mps", "cpu"), default="auto")
     args = parser.parse_args(argv)
+    return recorded(args.repo, args.run, "step7", argv, lambda record: _run(args, parser, record))
+
+
+def _run(args, parser, record):
     try:
         run = registered_run(args.repo, args.run)
         with FileLock(str(run.dir / ".step7.lock"), timeout=0), _Deterministic():
@@ -161,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
             locked_source = show(run.repo, clearance.lock_commit, paths.STEP7_ENTRYPOINT).replace(b"\r\n", b"\n")
             if source != locked_source:
                 raise Step7Error("The running Step 7 entry point differs from the one in the locked checkout.")
-            run_actual(args, run, clearance)
+            run_actual(args, run, clearance, record)
     except (ImportError, OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"Step 7 stopped: {exc}\n")
     return 0

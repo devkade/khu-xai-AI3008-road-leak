@@ -6,7 +6,10 @@ __pycache__/
 .DS_Store
 .ipynb_checkpoints/
 data/
-logs/
+# Checkpoints, logs, snapshots, CIFAR cache, reference checkouts (roadleak.steps.step4_models)
+storage/
+# Slurm job logs (scripts/slurm)
+/logs/
 
 # Experiment outputs: only small text results are committed.
 # Checkpoints, maps and fills go to shared storage with a sha256 manifest in out/.

@@ -3,20 +3,24 @@
 Server runbook (docs/experiment.md 3.1 Step 4, #22).
 
     uv sync --locked
-    uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role negative_control \\
-        --checkpoints /path/to/shared/checkpoints --data-root /path/to/cifar-cache
-    uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role main \\
-        --checkpoints /path/to/shared/checkpoints --data-root /path/to/cifar-cache
-    uv run python -m roadleak.steps.step4_models finish --repo . --run run-001 \\
-        --checkpoints /path/to/shared/checkpoints --data-root /path/to/cifar-cache
+    uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role negative_control
+    uv run python -m roadleak.steps.step4_models train --repo . --run run-001 --role main
+    uv run python -m roadleak.steps.step4_models finish --repo . --run run-001
+
+Paths default to the git-ignored `<repo>/storage/` (`checkpoints/`, `logs/`, `snapshots/`, `cifar/`). Logs and
+snapshots always sit next to the checkpoints: `--checkpoints $STORAGE/checkpoints` writes them to `$STORAGE/logs` and
+`$STORAGE/snapshots` without further flags. `--logs` and `--snapshots` override that.
 
 `train` runs the jobs of one role, one process at a time (docs/experiment.md 5절), resuming any interrupted job.
 `finish` reads every main and negative_control `weights.pt`, measures the gate, and writes `models/gate.json` and
 `models/checkpoints.json`. Pilots (`--role pilot`) are trained the same way but are not part of `finish`; Step 3's
 own script turns their scores into `prereg-v2` (`roadleak.steps.step3_pilot`).
 
-Commit `models/gate.json` and `models/checkpoints.json`. Checkpoint files (`weights.pt`, the per-epoch
-checkpoints, `log.jsonl`) stay on shared storage: `out/` only takes json, csv and md (`.gitignore`), so a
+Training writes three trees per model: `--checkpoints` (`weights.pt` and the latest resume checkpoint),
+`--logs` (`log.jsonl` every epoch; `eval.jsonl` with validation accuracy and gate on the snapshot epochs and the
+last), and `--snapshots` (weights every `checkpoint_keep_every` epochs).
+
+Commit `models/gate.json` and `models/checkpoints.json`. Checkpoints, logs and snapshots stay in storage, never in out/: `out/` only takes json, csv and md (`.gitignore`), so a
 checkpoint blob must never be pointed at a path under `out/`.
 """
 
@@ -25,16 +29,32 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+
 from roadleak import data, paths
 from roadleak.provenance.prereg import Prereg
+from roadleak.provenance.record import RunRecord, recorded
 from roadleak.provenance.run import Preregistered, Run
 from roadleak.steps import step4_gate
-from roadleak.training import TrainConfig, TrainJob, predictor, train, trained_weights
-from roadleak.types import ModelRole, ShortcutDescriptor, load_image_pairs, sha_bytes
+from roadleak.training import (
+    Predictor,
+    TrainConfig,
+    TrainJob,
+    predictor,
+    train,
+    trained_weights,
+)
+from roadleak.types import (
+    ImagePair,
+    ModelRole,
+    ShortcutDescriptor,
+    load_image_pairs,
+    sha_bytes,
+)
 
 
 class ModelsError(RuntimeError):
@@ -136,6 +156,25 @@ def _checkpoint_row(job: TrainJob, weights_sha256: str, cfg: TrainConfig, device
     }
 
 
+def training_log_facts(logs: str | Path, model_id: str) -> dict:
+    """The epochs the trainer finished and the sha256 of its two logs, read from the log tree (`--logs`).
+
+    `training.train` appends one `log.jsonl` line per epoch and, on a resume, first drops the lines of the epochs it
+    trains again, so the line count is the number of completed epochs. `eval.jsonl` holds the validation accuracy and
+    gate on the snapshot epochs and the last. Each value is None when its file is absent (a checkpoint copied in
+    without its logs).
+    """
+    folder = Path(logs) / model_id
+    log, evaluation = folder / "log.jsonl", folder / "eval.jsonl"
+    facts = {"epochs_completed": None, "log_sha256": None, "eval_sha256": None}
+    if log.exists():
+        rows = [line for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
+        facts.update(epochs_completed=len(rows), log_sha256=sha_bytes(log.read_bytes()))
+    if evaluation.exists():
+        facts["eval_sha256"] = sha_bytes(evaluation.read_bytes())
+    return facts
+
+
 def checkpoints_body(rows: Sequence[dict]) -> bytes:
     """The bytes of `models/checkpoints.json`, one row per trained checkpoint. Validated before anything is written."""
     rows = list(rows)
@@ -146,11 +185,14 @@ def checkpoints_body(rows: Sequence[dict]) -> bytes:
     return (json.dumps(rows, indent=2, sort_keys=True) + "\n").encode()
 
 
-def finish(reg: Preregistered, splits: dict, checkpoints: str | Path, device: str) -> list[dict]:
+def finish(
+    reg: Preregistered, splits: dict, checkpoints: str | Path, device: str, record: RunRecord | None = None,
+) -> list[dict]:
     """Gate every main and negative_control checkpoint and write `models/gate.json` and `models/checkpoints.json`.
 
     Every weights file must carry the job and config `plan` gives today (`training.trained_weights`). Both files are
     checked for absence and both bodies are validated before the first write, so a refusal leaves neither behind.
+    `record`, when given, receives the gate split, its photo count, the pass counts and the prereg thresholds.
     Returns the gate rows.
     """
     v1 = reg.prereg_at(paths.PREREG_V1_TAG)
@@ -160,7 +202,8 @@ def finish(reg: Preregistered, splits: dict, checkpoints: str | Path, device: st
         if reg.written(name):
             raise ModelsError(f"{reg.rel(name)} already exists or is committed; results are never modified, start a new run")
     descriptor = _shortcut(v1, size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
-    all_pairs = load_image_pairs(splits["validation"].records(), reg.dataset_manifest(), descriptor)
+    manifest = reg.dataset_manifest()
+    all_pairs = load_image_pairs(splits["validation"].records(), manifest, descriptor)
     validation_pairs = step4_gate.gate_pairs(all_pairs, int(v1["target_class"]), validation_ids=splits["validation"].ids)
 
     gate_rows, checkpoint_rows = [], []
@@ -176,13 +219,67 @@ def finish(reg: Preregistered, splits: dict, checkpoints: str | Path, device: st
     step4_gate.write_gate(reg, gate_rows)
     reg.write_once(paths.CHECKPOINTS, body)
 
-    main_pass = sum(1 for r in gate_rows if r["role"] == "main" and r["gate"] >= float(v1["gate_main_min"]))
-    neg_pass = sum(1 for r in gate_rows if r["role"] == "negative_control" and r["gate"] <= float(v1["gate_negative_control_max"]))
+    thresholds = {
+        "gate_main_min": float(v1["gate_main_min"]),
+        "gate_negative_control_max": float(v1["gate_negative_control_max"]),
+        "min_main_pass": int(v1["min_main_pass"]),
+        "min_negative_control_pass": int(v1["min_negative_control_pass"]),
+    }
+    main_pass = sum(1 for r in gate_rows if r["role"] == "main" and r["gate"] >= thresholds["gate_main_min"])
+    neg_pass = sum(1 for r in gate_rows if r["role"] == "negative_control" and r["gate"] <= thresholds["gate_negative_control_max"])
     print(
-        f"main pass {main_pass}/{int(v1['n_main_models'])} (need >= {int(v1['min_main_pass'])}), "
-        f"negative_control pass {neg_pass}/{int(v1['n_negative_control_models'])} (need >= {int(v1['min_negative_control_pass'])})"
+        f"main pass {main_pass}/{int(v1['n_main_models'])} (need >= {thresholds['min_main_pass']}), "
+        f"negative_control pass {neg_pass}/{int(v1['n_negative_control_models'])} "
+        f"(need >= {thresholds['min_negative_control_pass']})"
     )
+    if record is not None:
+        record.facts["gate"] = {
+            "split": "validation",
+            "photos": len(validation_pairs),
+            "dataset_manifest_sha256": manifest.sha256,
+            "pass_counts": {"main": main_pass, "negative_control": neg_pass},
+            "models": {
+                "main": int(v1["n_main_models"]),
+                "negative_control": int(v1["n_negative_control_models"]),
+            },
+            "thresholds": thresholds,
+        }
     return gate_rows
+
+
+def training_evaluator(
+    validation: data.Split, target_class: int, gate_pairs: Sequence[ImagePair] | None, *, batch: int = 500,
+) -> Callable[[Predictor], dict[str, float]]:
+    """What `train(evaluate=...)` runs on the snapshot epochs: validation accuracy and, when there is a shortcut to
+    measure, the gate (#55). Validation photos only; the test photos never steer training (docs/experiment.md 6절).
+
+    `val_accuracy_non_target` is the clean accuracy of the classes the watermark never touches.
+    """
+    labels = np.asarray(validation.labels)
+    target = labels == target_class
+    if not target.any() or target.all():
+        raise ModelsError("the validation split needs both target and non-target photos")
+
+    def evaluate(predict: Predictor) -> dict[str, float]:
+        preds = np.concatenate([np.asarray(predict(validation.images[i : i + batch].astype(np.float32))).argmax(1)
+                                for i in range(0, len(labels), batch)])
+        correct = preds == labels
+        values = {"val_accuracy": float(correct.mean()), "val_accuracy_target": float(correct[target].mean()),
+                  "val_accuracy_non_target": float(correct[~target].mean())}
+        if gate_pairs is not None:
+            values.update(gate=step4_gate.gate_value(predict, gate_pairs))
+        return values
+
+    return evaluate
+
+
+def _gate_descriptor(reg: Preregistered, v1: Prereg, job: TrainJob) -> ShortcutDescriptor | None:
+    """The watermark a training-time gate is measured with: the job's own for pilots (prereg-v2 does not exist yet;
+    the pilot without a shortcut has no gate), the main condition's for main and negative control, as in `finish`."""
+    if job.role == ModelRole.PILOT:
+        return job.shortcut
+    v2 = reg.prereg_at(paths.PREREG_V2_TAG)
+    return _shortcut(v1, size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
 
 
 @dataclass(frozen=True)
@@ -204,7 +301,8 @@ def _load_splits(args: RunArgs, reg: Preregistered, v1: Prereg):
                              split_seed=int(settings["split_seed"]))
 
 
-def cmd_train(args: argparse.Namespace) -> int:
+def cmd_train(args: argparse.Namespace, record: RunRecord | None = None) -> int:
+    args = resolve_storage(args)  # idempotent; direct callers get the same log and snapshot trees as `main`
     run_args = RunArgs(args.repo, args.run, args.checkpoints, args.data_root, args.device)
     reg = Run(run_args.repo, run_args.run).preregistered()
     v1 = reg.prereg_at(paths.PREREG_V1_TAG)
@@ -219,21 +317,36 @@ def cmd_train(args: argparse.Namespace) -> int:
     splits = _load_splits(run_args, reg, v1)
     device = _resolve_device(run_args.device)
 
+    target_class = int(v1["target_class"])
+    validation = splits["validation"]
+    trained: dict[str, dict] = {}
     for job in jobs:
         print(f"training {job.model_id} (seed {job.seed}, shortcut {job.shortcut}) on {device}")
-        result = train(job, cfg, splits["train"].images, splits["train"].labels, run_args.checkpoints, device)
+        descriptor = _gate_descriptor(reg, v1, job)
+        gate_pairs = None
+        if descriptor is not None:
+            pairs = load_image_pairs(validation.records(), reg.dataset_manifest(), descriptor)
+            gate_pairs = step4_gate.gate_pairs(pairs, target_class, validation_ids=validation.ids)
+        result = train(job, cfg, splits["train"].images, splits["train"].labels, run_args.checkpoints, device,
+                       keep_every=int(v1["checkpoint_keep_every"]), log_dir=args.logs, snapshot_dir=args.snapshots,
+                       evaluate=training_evaluator(validation, target_class, gate_pairs))
         if result is None:
             print(f"{job.model_id}: stopped early")
         else:
             print(f"{job.model_id}: weights sha256 {result}")
+        trained[job.model_id] = {
+            "planned_epochs": cfg.epochs, **training_log_facts(args.logs, job.model_id),
+        }
+    if record is not None:
+        record.facts["models"] = trained
     return 0
 
 
-def cmd_finish(args: argparse.Namespace) -> int:
+def cmd_finish(args: argparse.Namespace, record: RunRecord | None = None) -> int:
     run_args = RunArgs(args.repo, args.run, args.checkpoints, args.data_root, args.device)
     reg = Run(run_args.repo, run_args.run).preregistered()
     splits = _load_splits(run_args, reg, reg.prereg_at(paths.PREREG_V1_TAG))
-    finish(reg, splits, run_args.checkpoints, _resolve_device(run_args.device))
+    finish(reg, splits, run_args.checkpoints, _resolve_device(run_args.device), record)
     return 0
 
 
@@ -244,8 +357,8 @@ def build_parser() -> argparse.ArgumentParser:
     common = {
         "--repo": {"default": ".", "help": "path to the repository root"},
         "--run": {"required": True, "help": "run name, e.g. run-001"},
-        "--checkpoints": {"required": True, "help": "directory on shared storage for weights.pt and epoch checkpoints"},
-        "--data-root": {"required": True, "help": "directory for the CIFAR-10 download/cache"},
+        "--checkpoints": {"default": None, "help": "weights.pt and epoch checkpoints (default <repo>/storage/checkpoints)"},
+        "--data-root": {"default": None, "help": "CIFAR-10 download/cache (default <repo>/storage/cifar)"},
         "--device": {"default": "auto", "choices": ["auto", "cuda", "mps", "cpu"]},
     }
 
@@ -253,6 +366,8 @@ def build_parser() -> argparse.ArgumentParser:
     for flag, kwargs in common.items():
         t.add_argument(flag, **kwargs)
     t.add_argument("--role", required=True, choices=[r.value for r in ModelRole])
+    t.add_argument("--logs", default=None, help="log.jsonl and eval.jsonl (default: logs/ next to the checkpoints)")
+    t.add_argument("--snapshots", default=None, help="kept intermediate weights (default: snapshots/ next to the checkpoints)")
     t.add_argument("--seed", type=int, default=None, help="train only the job with this seed")
     t.add_argument("--pilot-watermark-size", type=int, default=None, dest="pilot_watermark_size")
     t.set_defaults(func=cmd_train)
@@ -265,9 +380,57 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    return int(args.func(args))
+def record_dirs(checkpoints: Path) -> dict[str, Path]:
+    """Where logs and snapshots go when not named: next to the checkpoint tree, never inside it.
+
+    `<root>/checkpoints` gives `<root>/logs` and `<root>/snapshots` (the `storage/` and runbook `STORAGE` layout);
+    any other name gets `<name>-logs` and `<name>-snapshots` beside it, so two runs' records never share a folder.
+    """
+    if checkpoints.name == "checkpoints":
+        return {"logs": checkpoints.parent / "logs", "snapshots": checkpoints.parent / "snapshots"}
+    return {kind: checkpoints.parent / f"{checkpoints.name}-{kind}" for kind in ("logs", "snapshots")}
+
+
+def resolve_storage(args: argparse.Namespace) -> argparse.Namespace:
+    """Fill unset paths and refuse overlapping or `out/` paths.
+
+    `--checkpoints` and `--data-root` default to `<repo>/storage/checkpoints` and `<repo>/storage/cifar` (git-ignored).
+    `--logs` and `--snapshots` default to folders next to the checkpoints (`record_dirs`), so training always leaves
+    its records beside its weights. Checkpoints, logs and snapshots must not sit inside one another (the read-only
+    CIFAR cache may contain them), and nothing large may land under `out/`, which only takes json, csv and md.
+    """
+    repo = Path(args.repo).resolve()
+    checkpoints = Path(args.checkpoints).resolve() if args.checkpoints is not None else repo / "storage" / "checkpoints"
+    data_root = Path(args.data_root).resolve() if args.data_root is not None else repo / "storage" / "cifar"
+    chosen = {"checkpoints": checkpoints, "data_root": data_root}
+    if hasattr(args, "logs"):  # `finish` has no logs or snapshots
+        derived = record_dirs(checkpoints)
+        for kind in ("logs", "snapshots"):
+            value = getattr(args, kind)
+            chosen[kind] = Path(value).resolve() if value is not None else derived[kind]
+    for attr, path in chosen.items():
+        if path.is_relative_to(repo / "out"):
+            raise ModelsError(f"--{attr.replace('_', '-')} {path} is under out/, which only takes json, csv and md")
+        setattr(args, attr, str(path))
+    trees = {attr: path for attr, path in chosen.items() if attr != "data_root"}
+    for a, pa in trees.items():
+        for b, pb in trees.items():
+            if a != b and pa.is_relative_to(pb):
+                raise ModelsError(f"--{a.replace('_', '-')} {pa} overlaps --{b.replace('_', '-')} {pb}; each gets its own directory")
+    return args
+
+
+def main(argv: Sequence[str] | None = None, *, record: RunRecord | None = None) -> int:
+    """`record` is the outer Step's record when Step 3 `train` calls this trainer (nested `recorded` writes nothing)."""
+    args = resolve_storage(build_parser().parse_args(argv))  # Step 3's pilot training gets the same paths
+    if args.command == "train":
+        label = f"step4-train-{args.role}" + (f"-seed{args.seed}" if args.seed is not None else "")
+    else:
+        label = "step4-finish"
+    return recorded(
+        Path(args.repo), args.run, label, argv,
+        lambda own: int(args.func(args, record if record is not None else own)),
+    )
 
 
 if __name__ == "__main__":

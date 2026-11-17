@@ -17,6 +17,7 @@ from roadleak.attribution.model_free import (
     shortcut_neighbor_first_map,
 )
 from roadleak.provenance.gitio import git, git_ok, show
+from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Run, RunError
 from roadleak.steps.early_run import STEP1_INPUTS, prepared_run, watermark_descriptor
 from roadleak.steps.step1_checks import (
@@ -125,6 +126,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reference", type=Path, default=os.environ.get("ROAD_REFERENCE"),
                         help="Official ROAD checkout, or set ROAD_REFERENCE.")
     args = parser.parse_args(argv)
+    return recorded(args.repo, args.run, "step1", argv, lambda _record: _run(args, parser))
+
+
+def _run(args, parser):
     if args.reference is None:
         parser.error("provide --reference or set ROAD_REFERENCE to the official ROAD checkout")
     try:

@@ -81,5 +81,6 @@ if gpu and not torch.cuda.is_available():
     sys.exit("this step runs with --device cuda but PyTorch sees no GPU: submit with a GPU, check the driver")
 EOF
 
+# exec: on a time limit Slurm's SIGTERM goes straight to the entry point, which records the interruption.
 set -x
-"$PY" -m "roadleak.steps.$module" "$@" "${common[@]}"
+exec "$PY" -m "roadleak.steps.$module" "$@" "${common[@]}"

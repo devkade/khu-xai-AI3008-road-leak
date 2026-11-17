@@ -308,9 +308,56 @@ def _write_epoch_checkpoint(
             older.unlink()  # one epoch file (~2x the weights with momentum) is enough to resume; 19 models x 15 would not fit
 
 
+def _write_snapshot(snapshot_dir: Path, epoch: int, model: nn.Module) -> None:
+    """Weights only, kept for later analysis of intermediate models (e.g. when the watermark is learned).
+
+    Never in the checkpoint directory itself, so the `epoch-*.pt` resume glob and its pruning never see it. Written
+    before the epoch checkpoint: a crash in between reruns the epoch, which rewrites the same bytes (training is
+    deterministic).
+    """
+    path = snapshot_dir / f"epoch-{epoch:03d}.pt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(_state_dict_bytes(model))
+    os.replace(tmp, path)
+
+
 def _append_log(path: Path, row: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as f:
-        f.write(json.dumps(row) + "\n")
+        f.write(json.dumps(row, allow_nan=False) + "\n")
+
+
+def _trim_log(path: Path, start_epoch: int) -> None:
+    """Drop rows of epochs that will be trained again, so a resume never leaves a duplicated or orphaned row.
+
+    Logs are written before the epoch checkpoint; a crash in between leaves a row for an epoch the resume reruns. A
+    kill mid-write (SIGKILL, OOM, node or disk failure) can also leave a torn last line: it is dropped too, since its
+    epoch never reached a checkpoint and runs again.
+    """
+    if not path.exists():
+        return
+    rows = []
+    for line in path.read_text().splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue  # torn while being written; that epoch trains again
+        if row["epoch"] < start_epoch:
+            rows.append(line)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text("".join(line + "\n" for line in rows))
+    os.replace(tmp, path)
+
+
+def _live_predictor(model: nn.Module, cfg: TrainConfig, device: torch.device) -> Predictor:
+    def predict(batch: np.ndarray) -> np.ndarray:
+        x = torch.from_numpy(np.ascontiguousarray(batch, dtype=np.float32)).to(device)
+        with torch.no_grad():
+            probs = torch.softmax(model(_normalize(x, cfg)), dim=1)
+        return probs.cpu().numpy().astype(np.float32)
+
+    return predict
 
 
 def _state_dict_bytes(model: nn.Module) -> bytes:
@@ -328,6 +375,10 @@ def train(
     device: str | torch.device,
     *,
     stop_after: int | None = None,
+    keep_every: int | None = None,
+    log_dir: str | Path | None = None,
+    snapshot_dir: str | Path | None = None,
+    evaluate: Callable[[Predictor], dict[str, float]] | None = None,
 ) -> str | None:
     """Train `job` to `cfg.epochs` epochs, resuming from the latest checkpoint if one exists.
 
@@ -337,9 +388,26 @@ def train(
     Returns the sha256 of `weights.pt`'s bytes once all epochs finish, or `None` if `stop_after` cut the run short
     (a test-only hook, mirroring `run_step7.py`'s `stop_after`: the next call with no `stop_after` resumes and
     finishes). If `weights.pt` already exists, returns its sha256 immediately without retraining.
+
+    `keep_every` (prereg `checkpoint_keep_every`) also keeps the weights after every `keep_every`-th epoch in
+    `snapshots/epoch-<NNN>.pt` (NNN is the 0-based epoch, so 5 keeps epochs 004, 009, ...). The last epoch is not
+    duplicated there: `weights.pt` is that model. It is not part of `cfg`, so changing it never blocks a resume.
+
+    `log_dir` and `snapshot_dir` are roots kept apart from `checkpoint_dir`: the per-epoch log goes to
+    `<log_dir>/<model_id>/log.jsonl` and snapshots to `<snapshot_dir>/<model_id>/`. Left out, they fall back to
+    `<checkpoint_dir>/<model_id>/` and its `snapshots/` (tests and one-off audits).
+
+    `evaluate` takes a predictor over the live model (pixel-space float32 in, probabilities out) and returns named
+    finite numbers, e.g. validation accuracy and the gate. It runs on the snapshot epochs and the last epoch, so
+    every value in `<log_dir>/<model_id>/eval.jsonl` belongs to a model that is kept. It is a callback because this
+    toolkit knows nothing about Steps; Step 4 builds it.
     """
+    if keep_every is not None and (isinstance(keep_every, bool) or not isinstance(keep_every, int) or keep_every < 1):
+        raise ConfigError(f"keep_every must be a positive integer or None, got {keep_every!r}")
     model_dir = Path(checkpoint_dir) / job.model_id
     model_dir.mkdir(parents=True, exist_ok=True)
+    records = Path(log_dir) / job.model_id if log_dir is not None else model_dir
+    snapshots = Path(snapshot_dir) / job.model_id if snapshot_dir is not None else model_dir / "snapshots"
     weights_path = model_dir / "weights.pt"
     job_dict, cfg_dict = job.as_dict(), cfg.as_dict()
     if weights_path.exists():
@@ -366,7 +434,10 @@ def train(
         images_t = torch.from_numpy(np.ascontiguousarray(images, dtype=np.float32)).to(device)
         labels_t = torch.from_numpy(np.ascontiguousarray(labels, dtype=np.int64)).to(device)
         n = images_t.shape[0]
-        log_path = model_dir / "log.jsonl"
+        log_path, eval_path = records / "log.jsonl", records / "eval.jsonl"
+        _trim_log(log_path, start_epoch)
+        _trim_log(eval_path, start_epoch)
+        epoch_seconds: list[float] = []
 
         for epoch in range(start_epoch, cfg.epochs):
             if stop_after is not None and epoch >= stop_after:
@@ -376,6 +447,7 @@ def train(
 
             model.train()
             t0 = time.monotonic()
+            lr = float(optimizer.param_groups[0]["lr"])  # the rate this epoch trains at, before scheduler.step()
             total_loss, total_correct = 0.0, 0
             for start in range(0, n, cfg.batch_size):
                 idx = perm[start : start + cfg.batch_size]
@@ -392,11 +464,29 @@ def train(
                 total_correct += int((logits.detach().argmax(1) == batch_labels).sum())
             scheduler.step()
 
-            _write_epoch_checkpoint(model_dir, epoch, model, optimizer, scheduler, job_dict, cfg_dict)
+            seconds = time.monotonic() - t0
+            epoch_seconds.append(seconds)
+            last = epoch == cfg.epochs - 1
+            kept = keep_every is not None and (epoch + 1) % keep_every == 0
+            if kept and not last:
+                _write_snapshot(snapshots, epoch, model)
             _append_log(
                 log_path,
-                {"epoch": epoch, "loss": total_loss / n, "accuracy": total_correct / n, "seconds": time.monotonic() - t0},
+                {"epoch": epoch, "loss": total_loss / n, "accuracy": total_correct / n, "lr": lr, "seconds": seconds,
+                 # mean epoch time of this call x epochs left; a progress estimate, not a measurement
+                 "eta_seconds": float(np.mean(epoch_seconds)) * (cfg.epochs - 1 - epoch)},
             )
+            if evaluate is not None and (kept or last):
+                model.eval()
+                t1 = time.monotonic()
+                values = evaluate(_live_predictor(model, cfg, device))
+                bad = {k: v for k, v in values.items() if not np.isfinite(v)}
+                if bad:
+                    raise TrainingError(f"{job.model_id} epoch {epoch}: evaluation returned non-finite values {bad}")
+                _append_log(eval_path, {"epoch": epoch, **{k: float(v) for k, v in values.items()},
+                                        "seconds": time.monotonic() - t1})
+            # The checkpoint comes last: a crash before it reruns this epoch, and _trim_log drops its rows.
+            _write_epoch_checkpoint(model_dir, epoch, model, optimizer, scheduler, job_dict, cfg_dict)
 
         model.eval()
         blob = _state_dict_bytes(model)
@@ -422,13 +512,4 @@ def predictor(blob: bytes, cfg: TrainConfig, device: str | torch.device) -> Pred
     Takes numpy float32 (B,3,H,W) pixel-space [0,1] and returns numpy softmax probabilities (B,10), under
     `torch.no_grad()`.
     """
-    model = network(blob, device)
-    device = torch.device(device)
-
-    def predict(batch: np.ndarray) -> np.ndarray:
-        x = torch.from_numpy(np.ascontiguousarray(batch, dtype=np.float32)).to(device)
-        with torch.no_grad():
-            probs = torch.softmax(model(_normalize(x, cfg)), dim=1)
-        return probs.cpu().numpy().astype(np.float32)
-
-    return predict
+    return _live_predictor(network(blob, device), cfg, torch.device(device))
