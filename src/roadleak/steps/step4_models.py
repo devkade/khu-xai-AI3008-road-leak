@@ -192,7 +192,10 @@ def finish(
 
     Every weights file must carry the job and config `plan` gives today (`training.trained_weights`). Both files are
     checked for absence and both bodies are validated before the first write, so a refusal leaves neither behind.
-    `record`, when given, receives the gate split, its photo count, the pass counts and the prereg thresholds.
+    `record`, when given, receives the gate split, its photo count, the pass counts and the prereg thresholds, and
+    for each negative control model the share of target-class photos whose prediction the watermark changes in any
+    direction (the gate definition before run-001's review). That share is the model's sensitivity to the erased
+    region, which Step 7 needs to read its response (docs/experiment.md 3.4절); no threshold reads it.
     Returns the gate rows.
     """
     v1 = reg.prereg_at(paths.PREREG_V1_TAG)
@@ -208,14 +211,20 @@ def finish(
     validation_pairs = {role: step4_gate.gate_pairs(all_pairs, role, target_class, validation_ids=splits["validation"].ids)
                         for role in (ModelRole.MAIN, ModelRole.NEGATIVE_CONTROL)}
 
-    gate_rows, checkpoint_rows = [], []
+    gate_rows, checkpoint_rows, any_change = [], [], {}
     for job in plan(reg, ModelRole.MAIN) + plan(reg, ModelRole.NEGATIVE_CONTROL):
         blob = trained_weights(job, cfg, checkpoints)
         weights_sha256 = sha_bytes(blob)
-        value = step4_gate.gate_value(predictor(blob, cfg, device), validation_pairs[job.role], job.role, target_class)
+        predict = predictor(blob, cfg, device)
+        value = step4_gate.gate_value(predict, validation_pairs[job.role], job.role, target_class)
         gate_rows.append(step4_gate.gate_row(job.model_id, job.role, value, weights_sha256))
         checkpoint_rows.append(_checkpoint_row(job, weights_sha256, cfg, device))
-        print(f"{job.model_id} ({job.role.value}): gate {value:.3f}")
+        note = ""
+        if job.role is ModelRole.NEGATIVE_CONTROL:
+            any_change[job.model_id] = step4_gate.gate_value(predict, validation_pairs[ModelRole.MAIN], ModelRole.MAIN,
+                                                             target_class)
+            note = f", any change on the target class {any_change[job.model_id]:.3f}"
+        print(f"{job.model_id} ({job.role.value}): gate {value:.3f}{note}")
 
     body = checkpoints_body(checkpoint_rows)
     step4_gate.write_gate(reg, gate_rows)
@@ -245,6 +254,7 @@ def finish(
                 "negative_control": int(v1["n_negative_control_models"]),
             },
             "thresholds": thresholds,
+            "negative_control_any_change": any_change,
         }
     return gate_rows
 
