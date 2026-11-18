@@ -71,7 +71,7 @@ export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 export PYTHONUNBUFFERED=1
 
 # Step 5 and Step 7 must run on the same PyTorch and device (docs/runbook.md), so every log starts with them.
-echo "== $step ${*} | run $RUN | job ${SLURM_JOB_ID:-none} on $(hostname) | $(git rev-parse --short HEAD) | $(date -Is)"
+echo "== $step ${*} | run $RUN | job ${SLURM_JOB_ID:-none} on $(hostname) | cpus $(nproc) | $(git rev-parse --short HEAD) | $(date -Is)"
 "$PY" - "$gpu" <<'EOF'
 import sys, torch
 gpu = sys.argv[1] == "true"

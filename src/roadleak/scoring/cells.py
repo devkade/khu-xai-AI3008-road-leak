@@ -8,17 +8,16 @@ Resume rules for a cell:
 The loop owns the erased region, the stored noise and the counterfactual imputation. An imputation object only ever
 receives the finished z_cf, so both imputations share one epsilon by construction. float32 appears on one line.
 
-The fills of a k are built in forked processes, one block of image pairs each, and come back in pair order; the model
-then scores them in the parent. Every fill is a function of its own (pair, k, noise seed), so the rows are bit for
-bit the ones a single process writes.
+The fills of a k are built by `roadleak.parallel` workers, one block of image pairs each, and come back in pair order;
+the model then scores them in this process. Every fill is a function of its own (pair, k, noise seed), so the rows are
+bit for bit the ones a single process writes, whatever the worker count.
 """
 
 from __future__ import annotations
 
 import io
-import multiprocessing
-import os
 from collections.abc import Iterable, Sequence
+from contextlib import closing
 from typing import Any, overload
 
 import numpy as np
@@ -26,7 +25,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from roadleak import paths
+from roadleak import parallel, paths
 from roadleak.imputation import (
     CounterfactualImputation,
     Imputation,
@@ -98,21 +97,10 @@ def require_counterfactual_cell(run, model, pairs, maps, noise_seed, spec) -> No
         raise StaleCell(f"counterfactual cell {path.name} is missing; finish Step 5 with the same inputs first")
 
 
-def fill_workers() -> int:
-    """Processes that build the fills: the CPUs this process may run on, which in a Slurm job is its allocation."""
-    return len(os.sched_getaffinity(0))
-
-
-# The cell a fill worker reads. Filled before the fork, so workers inherit the pairs, maps and imputation instead of
-# receiving pickles of them (a DeltaLockClearance and an ImagePair are not built to travel).
-_CELL: dict[str, Any] = {}
-
-
-def _fills(task: tuple[int, int, int]) -> tuple[np.ndarray, list[int], Any]:
+def _fills(cell: tuple, task: tuple[int, int, int]) -> tuple[np.ndarray, list[int], Any]:
     """Fills of pairs[start:stop] at k, their erased pixel counts, and the imputation's tally for them."""
     k, start, stop = task
-    pairs, maps, imputation = _CELL["pairs"], _CELL["maps"], _CELL["imputation"]
-    noise_seed, spec = _CELL["noise_seed"], _CELL["spec"]
+    pairs, maps, imputation, noise_seed, spec = cell
     fills, counts = [], []
     for pair, attr in zip(pairs[start:stop], maps.maps[start:stop], strict=True):
         region = erased_region(attr, k, spec.tie_seed, pair.id)
@@ -142,26 +130,21 @@ def _score_cell(
     *,
     workers: int | None = None,
 ) -> pd.DataFrame:
-    """One cell's rows. `workers` processes build the fills (default `fill_workers()`); 1 builds them here."""
-    workers = fill_workers() if workers is None else workers
+    """One cell's rows. `workers` processes build the fills (default `parallel.cpu_count()`); 1 builds them here."""
+    workers = parallel.cpu_count() if workers is None else workers
     if len(maps.maps) != len(pairs):
         raise ValueError(f"ranking '{maps.name}' has {len(maps.maps)} maps for {len(pairs)} image pairs")
-    if not pairs or workers < 1:
-        raise ValueError(f"a cell needs image pairs and at least one fill worker (pairs {len(pairs)}, workers {workers})")
-    n = len(pairs)
-    block = -(-n // workers)
-    tasks = [(k, start, min(start + block, n)) for k in spec.ks for start in range(0, n, block)]
+    if not pairs:
+        raise ValueError("a cell needs image pairs")
+    tasks = [(k, start, stop) for k in spec.ks for start, stop in parallel.blocks(len(pairs), workers)]
     leaked = isinstance(imputation, LeakedImputation)
-    # Set the tally aside so the forked copies start empty; each block's tally is merged back as it arrives.
+    # Set the tally aside so forked copies start empty; each block's tally is merged back as it arrives.
     held = imputation.take_tally() if leaked else None
-    _CELL.update(pairs=pairs, maps=maps, imputation=imputation, noise_seed=noise_seed, spec=spec)
     try:
-        if workers > 1:
-            with multiprocessing.get_context("fork").Pool(workers) as pool:
-                return _rows(model, pairs, maps, imputation, noise_seed, spec, pool.imap(_fills, tasks))
-        return _rows(model, pairs, maps, imputation, noise_seed, spec, map(_fills, tasks))
+        cell = (pairs, maps, imputation, noise_seed, spec)
+        with closing(parallel.ordered_map(_fills, cell, tasks, workers=workers)) as fills:
+            return _rows(model, pairs, maps, imputation, noise_seed, spec, fills)
     finally:
-        _CELL.clear()
         if leaked:
             imputation.add_tally(held)
 

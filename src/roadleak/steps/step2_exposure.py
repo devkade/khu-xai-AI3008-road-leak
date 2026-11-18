@@ -11,9 +11,11 @@ and the retry rule belong to the Step 2 script.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from contextlib import closing
 
 import numpy as np
 
+from roadleak import parallel
 from roadleak.attribution.model_free import coverage
 from roadleak.imputation import leaked_part_size
 from roadleak.types import ImagePair, ShortcutDescriptor, erased_count, erased_region
@@ -32,6 +34,13 @@ def leaked_part_ratio(pair: ImagePair, attr: np.ndarray, k: int, spec_tie_seed: 
     return leaked_part_size(pair, region.idx, sigma)
 
 
+def _block_ratios(shared: tuple, task: tuple[str, int, int, int]) -> list[float]:
+    pairs, rankings, tie_seed, sigma = shared
+    name, k, start, stop = task
+    attrs = rankings[name]
+    return [leaked_part_ratio(p, a, k, tie_seed, sigma) for p, a in zip(pairs[start:stop], attrs[start:stop], strict=True)]
+
+
 def mean_leak_to_noise(
     pairs: Sequence[ImagePair],
     rankings: Mapping[str, np.ndarray],
@@ -39,23 +48,32 @@ def mean_leak_to_noise(
     *,
     sigma: float,
     tie_seed: int,
+    workers: int | None = None,
 ) -> dict[str, dict[int, float]]:
-    """Mean of the per-image ratio for each ranking and deletion percentage."""
+    """Mean of the per-image ratio for each ranking and deletion percentage.
+
+    The ratios are computed by `roadleak.parallel` workers (default: every CPU this process has) and averaged in
+    image order, so the means do not depend on the worker count.
+    """
     if not pairs:
         raise ExposureError("the exposure check needs at least one image pair")
-    out: dict[str, dict[int, bool]] = {}
+    prepared = {}
     for name, attrs in rankings.items():
         attrs = np.asarray(attrs, dtype=np.float64)
         if attrs.ndim == 1:  # a model-free ranking, one map for every pair
             attrs = np.repeat(attrs[None, :], len(pairs), axis=0)
         if len(attrs) != len(pairs):
             raise ExposureError(f"ranking '{name}' has {len(attrs)} maps for {len(pairs)} image pairs")
-        per_k = {}
-        for k in ks:
-            ratios = [leaked_part_ratio(p, a, k, tie_seed, sigma) for p, a in zip(pairs, attrs, strict=True)]
-            per_k[int(k)] = float(np.mean(ratios))
-        out[name] = per_k
-    return out
+        prepared[name] = attrs
+    workers = parallel.cpu_count() if workers is None else workers
+    tasks = [(name, int(k), start, stop) for name in prepared for k in ks
+             for start, stop in parallel.blocks(len(pairs), workers)]
+    collected: dict[str, dict[int, list[float]]] = {name: {int(k): [] for k in ks} for name in prepared}
+    shared = (pairs, prepared, tie_seed, sigma)
+    with closing(parallel.ordered_map(_block_ratios, shared, tasks, workers=workers)) as results:
+        for (name, k, _, _), ratios in zip(tasks, results, strict=True):
+            collected[name][k].extend(ratios)
+    return {name: {k: float(np.mean(ratios)) for k, ratios in per_k.items()} for name, per_k in collected.items()}
 
 
 def exposure_flags(ratios: Mapping[str, Mapping[int, float]], min_ratio: float) -> dict[str, dict[int, bool]]:

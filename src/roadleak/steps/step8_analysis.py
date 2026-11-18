@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import closing
 from dataclasses import asdict
 from itertools import combinations
 from pathlib import Path
@@ -11,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
-from roadleak import paths, stats
+from roadleak import parallel, paths, stats
 from roadleak.imputation import leaked_part_size
 from roadleak.provenance.gitio import git_ok, path_hash, show
 from roadleak.provenance.lock.read import DeltaLockValues
@@ -106,44 +107,66 @@ def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, 
     return pd.concat(frames, ignore_index=True), map_hashes
 
 
-def _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes):
+def _block_leak_sizes(shared: tuple, task: tuple[int, int, int]) -> tuple[list[float], list[tuple[int, int]]]:
+    """Mean leak size over the summary k for pairs[start:stop] under map set `index`, and the (photo, k) zeroed."""
+    pairs, map_sets, summary, tie_seed, sigma, patch, patch_size = shared
+    index, start, stop = task
+    values, zeroed = [], []
+    for pair, attr in zip(pairs[start:stop], map_sets[index][start:stop], strict=True):
+        ratios = []
+        for k in summary:
+            idx = erased_region(attr, k, tie_seed, pair.id).idx
+            if patch[idx].sum() < patch_size:
+                ratios.append(leaked_part_size(pair, idx, sigma))
+            else:
+                ratios.append(0.0)
+                zeroed.append((pair.id, k))
+        values.append(float(np.mean(ratios)))
+    return values, zeroed
+
+
+def _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes, *, workers=None):
+    """Per photo, the leak size averaged over the summary k, for every scored map set.
+
+    Each distinct map set (by sha256) is measured once, by `roadleak.parallel` workers over blocks of photos; the
+    values come back in photo order, so they do not depend on the worker count.
+    """
     height, width = pairs[0].clean.shape[-2:]
     patch = np.zeros((height, width), dtype=bool)
     patch[shortcut_slices(descriptor, height, width)] = True
     patch = patch.ravel()
     patch_size = int(patch.sum())
     tie_seed, sigma = int(v1["tie_seed"]), float(v1["sigma"])
-    shared = {}
-    # (map sha256, photo, k) whose leak size is 0 because the erased region covers the whole watermark patch.
-    zeroed = set()
     frames = {role: {name: [] for name in names}
               for role, names in ((MAIN, methods), (NEGATIVE, CONTROL_RANKINGS))}
+    placed, distinct, map_sets = [], {}, []  # (role, name, model id, sha256); sha256 -> index into map_sets
     for model in models:
-        print(f"{model.id}: measuring leak sizes on the saved masks", flush=True)
         rankings = {item.name: item for item in load_rankings(run, model.id)}
         for name in frames[model.role]:
             item = rankings[name]
             if item.sha256 != map_hashes[model.id, name] or len(item.maps) != len(pairs):
                 raise AnalysisError(f"{model.id}/{name}: saved maps differ from the scored masks.")
-            if item.sha256 not in shared:
-                values = []
-                for pair, attr in zip(pairs, item.maps, strict=True):
-                    ratios = []
-                    for k in summary:
-                        idx = erased_region(attr, k, tie_seed, pair.id).idx
-                        if patch[idx].sum() < patch_size:
-                            ratios.append(leaked_part_size(pair, idx, sigma))
-                        else:
-                            ratios.append(0.0)
-                            zeroed.add((item.sha256, pair.id, k))
-                    values.append(float(np.mean(ratios)))
-                if name in CONTROL_RANKINGS:
-                    shared[item.sha256] = values
-            else:
-                values = shared[item.sha256]
-            frames[model.role][name].append(pd.DataFrame({
-                "model_id": model.id, "pair_id": [pair.id for pair in pairs], "ratio": values,
-            }))
+            if item.sha256 not in distinct:
+                distinct[item.sha256] = len(map_sets)
+                map_sets.append(item.maps)
+            placed.append((model.role, name, model.id, item.sha256))
+    print(f"measuring leak sizes on {len(map_sets)} saved map sets", flush=True)
+    workers = parallel.cpu_count() if workers is None else workers
+    tasks = [(index, start, stop) for index in range(len(map_sets))
+             for start, stop in parallel.blocks(len(pairs), workers)]
+    values = [[] for _ in map_sets]
+    # (map sha256, photo, k) whose leak size is 0 because the erased region covers the whole watermark patch.
+    zeroed = set()
+    hashes = list(distinct)
+    shared = (pairs, map_sets, summary, tie_seed, sigma, patch, patch_size)
+    with closing(parallel.ordered_map(_block_leak_sizes, shared, tasks, workers=workers)) as results:
+        for (index, _, _), (block_values, block_zeroed) in zip(tasks, results, strict=True):
+            values[index].extend(block_values)
+            zeroed.update((hashes[index], photo, k) for photo, k in block_zeroed)
+    for role, name, model_id, sha256 in placed:
+        frames[role][name].append(pd.DataFrame({
+            "model_id": model_id, "pair_id": [pair.id for pair in pairs], "ratio": values[distinct[sha256]],
+        }))
     sizes = {role: {name: pd.concat(parts, ignore_index=True) for name, parts in by_name.items()}
              for role, by_name in frames.items()}
     erased = {

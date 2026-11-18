@@ -15,6 +15,10 @@
 # the partition or time with SBATCH_PARTITION / SBATCH_TIMELIMIT, e.g. SBATCH_PARTITION=debug_ce_ugrad for a short
 # check. Pin every job to one node with NODELIST (e.g. NODELIST=moana-y5) so Step 5 and Step 7 run on the same GPU
 # model.
+#
+# A GPU job asks for GPU_CPUS CPUs (default 16) and GPU_MEM memory (default 32G). The Steps use every CPU the job gets
+# (src/roadleak/parallel.py) and their results do not depend on the count, so raise GPU_CPUS when the node has spare
+# CPUs and lower it when the job waits for them; a run can change it between jobs.
 
 set -euo pipefail
 
@@ -28,12 +32,19 @@ done
 mkdir -p logs/slurm
 
 previous=""
+GPU_CPUS=${GPU_CPUS:-16}
+GPU_MEM=${GPU_MEM:-32G}
+if ! [[ $GPU_CPUS =~ ^[1-9][0-9]*$ ]]; then
+  echo "GPU_CPUS must be a positive integer, got '$GPU_CPUS'" >&2
+  exit 2
+fi
+gpu_resources=(--gres=gpu:1 --cpus-per-task="$GPU_CPUS" --mem="$GPU_MEM")
 submit() {
-  # Moana rejects a job without a GPU that asks for more than one CPU. A GPU job takes 8 CPUs through
-  # --cpus-per-task: --cpus-per-gpu and --mem-per-gpu would clash with the --cpus-per-task and --mem in step.sbatch.
+  # Moana rejects a job without a GPU that asks for more than one CPU. --cpus-per-gpu and --mem-per-gpu would clash
+  # with the --cpus-per-task and --mem in step.sbatch, so a GPU job states both.
   local step=$1 resources=(--cpus-per-task=1)
   case $step in
-    step3 | step4 | step5 | step7) resources=(--gres=gpu:1 --cpus-per-task=8) ;;
+    step3 | step4 | step5 | step7) resources=("${gpu_resources[@]}") ;;
   esac
   [[ -n ${NODELIST:-} ]] && resources+=(--nodelist="$NODELIST")
   local after=()
@@ -67,7 +78,7 @@ case $stage in
   e2e)
     # One job runs every Step. E2E_JOBS jobs are chained with afternotok, so a job cut at the time limit is followed
     # by one that resumes, and the rest are cancelled once a job succeeds.
-    resources=(--gres=gpu:1 --cpus-per-task=8)
+    resources=("${gpu_resources[@]}")
     [[ -n ${NODELIST:-} ]] && resources+=(--nodelist="$NODELIST")
     for ((i = 1; i <= ${E2E_JOBS:-3}; i++)); do
       after=()
