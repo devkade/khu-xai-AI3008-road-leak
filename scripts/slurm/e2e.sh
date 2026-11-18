@@ -1,16 +1,19 @@
 #!/bin/bash
 # Step 0–9 of docs/runbook.md for one run in one GPU job, with the runbook's commits and tags between the Steps.
 # Run it in a worktree on a branch of its own: it commits configs/prereg.yaml and out/$RUN, tags
-# runs/$RUN/{prereg-v1,prereg-v2,delta-lock}, and pushes only runs/$RUN/delta-lock to origin (Step 7 checks the
-# tag there, docs/experiment.md 3.2절). Nothing else is pushed.
+# runs/$RUN/{prereg-v1,prereg-v2,delta-lock}, and pushes those three tags to origin after Step 6: Step 7 and CI check
+# delta-lock there, and the check reads prereg-v1 and prereg-v2 (docs/experiment.md 3.2절, docs/runbook.md Step 6).
+# Nothing else is pushed.
 #
 #   scripts/slurm/submit.sh e2e   submit; E2E_JOBS jobs (default 3) chained with afternotok resume past the 1-day limit
 #   bash scripts/slurm/e2e.sh     inside a GPU allocation
 #
 # A Step whose provenance file exists is skipped, and so is a commit or tag already made, so running it again
-# resumes where it stopped; the Steps themselves resume training and scoring. The pilot draft
-# out/$RUN/pilot/prereg-v2.yaml goes into configs/prereg.yaml without the review the runbook asks for: review the
-# prereg-v2 commit afterwards. Paths come from RUN, DATA_DIR, CHECKPOINTS, ROAD_REFERENCE, PY (docs/runbook.md 실행 준비).
+# resumes where it stopped; the Steps themselves resume training and scoring. A job that fails for any reason but
+# the time limit (SIGTERM, exit 143) cancels the e2e jobs chained behind it, which would only repeat the failure.
+# The pilot draft out/$RUN/pilot/prereg-v2.yaml goes into configs/prereg.yaml without the review the runbook asks
+# for: review the prereg-v2 commit afterwards. Paths come from RUN, DATA_DIR, CHECKPOINTS, ROAD_REFERENCE, PY
+# (docs/runbook.md 실행 준비).
 #
 #SBATCH --job-name=roadleak-e2e
 #SBATCH --partition=batch_ce_ugrad
@@ -21,6 +24,18 @@
 #SBATCH --output=logs/slurm/%x-%j.out
 
 set -euo pipefail
+
+# submit.sh chains the jobs with afternotok, so every failure starts the next one. Only a job cut at the time limit
+# should be resumed; another failure would repeat with the same input, so cancel the jobs still waiting behind this.
+trap 'exit 143' TERM
+cancel_chain() {
+  local status=$?
+  if ((status != 0 && status != 143)) && [[ ${SLURM_JOB_NAME:-} == roadleak-*e2e ]]; then
+    echo "== e2e failed with exit $status: cancelling the pending $SLURM_JOB_NAME jobs" >&2
+    scancel --name="$SLURM_JOB_NAME" --user="$(id -un)" --state=PENDING || true
+  fi
+}
+trap cancel_chain EXIT
 
 if [[ ! -d src/roadleak ]]; then
   echo "run from the repository root (now $PWD)" >&2
@@ -125,10 +140,11 @@ if ! tagged delta-lock; then
   record "$RUN Step 6 비교 기준 잠금" "$out/lock.json" "$out/provenance"
   tag delta-lock
 fi
-lock=$(tag_ref delta-lock)
-if [[ -z $(git ls-remote --tags origin "refs/tags/$lock") ]]; then
-  git push origin "refs/tags/$lock"
-fi
+refs=()
+for name in prereg-v1 prereg-v2 delta-lock; do
+  refs+=("refs/tags/$(tag_ref "$name")")
+done
+git push origin "${refs[@]}" # a tag origin already has at the same commit is left as it is
 "$PY" -m roadleak.steps.step6_run --run "$RUN" --verify
 
 if ! committed scores/actual/manifest.json; then
