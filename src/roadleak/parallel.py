@@ -12,6 +12,10 @@ The worker count follows the machine, never a number in the code:
     otherwise                the CPUs this process may run on (`os.sched_getaffinity`): a Slurm job's allocation
     not Linux                one, in this process (fork is unsafe once macOS frameworks such as Metal are loaded)
 
+Each worker runs its BLAS, OpenMP and torch thread pools with one thread. Without that every worker would inherit the
+parent's pool size (`OMP_NUM_THREADS` is the job's CPU count), n workers would start n times that many threads, and a
+GNU OpenMP pool the parent used before the fork can hang a child that enters it.
+
 A worker that dies (out of memory, killed) stops the call with `ParallelError` instead of hanging; nothing the caller
 writes after collecting the results has been written, so the same command resumes.
 """
@@ -27,6 +31,8 @@ from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from itertools import islice
 from typing import Any
+
+from threadpoolctl import threadpool_limits
 
 CPUS_ENV = "ROADLEAK_CPUS"
 
@@ -64,6 +70,12 @@ _UNSET = object()
 _shared: Any = _UNSET  # what forked workers read; set only while an ordered_map with workers is running
 
 
+def _one_thread_per_pool() -> None:
+    threadpool_limits(1)
+    if "torch" in sys.modules:
+        sys.modules["torch"].set_num_threads(1)
+
+
 def _call[T, R](fn: Callable[[Any, T], R], task: T) -> R:
     return fn(_shared, task)
 
@@ -89,7 +101,7 @@ def ordered_map[S, T, R](
     if _shared is not _UNSET:
         raise ParallelError("ordered_map with workers cannot run inside another one")
     _shared = shared
-    executor = ProcessPoolExecutor(n, mp_context=multiprocessing.get_context("fork"))
+    executor = ProcessPoolExecutor(n, mp_context=multiprocessing.get_context("fork"), initializer=_one_thread_per_pool)
     try:
         remaining = iter(tasks)
         pending = deque(executor.submit(_call, fn, task) for task in islice(remaining, 2 * n))

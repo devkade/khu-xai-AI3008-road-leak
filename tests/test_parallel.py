@@ -2,12 +2,15 @@
 
 import os
 import signal
+import sys
 import threading
 from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
+import torch
+from threadpoolctl import threadpool_info
 
 from roadleak import parallel
 from roadleak.attribution.model_free import shortcut_first_map
@@ -15,6 +18,9 @@ from roadleak.scoring.key import AttributionMaps
 from roadleak.steps import step8_analysis
 from roadleak.steps.step2_exposure import mean_leak_to_noise
 from roadleak.types import ShortcutDescriptor
+
+# Off Linux ordered_map runs every task in this process, so a test of the workers would test the caller instead.
+linux_only = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="workers fork only on Linux")
 
 
 def scaled(shared, task):
@@ -47,6 +53,7 @@ def dies_on_three(_shared, task):
     return task
 
 
+@linux_only
 def test_a_killed_worker_stops_the_call_instead_of_hanging():
     with pytest.raises(parallel.ParallelError, match="worker process died"):
         list(parallel.ordered_map(dies_on_three, None, range(10), workers=2))
@@ -61,6 +68,23 @@ def test_closing_early_releases_the_workers():
     assert list(parallel.ordered_map(scaled, {"scale": int, "offset": 5}, range(3), workers=3)) == [5, 6, 7]
 
 
+def thread_counts(_shared, _task):
+    return torch.get_num_threads(), max((pool["num_threads"] for pool in threadpool_info()), default=1)
+
+
+@linux_only
+def test_each_worker_runs_its_thread_pools_with_one_thread():
+    """n workers that each inherit the job's thread count would start n times the CPUs the job was given."""
+    before = torch.get_num_threads()
+    torch.set_num_threads(3)
+    try:
+        assert set(parallel.ordered_map(thread_counts, None, range(6), workers=2)) == {(1, 1)}
+        assert torch.get_num_threads() == 3  # the caller keeps its own threads
+    finally:
+        torch.set_num_threads(before)
+
+
+@linux_only
 def test_the_worker_count_follows_the_environment_or_the_cpus_given(monkeypatch):
     monkeypatch.delenv(parallel.CPUS_ENV, raising=False)
     assert parallel.cpu_count() == len(os.sched_getaffinity(0))
