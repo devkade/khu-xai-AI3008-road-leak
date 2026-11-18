@@ -7,13 +7,19 @@ Resume rules for a cell:
 
 The loop owns the erased region, the stored noise and the counterfactual imputation. An imputation object only ever
 receives the finished z_cf, so both imputations share one epsilon by construction. float32 appears on one line.
+
+The fills of a k are built in forked processes, one block of image pairs each, and come back in pair order; the model
+then scores them in the parent. Every fill is a function of its own (pair, k, noise seed), so the rows are bit for
+bit the ones a single process writes.
 """
 
 from __future__ import annotations
 
 import io
-from collections.abc import Sequence
-from typing import overload
+import multiprocessing
+import os
+from collections.abc import Iterable, Sequence
+from typing import Any, overload
 
 import numpy as np
 import pandas as pd
@@ -92,6 +98,40 @@ def require_counterfactual_cell(run, model, pairs, maps, noise_seed, spec) -> No
         raise StaleCell(f"counterfactual cell {path.name} is missing; finish Step 5 with the same inputs first")
 
 
+def fill_workers() -> int:
+    """Processes that build the fills: the CPUs this process may run on, which in a Slurm job is its allocation."""
+    return len(os.sched_getaffinity(0))
+
+
+# The cell a fill worker reads. Filled before the fork, so workers inherit the pairs, maps and imputation instead of
+# receiving pickles of them (a DeltaLockClearance and an ImagePair are not built to travel).
+_CELL: dict[str, Any] = {}
+
+
+def _fills(task: tuple[int, int, int]) -> tuple[np.ndarray, list[int], Any]:
+    """Fills of pairs[start:stop] at k, their erased pixel counts, and the imputation's tally for them."""
+    k, start, stop = task
+    pairs, maps, imputation = _CELL["pairs"], _CELL["maps"], _CELL["imputation"]
+    noise_seed, spec = _CELL["noise_seed"], _CELL["spec"]
+    fills, counts = [], []
+    for pair, attr in zip(pairs[start:stop], maps.maps[start:stop], strict=True):
+        region = erased_region(attr, k, spec.tie_seed, pair.id)
+        noise = draw_stored_noise(noise_seed, pair.id, k, pair.clean.shape[0], len(region.idx))
+        z_cf = counterfactual_imputation(pair, region, noise, spec.sigma)
+        imputed = imputation.apply(pair, region, z_cf)
+        c = imputed.shape[0]
+        keep = np.ones(imputed.shape[1] * imputed.shape[2], bool)
+        keep[region.idx] = False
+        if imputed.dtype != np.float64:
+            raise ValueError(f"imputation '{imputation.label}' did not return float64")
+        if not np.array_equal(imputed.reshape(c, -1)[:, keep], pair.shortcut.reshape(c, -1)[:, keep]):
+            raise ValueError(f"imputation '{imputation.label}' changed the kept region")
+        fills.append(imputed)
+        counts.append(len(region.idx))
+    tally = imputation.take_tally() if isinstance(imputation, LeakedImputation) else None
+    return np.stack(fills), counts, tally
+
+
 def _score_cell(
     model: Model,
     pairs: Sequence[ImagePair],
@@ -99,32 +139,62 @@ def _score_cell(
     imputation: Imputation,
     noise_seed: int,
     spec: RoadSpec,
+    *,
+    workers: int | None = None,
 ) -> pd.DataFrame:
+    """One cell's rows. `workers` processes build the fills (default `fill_workers()`); 1 builds them here."""
+    workers = fill_workers() if workers is None else workers
+    if len(maps.maps) != len(pairs):
+        raise ValueError(f"ranking '{maps.name}' has {len(maps.maps)} maps for {len(pairs)} image pairs")
+    if not pairs or workers < 1:
+        raise ValueError(f"a cell needs image pairs and at least one fill worker (pairs {len(pairs)}, workers {workers})")
+    n = len(pairs)
+    block = -(-n // workers)
+    tasks = [(k, start, min(start + block, n)) for k in spec.ks for start in range(0, n, block)]
+    leaked = isinstance(imputation, LeakedImputation)
+    # Set the tally aside so the forked copies start empty; each block's tally is merged back as it arrives.
+    held = imputation.take_tally() if leaked else None
+    _CELL.update(pairs=pairs, maps=maps, imputation=imputation, noise_seed=noise_seed, spec=spec)
+    try:
+        if workers > 1:
+            with multiprocessing.get_context("fork").Pool(workers) as pool:
+                return _rows(model, pairs, maps, imputation, noise_seed, spec, pool.imap(_fills, tasks))
+        return _rows(model, pairs, maps, imputation, noise_seed, spec, map(_fills, tasks))
+    finally:
+        _CELL.clear()
+        if leaked:
+            imputation.add_tally(held)
+
+
+def _rows(
+    model: Model,
+    pairs: Sequence[ImagePair],
+    maps: AttributionMaps,
+    imputation: Imputation,
+    noise_seed: int,
+    spec: RoadSpec,
+    blocks: Iterable[tuple[np.ndarray, list[int], Any]],
+) -> pd.DataFrame:
+    """Score the fills `blocks` yields, k after k and in pair order within each k."""
+    blocks = iter(blocks)
     rows: list[tuple] = []
     for k in spec.ks:
-        batch_z, meta = [], []
-        for pair, attr in zip(pairs, maps.maps, strict=True):
-            region = erased_region(attr, k, spec.tie_seed, pair.id)
-            noise = draw_stored_noise(noise_seed, pair.id, k, pair.clean.shape[0], len(region.idx))
-            z_cf = counterfactual_imputation(pair, region, noise, spec.sigma)
-            imputed = imputation.apply(pair, region, z_cf)
-            c = imputed.shape[0]
-            keep = np.ones(imputed.shape[1] * imputed.shape[2], bool)
-            keep[region.idx] = False
-            if imputed.dtype != np.float64:
-                raise ValueError(f"imputation '{imputation.label}' did not return float64")
-            if not np.array_equal(imputed.reshape(c, -1)[:, keep], pair.shortcut.reshape(c, -1)[:, keep]):
-                raise ValueError(f"imputation '{imputation.label}' changed the kept region")
-            batch_z.append(imputed)
-            meta.append((pair, len(region.idx)))
+        fills, counts = [], []
+        while len(counts) < len(pairs):
+            block, block_counts, tally = next(blocks)
+            fills.append(block)
+            counts.extend(block_counts)
+            if tally is not None:
+                imputation.add_tally(tally)
+        batch_z = np.concatenate(fills)
         probs = []
         for i in range(0, len(batch_z), spec.batch):
-            x = np.stack(batch_z[i : i + spec.batch]).astype(np.float32)  # the only float32 cast
+            x = batch_z[i : i + spec.batch].astype(np.float32)  # the only float32 cast
             probs.append(np.asarray(model.predict(x), dtype=np.float64))
         p = np.concatenate(probs)
         if not np.isfinite(p).all():
             raise ValueError("the model returned non-finite probabilities")
-        for (pair, n), pi in zip(meta, p, strict=True):
+        for pair, n, pi in zip(pairs, counts, p, strict=True):
             rows.append(
                 RoadRow(
                     model.id, model.role.value, noise_seed, maps.name, imputation.label, k, pair.id, n,

@@ -81,6 +81,19 @@ class LeakedImputation(ABC):
     def descriptor(self) -> dict[str, Any]:
         return {"kind": "leaked", "label": self.label, "lock_commit": self.lock_commit, **self.params()}
 
+    def take_tally(self) -> Any:
+        """What `apply` has counted since the last call, then cleared; None when this imputation counts nothing.
+
+        The scoring loop fills in forked processes, each on its own copy of this object, and merges every copy's
+        tally back into the original with `add_tally`.
+        """
+        return None
+
+    def add_tally(self, tally: Any) -> None:
+        """Merge a tally from `take_tally`."""
+        if tally is not None:
+            raise TypeError(f"{type(self).__name__} counts nothing, so it cannot merge {tally!r}")
+
 
 def leaked_part_size(pair: ImagePair, idx: np.ndarray, sigma: float) -> float:
     """The leaked part L_M(delta) over the noise, as a ratio (Step 2). Scalar only; the array stays here.
