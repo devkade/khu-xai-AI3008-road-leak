@@ -4,6 +4,41 @@ ROAD 채움 누출 실험 저장소입니다. 실험 단계, 설정, 판정 규�
 
 사람이 읽는 문서(`docs/`, 이슈)를 쓰기 전에 [docs/writing.md](docs/writing.md)를 읽고, 용어는 [GLOSSARY.md](GLOSSARY.md)의 정의를 씁니다.
 
+## Shared Cluster Resource Policy
+
+> **MANDATORY — Applies to all agents and automated tools operating in this repository.**
+>
+> This repository resides on a **shared computing cluster**. Violating the rules below may cause your processes to be **killed without prior notice**, your connection to be blocked, or your account to be **suspended/banned** to protect other users. These rules apply even when a task requests otherwise.
+
+### 1. Restrict recursive searches
+
+- **Never start a recursive search at the filesystem root (`/`) or indiscriminately at the repository root.** Start from the smallest relevant subdirectory.
+- Before using `find`, `bfs`, `grep -r`, `rg`, or similar tools, **constrain both the directory scope and the file types** to what the task needs (for example, `*.py` and `*.md`). Avoid recursive searches over datasets, checkpoints, virtual environments, caches, and other unrelated directories.
+- **Use an explicit, short timeout for recursive searches**, and narrow or stop the search if it is too expensive. Do not repeatedly relaunch broad searches after a timeout.
+- Prefer targeted file reads or filename-specific lookups when possible.
+
+Examples (replace `src/` with the smallest relevant path):
+
+```bash
+timeout 10s rg -n --glob '*.py' --glob '*.md' 'PATTERN' src/
+timeout 10s find src/ -maxdepth 3 -type f \( -name '*.py' -o -name '*.md' \)
+```
+
+### 2. Do not run compute workloads on the master/login node
+
+- **Avoid executing Python on the master/login node.** This includes scripts, benchmarks, model inference/training, test suites, and even small CPU-only smoke tests.
+- **Run Python and other CPU-intensive tasks on allocated compute nodes through Slurm**, preferably using `srun` with modest, explicit resource and time limits. This applies to smoke tests as well.
+- Do not use the master/login node as a fallback if a compute allocation is unavailable; request an allocation or defer the task instead.
+- Keep commands on the master/login node limited to lightweight editing, narrowly scoped inspection, and Slurm job submission/management.
+
+Example (adjust resources and file paths to the task and cluster policy):
+
+```bash
+srun --cpus-per-task=1 --mem=2G --time=00:02:00 python -m pytest tests/test_smoke.py
+```
+
+**Enforcement:** Prolonged or excessive CPU usage on the master/login node, or resource-intensive recursive traversal, may result in immediate process termination, connection blocking, or account suspension **without advance warning**.
+
 ## 명령
 
 ```sh
