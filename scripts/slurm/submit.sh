@@ -77,7 +77,7 @@ case $stage in
     ;;
   e2e)
     # One job runs every Step. E2E_JOBS jobs are chained with afternotok, so a job cut at the time limit is followed
-    # by one that resumes, and the rest are cancelled once a job succeeds.
+    # by one that resumes. The rest are cancelled once a job succeeds, or by e2e.sh when it fails another way.
     resources=("${gpu_resources[@]}")
     [[ -n ${NODELIST:-} ]] && resources+=(--nodelist="$NODELIST")
     for ((i = 1; i <= ${E2E_JOBS:-3}; i++)); do

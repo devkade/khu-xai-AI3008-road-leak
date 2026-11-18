@@ -86,7 +86,8 @@ def new_repo(path: Path, *, with_remote: bool = True) -> Path:
     if path.exists():
         shutil.rmtree(path)
     path.mkdir(parents=True)
-    git(path, "init", "-q", "-b", "main")
+    git(path, "init", "-q")  # `init -b` needs git 2.28; Moana has 2.25
+    git(path, "symbolic-ref", "HEAD", "refs/heads/main")
     git(path, "config", "user.email", "toy@example.com")
     git(path, "config", "user.name", "toy")
     shutil.copy(REAL_REPO / ".gitignore", path / ".gitignore")
