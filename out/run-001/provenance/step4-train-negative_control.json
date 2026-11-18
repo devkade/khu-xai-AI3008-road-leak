@@ -1,0 +1,71 @@
+{
+  "argv": [
+    "train",
+    "--role",
+    "negative_control",
+    "--run",
+    "run-001",
+    "--data-root",
+    "/data/woghd813/datasets/cifar10",
+    "--checkpoints",
+    "/data/woghd813/roadleak-main/storage/run-001/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 2080 Ti",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-train-negative_control-20261118T122232130146Z-29035.jsonl",
+  "events_sha256": "f8e741872e9cb14a1340749c288e669e18ffc02f00ce113bb1f7474a0b2c0a8c",
+  "facts": {
+    "models": {
+      "negative_control-100": {
+        "epochs_completed": 40,
+        "eval_sha256": "26c197197732eb82c161f9b33f74d3b3815b73fa1ef38440413e88d34c9780a0",
+        "log_sha256": "0de86cb6bfeabfc7b647b68416a253a4339c4d8545c03866a2646fa8fd5321ed",
+        "planned_epochs": 40
+      },
+      "negative_control-101": {
+        "epochs_completed": 40,
+        "eval_sha256": "a016b0ede0fefa03bdd6f465e4fcee5bf3c47d92022a5d64b07e80f6ea0d1686",
+        "log_sha256": "b031d4258c6988987c990c7e0465f01c677b85545ba316953bdf2e93697f6218",
+        "planned_epochs": 40
+      },
+      "negative_control-102": {
+        "epochs_completed": 40,
+        "eval_sha256": "767dad811097c7a3e9b0bd77e98bd5590a3c343014e7aa652aa0446c0b54c24e",
+        "log_sha256": "8d0388610b0f38e3e5934c856738d078525deeeb779536008d1d97548ee6563b",
+        "planned_epochs": 40
+      },
+      "negative_control-103": {
+        "epochs_completed": 40,
+        "eval_sha256": "8dbf7e95b93eb8285371ff7d2d12f077aabab0b0afd8f84b72e3c872051154e2",
+        "log_sha256": "31a13016e5ec1e02a0d0d1945fbfcf3b72f964a5659bdd02e335bf97781c68e5",
+        "planned_epochs": 40
+      }
+    }
+  },
+  "finished_at": "2026-11-18T13:17:41+00:00",
+  "head": "5046ff036d8ac25e3cbb887689c84396556cb9d2",
+  "host": "moana-u8",
+  "label": "step4-train-negative_control",
+  "log": "logs/step4-train-negative_control-20261118T122232130146Z-29035.log",
+  "log_sha256": "9d34864b1047ed7504d2cfcfed4355642e65afcb6112b612aa511b93eadfc71c",
+  "run": "run-001",
+  "slurm_job_id": "221065",
+  "started_at": "2026-11-18T12:22:32+00:00"
+}
