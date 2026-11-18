@@ -92,7 +92,7 @@ git add -- "out/$RUN/maps" "out/$RUN/pairs.json" "out/$RUN/scores/counterfactual
 git commit -m "$RUN Step 5 점수 목록과 확실한 순위 쌍 기록"
 ```
 
-**Step 6**은 `lock.json`을 생성합니다. 검토하고 커밋한 뒤 `delta-lock` 태그를 `origin`에 올립니다. `--verify`를 실행하기 전에 `git status --short`로 미커밋 변경이 없는지 확인합니다.
+**Step 6**은 `lock.json`을 생성합니다. 검토하고 커밋한 뒤 `delta-lock` 태그를 `prereg-v1`, `prereg-v2` 태그와 함께 `origin`에 올립니다. Step 7과 CI는 `origin`의 `delta-lock`을 확인하고, 그 검사는 두 prereg 태그도 읽습니다. `--verify`를 실행하기 전에 `git status --short`로 미커밋 변경이 없는지 확인합니다.
 
 현재 잠금에는 Step 7 명령의 진입점도 들어갑니다. 이 버전으로 새 실험을 시작하고 Step 6에서 잠급니다.
 
@@ -101,11 +101,11 @@ git commit -m "$RUN Step 5 점수 목록과 확실한 순위 쌍 기록"
 git add -- "out/$RUN/lock.json" "out/$RUN/provenance"
 git commit -m "$RUN Step 6 비교 기준 잠금"
 git tag "runs/$RUN/delta-lock"
-git push origin "refs/tags/runs/$RUN/delta-lock"
+git push origin "refs/tags/runs/$RUN/prereg-v1" "refs/tags/runs/$RUN/prereg-v2" "refs/tags/runs/$RUN/delta-lock"
 "$PY" -m roadleak.steps.step6_run --run "$RUN" --verify
 ```
 
-다른 복제본에서 이어서 실행할 경우 실행 브랜치의 커밋과 `prereg-v1`, `prereg-v2` 태그도 공유합니다. 태그는 Git에 기록되지 않은 Parquet, 맵, 모델 가중치를 옮겨 주지 않으므로 이 파일들의 공유 경로를 별도로 확인합니다.
+다른 복제본에서 이어서 실행할 경우 실행 브랜치의 커밋도 공유합니다. 태그는 Git에 기록되지 않은 Parquet, 맵, 모델 가중치를 옮겨 주지 않으므로 이 파일들의 공유 경로를 별도로 확인합니다.
 
 **Step 7**은 잠금 확인을 통과한 뒤 번짐을 반영한 채움(actual imputation)의 점수를 계산합니다. Step 8이 읽을 점수 목록을 커밋합니다.
 
