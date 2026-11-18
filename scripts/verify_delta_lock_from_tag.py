@@ -3,7 +3,11 @@
 CI calls this before Step 7. A Step 7 author can edit the working-tree `provenance/lock/verify.py`, but this script
 imports the tagged code instead, so a weakened verifier cannot make CI green. It never writes to the repository.
 
-Exit 0 when there is nothing to check (no tag) or every locked run passes. Exit 1 on a failure or a broken setup.
+A tagged run whose `out/<run>/` this checkout does not hold is skipped: the tags reach every clone, but a branch
+without the run's directory has no Step 7 of it to guard. Any file of the run, committed or on disk, brings it back.
+
+Exit 0 when there is nothing to check (no tag, or no tagged run here) or every locked run passes. Exit 1 on a failure
+or a broken setup.
 """
 
 from __future__ import annotations
@@ -33,6 +37,14 @@ def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProce
     return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=check)
 
 
+def holds(repo: Path, name: str) -> bool:
+    """Whether HEAD or the working tree has anything under out/<name>/."""
+    directory = repo / "out" / name
+    if directory.is_dir() and any(directory.iterdir()):
+        return True
+    return git(repo, "cat-file", "-e", f"HEAD:out/{name}", check=False).returncode == 0
+
+
 def main() -> int:
     repo = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").stdout.strip())
     tags = git(repo, "tag", "--list", TAG, "runs/*/delta-lock").stdout.split()
@@ -60,6 +72,9 @@ def main() -> int:
             subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True)
             env = dict(os.environ, PYTHONPATH=str(Path(tmp) / "src"))
             for name in names:
+                if not holds(repo, name):
+                    print(f"out/{name} is not in this checkout, so it has no Step 7 here to guard: skipped")
+                    continue
                 print(f"verifying out/{name} with the verifier from tag {tag}")
                 probe = subprocess.run([sys.executable, "-c", PROBE, name, str(repo)], cwd=repo, env=env,
                                        capture_output=True, text=True, check=False)
