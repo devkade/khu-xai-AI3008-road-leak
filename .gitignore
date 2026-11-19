@@ -10,6 +10,9 @@ data/
 storage/
 # Slurm job logs (scripts/slurm)
 /logs/
+# Per-user temp dirs from pytest/torchinductor when TMPDIR points at the repo
+/pytest-of-*/
+/torchinductor_*/
 
 # Experiment outputs: only small text results are committed.
 # Checkpoints, maps and fills go to shared storage with a sha256 manifest in out/.

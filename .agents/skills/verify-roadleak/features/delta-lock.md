@@ -40,7 +40,7 @@ Preconditions: `tests/lockworld.py`의 `build_lock_ready_repo`가 만드는 임�
 
 ## Gotchas
 
-- CI는 태그의 검사기를 돌립니다. 태그가 없는 저장소(지금 저장소)에서는 아무것도 하지 않고 0으로 끝납니다.
+- CI는 태그의 검사기를 돌립니다. 태그가 없는 저장소에서는 아무것도 하지 않고 0으로 끝납니다. 태그가 있어도 체크아웃에 `out/<run>/`이 전혀 없는 run(그 run의 브랜치가 아닌 main, 기능 PR)은 건너뜁니다. 그 run의 파일이 커밋이나 디스크에 하나라도 있으면 검사합니다.
 - 잠금이 덮는 코드는 `paths.LOCKED_PATHS`가 정합니다. 지금은 `types.py`, `imputation/`, `scoring/`, `steps/step7/`, `stats.py`, `steps/step9_verdict.py`, `run_step7.py`입니다. `provenance/`는 잠그지 않습니다. 검사기가 자기 자신을 잠글 수 없으므로, `verify.py`를 약하게 고치는 것은 구조가 아니라 절차(작성자 분리, CI, 리뷰)로 막습니다(#19).
 - 실제 저장소에서 이 drive를 돌리지 않습니다. `delta-lock` 태그는 push하면 되돌리기 어렵습니다.
 - `Sneaky`는 actual imputation이 아닙니다. 진짜 actual imputation을 만드는 코드는 Step 7 패키지 안에서만 쓸 수 있습니다. `Sneaky`는 `tests/test_scoring.py`에만 있고 이 skill의 drive에는 없습니다.

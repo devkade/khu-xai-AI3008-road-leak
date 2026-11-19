@@ -1,7 +1,8 @@
-"""Drive the gate: the share of images whose prediction changes when the shortcut is removed.
+"""Drive the gate: target-class photos whose prediction changes without the shortcut (main), other-class photos the
+shortcut turns into the target class (negative control).
 
-Measured on the validation split's target-class photos, and compared against the thresholds read from the prereg.
-The alpha rule (docs/experiment.md 5절) is still undecided, so this drive does not pick alpha.
+Measured on the validation split and compared against the thresholds read from the prereg. This drive does not
+pick alpha.
 """
 
 import json
@@ -27,7 +28,7 @@ from roadleak.types import ModelRole
 
 PREREG = Prereg.from_bytes(
     b"gate_main_min: {value: 0.8, status: proposal, step: 0}\n"
-    b"gate_negative_control_max: {value: 0.1, status: proposal, step: 0}\n"
+    b"gate_negative_control_max: {value: 0.05, status: decided, step: 0}\n"
     b"alpha_max_clean_drop: {value: 0.02, status: proposal, step: 0}\n"
     b"alpha_candidates: {value: [0.3, 0.5], status: proposal, step: 0}\n",
     "working copy",
@@ -52,16 +53,24 @@ def main() -> int:
     out = Path(args.out)
     r = Report("gate", out)
     pairs = make_pairs(out, 8)
-    target = gate_pairs(pairs, target_class=3)
+    target = gate_pairs(pairs, ModelRole.MAIN, target_class=3)
+    # The toy predictors answer class 0 or 1; class 1 is the shortcut's class, so the negative control gate takes
+    # target class 1 and the class-3 photos are its other-class photos.
+    others = gate_pairs(pairs, ModelRole.NEGATIVE_CONTROL, target_class=1)
 
-    main_gate = gate_value(reads_the_shortcut, target)
-    neg_gate = gate_value(ignores_the_shortcut, target)
+    main_gate = gate_value(reads_the_shortcut, target, ModelRole.MAIN, 3)
+    neg_gate = gate_value(ignores_the_shortcut, others, ModelRole.NEGATIVE_CONTROL, 1)
+    reader_as_control = gate_value(reads_the_shortcut, others, ModelRole.NEGATIVE_CONTROL, 1)
     r.check("a model that reads the shortcut passes the main threshold", main_gate >= 0.8 and passes(ModelRole.MAIN, main_gate, PREREG),
             f"gate {main_gate:.2f}")
     r.check("a model that ignores the shortcut stays under the negative-control threshold",
-            neg_gate <= 0.1 and passes(ModelRole.NEGATIVE_CONTROL, neg_gate, PREREG), f"gate {neg_gate:.2f}")
+            neg_gate <= 0.05 and passes(ModelRole.NEGATIVE_CONTROL, neg_gate, PREREG), f"gate {neg_gate:.2f}")
+    r.check("a model the shortcut turns into the target class fails the negative-control threshold",
+            not passes(ModelRole.NEGATIVE_CONTROL, reader_as_control, PREREG), f"gate {reader_as_control:.2f}")
     r.check("the gate is a share, so it lies in [0,1]", 0.0 <= main_gate <= 1.0 and 0.0 <= neg_gate <= 1.0)
-    r.check("the gate uses the target class only", all(p.label == 3 for p in target), f"{len(target)} pairs of class 3")
+    r.check("the main gate uses the target class only", all(p.label == 3 for p in target), f"{len(target)} pairs of class 3")
+    r.check("the negative-control gate uses the other classes only", all(p.label != 1 for p in others),
+            f"{len(others)} pairs not of class 1")
 
     threshold_flip = passes(ModelRole.MAIN, 0.79, PREREG)
     r.check("the main threshold is read from the prereg, not hard-coded", not threshold_flip, "0.79 < gate_main_min 0.8")

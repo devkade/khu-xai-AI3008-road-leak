@@ -319,7 +319,7 @@ R1의 측정 방식은 T2에서 나옵니다. 효과를 평균 하나가 아니�
 | 9 | response의 크기 (R2) | 눈가림 규칙 검토 | `AGENTS.md`는 actual imputation을 모델에 넣는 것을 `delta-lock` 뒤에만 허용하므로, response의 크기는 `delta-lock` 전에 확인할 수 없음 | **확인 불가 (구조적)** |
 | 10 | 실제 method의 coverage, gate, counterfactual 점수와 reference order의 일치 | 탐색 스크립트 (ResNet-18 폭 1/4, CPU) | 개발 머신에서 학습이 끝나지 못함. 부록 C | **미완료** |
 | 11 | 의존도 단조 가정 | — | 가정으로 명시. 확장(pc 50, 70, 90%)과 leaked part scale에 따른 변화로 검증할 대상 | 실험에서 검증 |
-| 12 | gate의 정의 | experiment.md 기준표 | "watermark 제거(x′ → x) 시 예측이 바뀌는 비율. 주 조건 ≥ 0.8, 대조군 ≤ 0.1" | 확인됨 |
+| 12 | gate의 정의 | experiment.md 기준표 | "주 조건: 대상 class 사진에서 watermark 제거(x′ → x) 시 예측이 바뀌는 비율 ≥ 0.8. 대조군: 대상 class가 아닌 사진에서 watermark 때문에 예측이 대상 class로 바뀌는 비율 ≤ 0.05". 대조군의 정의는 run-001 뒤에 바꿈(이전: 주 조건과 같은 정의, ≤ 0.1) | 확인됨 |
 | 13 | pc의 정의 | 제안서 7절 | "shortcut과 label의 상관 비율 pc는 100%"로 둠. 대상 class 학습 사진에만 watermark가 있다는 읽기는 이 문서의 해석 | 원문은 **확인됨**, 읽기는 **해석** |
 
 9번은 풀 수 없는 문제입니다. 눈가림 규칙과 충돌하지 않는 사전 확인의 길이 없습니다. experiment.md는 이를 받아들이고, 모델 없는 exposure 확인(Step 2)과 파일럿의 summary range 조건(Step 3)으로 "측정할 수 있는 조건인가"만 사전에 확인합니다. 버림 모델에 actual imputation을 넣어 미리 보는 길은 쓰지 않습니다. 눈가림 규칙을 어기고, 미리 보면 이후의 모든 설계 변경이 response를 본 뒤의 선택이 되기 때문입니다.

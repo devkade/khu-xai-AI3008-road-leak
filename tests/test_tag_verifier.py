@@ -37,6 +37,20 @@ def test_a_locked_repository_passes_with_the_tagged_verifier(world):
     assert "with the verifier from tag delta-lock" in result.stdout
 
 
+def test_a_branch_without_the_locked_run_skips_it(world, tmp_path):
+    """The tags reach every clone; a branch cut before the run (main, a feature PR) holds no out/<run>/ to verify."""
+    root = world.git("rev-list", "--max-parents=0", "HEAD").strip()
+    other = tmp_path / "before-the-run"
+    world.git("worktree", "add", "-q", "--detach", str(other), root)
+    try:
+        result = run_script(other)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "is not in this checkout" in result.stdout and "verifying out/" not in result.stdout
+        assert not (other / "out").exists()
+    finally:
+        world.git("worktree", "remove", "--force", str(other))
+
+
 def test_a_weakened_working_tree_verifier_does_not_hide_a_locked_path_change(world):
     verify = world.repo / "src" / "roadleak" / "provenance" / "lock" / "verify.py"
     original_verify = verify.read_text()

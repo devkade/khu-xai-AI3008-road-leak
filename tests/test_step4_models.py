@@ -137,7 +137,7 @@ def test_training_evaluator_reports_validation_accuracy_by_class_and_the_gate() 
     # The watermark turns a dark photo bright for one pair out of two: gate 0.5.
     pairs = [SimpleNamespace(clean=np.zeros((3, 32, 32)), shortcut=np.ones((3, 32, 32))),
              SimpleNamespace(clean=np.zeros((3, 32, 32)), shortcut=np.zeros((3, 32, 32)))]
-    values = training_evaluator(validation, 3, pairs, batch=4)(predict)
+    values = training_evaluator(validation, 3, (ModelRole.MAIN, pairs), batch=4)(predict)
     # Correct: photo 0 (3->3), 1 (1->3 wrong), 2 (3->3), 3 (1->1), 4 (3->1 wrong), 5 (1->1).
     assert values == {"val_accuracy": 4 / 6, "val_accuracy_target": 2 / 3, "val_accuracy_non_target": 2 / 3, "gate": 0.5}
     assert "gate" not in training_evaluator(validation, 3, None)(predict)

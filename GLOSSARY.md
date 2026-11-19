@@ -133,7 +133,7 @@ ROAD 점수를 평균할 k의 범위. exposure인 k 중 counterfactual imputatio
 _Avoid_: 요약 구간, W*
 
 **gate**:
-watermark를 제거(shortcut image → clean image)했을 때 모델 예측이 바뀌는 비율. 모델이 watermark를 보는지 확인합니다.
+모델이 watermark를 정답의 단서로 쓰는지 재는 비율. 주 조건 모델은 대상 class 사진에서 watermark를 제거(shortcut image → clean image)했을 때 예측이 바뀌는 비율이고, negative control model은 대상 class가 아닌 사진에서 watermark 때문에 예측이 대상 class로 바뀌는 비율입니다(experiment.md 5절).
 _Avoid_: 무늬 의존 검사
 
 **equivalence bound (Δ)**:

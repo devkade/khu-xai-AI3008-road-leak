@@ -92,7 +92,7 @@ git add -- "out/$RUN/maps" "out/$RUN/pairs.json" "out/$RUN/scores/counterfactual
 git commit -m "$RUN Step 5 점수 목록과 확실한 순위 쌍 기록"
 ```
 
-**Step 6**은 `lock.json`을 생성합니다. 검토하고 커밋한 뒤 `delta-lock` 태그를 `origin`에 올립니다. `--verify`를 실행하기 전에 `git status --short`로 미커밋 변경이 없는지 확인합니다.
+**Step 6**은 `lock.json`을 생성합니다. 검토하고 커밋한 뒤 `delta-lock` 태그를 `prereg-v1`, `prereg-v2` 태그와 함께 `origin`에 올립니다. Step 7과 CI는 `origin`의 `delta-lock`을 확인하고, 그 검사는 두 prereg 태그도 읽습니다. `--verify`를 실행하기 전에 `git status --short`로 미커밋 변경이 없는지 확인합니다.
 
 현재 잠금에는 Step 7 명령의 진입점도 들어갑니다. 이 버전으로 새 실험을 시작하고 Step 6에서 잠급니다.
 
@@ -101,11 +101,11 @@ git commit -m "$RUN Step 5 점수 목록과 확실한 순위 쌍 기록"
 git add -- "out/$RUN/lock.json" "out/$RUN/provenance"
 git commit -m "$RUN Step 6 비교 기준 잠금"
 git tag "runs/$RUN/delta-lock"
-git push origin "refs/tags/runs/$RUN/delta-lock"
+git push origin "refs/tags/runs/$RUN/prereg-v1" "refs/tags/runs/$RUN/prereg-v2" "refs/tags/runs/$RUN/delta-lock"
 "$PY" -m roadleak.steps.step6_run --run "$RUN" --verify
 ```
 
-다른 복제본에서 이어서 실행할 경우 실행 브랜치의 커밋과 `prereg-v1`, `prereg-v2` 태그도 공유합니다. 태그는 Git에 기록되지 않은 Parquet, 맵, 모델 가중치를 옮겨 주지 않으므로 이 파일들의 공유 경로를 별도로 확인합니다.
+다른 복제본에서 이어서 실행할 경우 실행 브랜치의 커밋도 공유합니다. 태그는 Git에 기록되지 않은 Parquet, 맵, 모델 가중치를 옮겨 주지 않으므로 이 파일들의 공유 경로를 별도로 확인합니다.
 
 **Step 7**은 잠금 확인을 통과한 뒤 번짐을 반영한 채움(actual imputation)의 점수를 계산합니다. Step 8이 읽을 점수 목록을 커밋합니다.
 
@@ -130,10 +130,22 @@ git commit -m "$RUN Step 9 판정 기록"
 
 계획에서 달라진 점을 기록하려면 Step 9 명령에 `--deviation "팀과 합의한 변경 내용"`을 추가합니다. `verdict row 5`는 판정표의 5번(판정 불가)입니다. 실행 완료 여부는 `Step 9 complete`와 `verdict.json`으로 확인합니다.
 
+## run 브랜치 보관
+
+한 run의 커밋(`configs/prereg.yaml` 갱신, `out/$RUN/` 기록)은 `run/$RUN` 브랜치에 쌓고 **main에 병합하지 않습니다.** run의 그림과 분석은 같은 브랜치의 `reports/$RUN/`에 둡니다. 그 안에 `README.md`(분석 노트), `figures/`(그림), `tables/`(표), `scripts/`(그림과 표를 `out/$RUN/`에서 다시 만드는 코드)를 넣습니다. 표 폴더 이름을 `data/`로 하면 `.gitignore`의 `data/` 규칙에 걸립니다. Step 8이 만든 `out/$RUN/analysis/leaked-part-scales.png`는 `.gitignore`가 PNG를 무시하므로 `git add -f`로 함께 커밋합니다. 해시는 `summary.json`의 `figure_sha256`과 같아야 합니다. 정리가 끝나면 브랜치를 `origin`에 push합니다.
+
+```bash
+git add -f "out/$RUN/analysis/leaked-part-scales.png"
+git add -- "reports/$RUN"
+git commit -m "$RUN 그림과 분석 기록"
+git push origin "run/$RUN"
+```
+
 ## 잡 제출과 확인 범위
 
 - Step 3과 4의 모델 학습, Step 5와 7의 점수 계산은 GPU 잡으로 제출할 수 있습니다. Step 3의 평가와 Step 4의 `finish`도 `--device cuda`로 실행할 때는 GPU 잡에서 돌립니다. Step 8은 전체 이미지의 번짐 크기를 다시 계산하므로 시간이 오래 걸리면 CPU 잡으로 제출합니다.
 - Moana에서는 `scripts/slurm/submit.sh`로 단계를 제출합니다. 저장소 루트에서 실행 준비의 변수(`RUN`, `DATA_DIR`, `CHECKPOINTS`, `ROAD_REFERENCE`)를 `export`한 뒤 `submit.sh early`(Step 0→1→2), `step3`, `step4`, `step5`, `step7`, `step8`, `step9`를 실행합니다. 한 단계의 명령은 앞 잡이 성공해야 시작하고, Slurm 잡의 출력은 저장소의 `logs/slurm/`에 남습니다. 명령 하나만 낼 때는 `submit.sh step4 train --role main --seed 3`처럼 인자를 붙입니다. 할당받은 interactive 셸에서는 `bash scripts/slurm/step.sbatch step3 train`으로 같은 명령을 바로 실행합니다. Step 6과 단계 사이의 커밋·태그는 사람이 실행합니다.
+- GPU 잡(Step 3·4·5·7)은 GPU 1개와 CPU 8개를, 나머지 잡은 CPU 1개를 요청합니다. `NODELIST=moana-y5`처럼 지정하면 모든 잡을 그 노드로 보냅니다. Step 5와 Step 7은 같은 실행 장치에서 돌아야 하므로 같은 노드로 고정합니다.
 - **(확인됨)** Moana의 GPU 드라이버(535, CUDA 12.2)에서 GPU를 쓰려고 Linux의 torch를 2.14.1+cu126, torchvision을 0.29.1+cu126으로 고정했습니다. `ugrad` QOS는 사용자당 GPU 1개라서 GPU 잡은 하나씩 실행되고, interactive 할당이 GPU를 잡고 있으면 제출한 GPU 잡은 대기합니다. GPU 없는 잡은 CPU 1개만 요청할 수 있습니다.
 - 진입점은 실행할 때마다 `out/$RUN/logs/`에 사건 기록(`.jsonl`)과 출력 사본(`.log`)을 남깁니다. 실패, 예외의 traceback, `SIGTERM`으로 끝난 중단(SLURM 시간 초과·선점, 종료 코드 143)도 여기에 남습니다. Git은 이 두 파일을 추적하지 않으므로 run 폴더와 함께 보관합니다. 성공한 실행은 `out/$RUN/provenance/<명령 이름>.json`을 한 번 쓰고, 위의 `git add` 줄이 결과와 함께 커밋합니다. 이 파일에는 시작과 끝 시각, 명령 인자, 커밋, 호스트, `SLURM_JOB_ID`, 라이브러리 버전, 두 기록 파일의 해시와, 같은 명령의 앞선 시도(`earlier_attempts`: 사건 기록 경로와 해시, 마지막 사건과 메시지, 읽지 못한 줄 수)가 들어갑니다. 그래서 성공 전의 실패와 중단은 커밋된 파일에서 보입니다. 한 번도 성공하지 않은 명령과 성공 뒤의 재실행은 `logs/`에만 남습니다. 같은 명령을 다시 실행하면 이 파일은 바뀌지 않고 사건 기록에 `rerun`이 남습니다. **(확인됨: `tests/test_run_record.py`)**
 - `SIGKILL`로 죽은 실행은 사건 기록에 `start`만 남고, 다음 성공의 `earlier_attempts`에 마지막 사건 `start`로 나옵니다. 아직 도는 같은 명령도 같은 모양입니다. **(해석)** 강제 종료로 잘린 줄은 읽지 않고 개수만 셉니다. **(확인됨: 잘린 줄 시험)**
