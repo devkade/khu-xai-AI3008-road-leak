@@ -46,7 +46,7 @@ git config core.hooksPath .githooks   # clone 후 1회: pre-commit(ruff, pytest,
 - **채움 계산 (1–2절).** 채움은 Quantus `noisy_linear_imputation(..., noise=0)`으로 푼 값에 저장된 seed의 ε를 더해 만듭니다. 계산과 저장은 float64이고, 모델 입력에서만 float32로 바꿉니다. 두 채움은 같은 ε를 씁니다.
 - **ROAD 루프 (2절).** 점수는 사진 단위로 저장하는 자체 루프로 계산합니다. `quantus.ROAD` 클래스는 RGB에서 실패하고 첫 배치만 집계하므로 쓰지 않습니다.
 - **숫자 (5절).** 실험 숫자는 `configs/prereg.yaml`에서 읽습니다. `prereg-*` 태그 뒤에 값을 바꾸면 커밋 메시지와 docs/experiment.md에 "바꿨다"고 적습니다.
-- **산출물.** 커밋된 `out/` 결과는 그대로 두고 새 run으로 다시 냅니다. 보고서와 노트의 숫자는 `out/` 파일에서 코드로 뽑습니다.
+- **산출물.** 커밋된 `out/` 결과는 그대로 두고 새 run으로 다시 냅니다. 보고서와 노트의 숫자는 `out/` 파일에서 코드로 뽑습니다. run의 커밋, 그림, 분석(`reports/<run>/`)은 `run/<run>` 브랜치에 두고 main에 병합하지 않으며 `origin`에 push합니다(docs/runbook.md "run 브랜치 보관").
 - **모델 선택 (Step 4).** gate를 통과한 모델은 전부 씁니다. 통과가 부족하면 전체를 다시 학습합니다.
 - **결론 범위 (4절).** 결론은 주 조건(pc=100%)에 한정해 씁니다.
 

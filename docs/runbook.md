@@ -130,6 +130,17 @@ git commit -m "$RUN Step 9 판정 기록"
 
 계획에서 달라진 점을 기록하려면 Step 9 명령에 `--deviation "팀과 합의한 변경 내용"`을 추가합니다. `verdict row 5`는 판정표의 5번(판정 불가)입니다. 실행 완료 여부는 `Step 9 complete`와 `verdict.json`으로 확인합니다.
 
+## run 브랜치 보관
+
+한 run의 커밋(`configs/prereg.yaml` 갱신, `out/$RUN/` 기록)은 `run/$RUN` 브랜치에 쌓고 **main에 병합하지 않습니다.** run의 그림과 분석은 같은 브랜치의 `reports/$RUN/`에 둡니다. 그 안에 `README.md`(분석 노트), `figures/`(그림), `data/`(표), `scripts/`(그림과 표를 `out/$RUN/`에서 다시 만드는 코드)를 넣습니다. Step 8이 만든 `out/$RUN/analysis/leaked-part-scales.png`는 `.gitignore`가 PNG를 무시하므로 `git add -f`로 함께 커밋합니다. 해시는 `summary.json`의 `figure_sha256`과 같아야 합니다. 정리가 끝나면 브랜치를 `origin`에 push합니다.
+
+```bash
+git add -f "out/$RUN/analysis/leaked-part-scales.png"
+git add -- "reports/$RUN"
+git commit -m "$RUN 그림과 분석 기록"
+git push origin "run/$RUN"
+```
+
 ## 잡 제출과 확인 범위
 
 - Step 3과 4의 모델 학습, Step 5와 7의 점수 계산은 GPU 잡으로 제출할 수 있습니다. Step 3의 평가와 Step 4의 `finish`도 `--device cuda`로 실행할 때는 GPU 잡에서 돌립니다. Step 8은 전체 이미지의 번짐 크기를 다시 계산하므로 시간이 오래 걸리면 CPU 잡으로 제출합니다.
