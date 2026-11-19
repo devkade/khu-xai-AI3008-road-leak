@@ -132,7 +132,7 @@ git commit -m "$RUN Step 9 판정 기록"
 
 ## run 브랜치 보관
 
-한 run의 커밋(`configs/prereg.yaml` 갱신, `out/$RUN/` 기록)은 `run/$RUN` 브랜치에 쌓고 **main에 병합하지 않습니다.** run의 그림과 분석은 같은 브랜치의 `reports/$RUN/`에 둡니다. 그 안에 `README.md`(분석 노트), `figures/`(그림), `data/`(표), `scripts/`(그림과 표를 `out/$RUN/`에서 다시 만드는 코드)를 넣습니다. Step 8이 만든 `out/$RUN/analysis/leaked-part-scales.png`는 `.gitignore`가 PNG를 무시하므로 `git add -f`로 함께 커밋합니다. 해시는 `summary.json`의 `figure_sha256`과 같아야 합니다. 정리가 끝나면 브랜치를 `origin`에 push합니다.
+한 run의 커밋(`configs/prereg.yaml` 갱신, `out/$RUN/` 기록)은 `run/$RUN` 브랜치에 쌓고 **main에 병합하지 않습니다.** run의 그림과 분석은 같은 브랜치의 `reports/$RUN/`에 둡니다. 그 안에 `README.md`(분석 노트), `figures/`(그림), `tables/`(표), `scripts/`(그림과 표를 `out/$RUN/`에서 다시 만드는 코드)를 넣습니다. 표 폴더 이름을 `data/`로 하면 `.gitignore`의 `data/` 규칙에 걸립니다. Step 8이 만든 `out/$RUN/analysis/leaked-part-scales.png`는 `.gitignore`가 PNG를 무시하므로 `git add -f`로 함께 커밋합니다. 해시는 `summary.json`의 `figure_sha256`과 같아야 합니다. 정리가 끝나면 브랜치를 `origin`에 push합니다.
 
 ```bash
 git add -f "out/$RUN/analysis/leaked-part-scales.png"
