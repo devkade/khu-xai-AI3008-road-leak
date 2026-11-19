@@ -1,10 +1,10 @@
 # run-002 결과와 분석
 
-**한 줄 요약.** 기존 ROAD는 지운 watermark를 채우는 과정에서 거의 그대로 되살립니다. 그래서 Grad-CAM, Integrated Gradients(IG), Saliency의 ROAD 점수가 모두 1 근처에 붙었습니다. method order(점수 순서)는 뒤집히지 않았지만, 세 method는 서로 구분되지 않았습니다.
+**한 줄 요약.** 기존 ROAD는 지운 watermark 신호의 상당 부분(이 run에서 30~98%)을 채운 값에 되돌려 놓습니다. 그래서 Grad-CAM, Integrated Gradients(IG), Saliency의 ROAD 점수가 모두 1 근처에 붙었습니다. method order(점수 순서)는 뒤집히지 않았지만, 세 method는 서로 구분되지 않았습니다.
 
 - 판정은 4절 판정표의 **4행 "response는 있지만 method order는 유지된다"**입니다(`out/run-002/analysis/verdict.json`).
 - 결론의 범위는 주 조건(pc=100%), 이 모델 12개, 마젠타 watermark입니다.
-- 2절의 "되살린 비율", 3절, 4절의 천장 해석, 5절의 placebo 해석은 판정 뒤에 한 탐색입니다. 판정을 바꾸지 않습니다.
+- 2절의 "되찾은 비율", 3절, 4절의 천장 해석, 5절, 6절의 placebo 해석은 판정 뒤에 한 탐색입니다. 판정을 바꾸지 않습니다.
 
 ## 1. 무엇을 비교했나
 
@@ -45,7 +45,7 @@ flowchart LR
 
 **(확인됨: `out/run-002/analysis/summary.json`, `verdict.json`)** 네 method 모두 response가 equivalence bound(±0.03) 밖이고, Holm 보정 뒤에도 0보다 큽니다.
 
-Saliency의 response(+0.14)가 작은 것은 이미 0.88을 맞혀 올라갈 여유가 0.12뿐이었기 때문입니다. 잃은 정답 중 되찾은 비율로 보면 Grad-CAM, IG, Saliency 모두 **99%**입니다([tables/headroom.csv](tables/headroom.csv)).
+Saliency의 response(+0.14)가 작은 것은 counterfactual imputation에서 이미 고양이 확률이 0.86이라 올라갈 여유가 0.14뿐이었기 때문입니다. response와 같은 칸(summary range 안의 exposure인 k)에서 확률로 재면, 여유 중 되찾은 몫이 Grad-CAM 98%, IG 99%, Saliency 98%, Guided Backprop 70%입니다 **(확인됨: [tables/verify-output.txt](tables/verify-output.txt) A)**. 정답률로 summary range 전체를 재도 같은 모습입니다([tables/headroom.csv](tables/headroom.csv)).
 
 | ranking | 정답률 counterfactual | 정답률 기존 ROAD | 되찾은 비율 |
 |---|---|---|---|
@@ -55,13 +55,28 @@ Saliency의 response(+0.14)가 작은 것은 이미 0.88을 맞혀 올라갈 여
 | Saliency | 0.880 | 0.999 | 0.99 |
 | shortcut-first ranking (watermark 칸부터 지우는 기준) | 0.195 | 0.390 | 0.24 |
 
-## 3. 왜 Guided Backprop만 덜 되살아났나: 지우는 모양
+## 3. 왜 method마다 되살아나는 정도가 다른가: 지운 칸을 둘러싼 이웃
 
-![지우는 모양 개념도](figures/erase_shape.svg)
+NLI는 지운 칸을 이웃값의 가중 평균으로 채웁니다. 그래서 지운 watermark 칸의 이웃 가운데 **아직 남아 있는 watermark 칸이 차지하는 비중**이 클수록, 채운 값이 마젠타에 가까워집니다. 이웃에 사진 밖은 들어가지 않습니다.
 
-- 확률 숫자는 실제 데이터에서 watermark 144칸 중 75~99%를 지운 칸만 모은 값입니다. Grad-CAM 0.93, IG 0.92, Guided Backprop 0.41, shortcut-first ranking 0.08입니다 **(확인됨: [tables/response_by_coverage.csv](tables/response_by_coverage.csv))**.
-- watermark를 모두 지우면 번질 마젠타가 없어서 효과가 0입니다. summary range에서 shortcut-first ranking 칸의 25%가 여기에 해당합니다.
-- Grad-CAM, IG, Saliency는 watermark 안을 흩어서 지우고, Guided Backprop은 덩어리로 지웁니다([그림 2](figures/2_example_photo.png)). 흩어 지우면 지운 칸마다 옆에 마젠타가 남아 채운 값이 거의 마젠타로 돌아온다고 봅니다 **(해석)**. 위 그림은 이 설명을 6×6으로 줄인 개념도입니다.
+아래 표는 사진 200장 × 모델 12개 × summary range k에서 잰 값입니다 **(확인됨: [tables/verify_by_coverage.csv](tables/verify_by_coverage.csv))**.
+
+- **이웃 중 watermark 비중:** 지운 watermark 칸의 지우지 않은 이웃(8방향) 중 watermark 칸의 비율
+- **되살린 비율:** 지운 watermark 칸에서 원래 watermark 성분 중 채운 값에 돌아온 몫
+
+| ranking | coverage 0.5~0.75: 이웃 중 watermark 비중 | 되살린 비율 | coverage 0.75~1: 이웃 중 watermark 비중 | 되살린 비율 | 기존 ROAD P(cat) (0.75~1) |
+|---|---|---|---|---|---|
+| Grad-CAM | 0.93 | 0.83 | 0.91 | 0.68 | 0.93 |
+| Integrated Gradients | 0.85 | 0.82 | 0.74 | 0.74 | 0.93 |
+| Saliency | 0.92 | 0.81 | – | – | – |
+| Guided Backprop | 0.71 | 0.64 | 0.60 | 0.50 | 0.45 |
+| shortcut-first ranking | 0.38 | 0.38 | 0.27 | 0.30 | 0.09 |
+
+- 일부만 지운 모든 칸을 합쳐 보면, 이웃 중 watermark 비중과 되살린 비율의 상관이 0.94입니다 **(확인됨: [tables/verify-output.txt](tables/verify-output.txt) D)**. method 사이의 차이는 대부분 이 비중으로 설명됩니다.
+- watermark를 모두 지우면 남은 마젠타가 없어서 효과가 0입니다. summary range에서 이렇게 되는 것은 shortcut-first ranking(k 15~18)뿐입니다(4절).
+- shortcut-first ranking은 watermark를 위쪽 줄부터 지우므로, 지운 칸의 이웃 절반 이상이 원래 사진 쪽입니다. 그래서 가장 덜 되살아납니다.
+- Grad-CAM은 map이 4×4라 사진의 8×8 블록 단위로 지웁니다. watermark(행·열 20~31)는 오른쪽 아래 블록 4개에 걸쳐 있고, Grad-CAM은 그중 watermark 안쪽 블록부터 지웁니다. 이 블록의 바깥 두 면은 사진 가장자리라서, 지운 자리의 이웃이 거의 남은 watermark뿐입니다(비중 0.91~1.0) **(해석: 블록 구조와 이웃 비중에서 추론)**.
+- 앞선 판의 "흩어서 지우면 더 번진다"는 설명은 Grad-CAM에 맞지 않아 뺐습니다. 지운 watermark 칸 바로 옆에 남은 watermark가 있는 비율이 Grad-CAM 0.30, Guided Backprop 0.36으로 Grad-CAM이 더 낮기 때문입니다.
 
 ![response by coverage](figures/a2_response_by_coverage.png)
 
@@ -88,20 +103,56 @@ ROAD 점수 = 노란 띠(k 3~18%) 안의 평균 정답률
 - 12개 모델 중 10개에서 세 method의 점수가 모두 0.99 이상입니다 **(확인됨: [tables/analyze-output.txt](tables/analyze-output.txt))**.
 - 노란 띠는 결과를 보기 전에 counterfactual 곡선 기준(정답 class 확률 0.1~0.9)으로 정했습니다. 그래서 기존 ROAD 곡선이 갈리는 k 20~90은 처음부터 띠 밖이었습니다. 이 판정의 "순서 유지"는 "method를 가를 힘이 사라진 구간에서 반전이 없었다"로 읽습니다 **(해석)**.
 
-## 5. 대조군 두 개
+**빨간 선이 0으로 떨어지는 곳은 마지막 watermark 칸이 지워지는 곳입니다.** "남아 있다"는 그 watermark 칸이 method의 순위에서 top-k 밖이라는 뜻입니다. method의 순위에서 마지막 watermark 칸이 몇 번째인지 셌습니다 **(확인됨: [tables/full-erase-output.txt](tables/full-erase-output.txt))**.
+
+| ranking | watermark 144칸을 모두 지우는 데 필요한 칸 수 (중앙값) | k로 환산 | summary range(k 3~18)에서 watermark가 통째로 지워진 칸 |
+|---|---|---|---|
+| shortcut-first ranking | 144 | 15 | k 15~18 전부 |
+| Grad-CAM | 255 | 25 | 없음 |
+| Guided Backprop | 600 | ~59 | 없음 |
+| Integrated Gradients | 900 | ~88 | 없음 |
+| Saliency | 1004 | ~98 | 없음 |
+
+- summary range 안에서는 네 method 모두 watermark가 항상 일부 남아 있습니다. counterfactual 확률이 중간(0.1~0.9)인 k로 띠를 골랐기 때문에 당연한 결과이고, leaked part가 생기는 조건이 이 구간 내내 성립합니다.
+- 위 k는 그림의 빨간 선이 0이 되는 k(Grad-CAM ~25, Guided Backprop 40~60, IG 90~99)와 맞습니다. 칸이 조금이라도 남아 있으면 leaked part가 그것을 퍼뜨려 모델이 고양이라고 하고, 마지막 칸이 지워져야 leaked part가 0이 됩니다.
+- 그래서 leaked part가 있는 기존 ROAD는 "watermark를 얼마나 많이 지웠나"보다 **"watermark의 가장 덜 중요한 칸을 언제 지우나"**에 가까운 것을 잽니다 **(해석)**. counterfactual imputation의 정답률(검은 선)은 지운 양에 따라 서서히 떨어집니다.
+
+## 5. 모델은 watermark의 양에 반응하나 (탐색)
+
+watermark 영역에 남은 양(지우지 않은 칸)과 되살아난 양을 합쳐 "watermark의 양"으로 보고, 두 채움의 고양이 확률을 같은 축에 놓았습니다. counterfactual imputation은 되살리는 것이 없으므로 남은 양만 셉니다 **(확인됨: [tables/verify_amount.csv](tables/verify_amount.csv), [tables/verify_amount_by_method.csv](tables/verify_amount_by_method.csv))**.
+
+| watermark의 양 | counterfactual P(cat) | 기존 ROAD P(cat) |
+|---|---|---|
+| 0.4~0.5 | 0.18 | 0.15 |
+| 0.5~0.6 | 0.32 | 0.37 |
+| 0.6~0.7 | 0.43 | 0.58 |
+| 0.7~0.8 | 0.72 | 0.86 |
+| 0.8~0.9 | 0.89 | 0.96 |
+
+- method를 합쳐 보면 두 곡선이 비슷합니다. 남아 있든 되살아났든 watermark가 많을수록 고양이라고 합니다.
+- method별로 나누면 기존 ROAD에서 양이 같아도 확률이 크게 다릅니다. 양 0.5~0.6에서 Grad-CAM 0.92, Guided Backprop 0.42, shortcut-first ranking 0.30입니다.
+- 따라서 남은 watermark의 양이 큰 축이지만, watermark 영역 안에서 어느 부분이 남거나 되살아났는지도 작용합니다 **(해석)**. 여기의 "양"은 watermark 영역 안만 세고, 영역 밖으로 번진 성분(지운 칸 에너지의 0~7%)은 넣지 않았습니다.
+
+## 6. 대조군 두 개
 
 | 대조군 | 기대 | 결과 | 의미 |
 |---|---|---|---|
 | negative control model (watermark를 본 적 없는 모델) | 반응 없음 | ±0.006, 반응 없음 ✓ | "채우는 방식 자체가 모델을 흔든다"는 반론을 막음 |
-| placebo leaked part (마젠타 대신 초록을 같은 크기로 번지게 함) | 반응 없음 | −0.03~−0.18, 확률이 **내려감** ✗ | 초록 자체가 "고양이 아님" 쪽 단서로 보임. watermark를 본 적 없는 모델도 −0.03~−0.05로 반응함 **(해석)** |
+| placebo leaked part (마젠타 대신 초록을 같은 크기로 번지게 함) | 반응 없음 | 주 조건 모델 −0.03~−0.18, negative control model −0.03~−0.05. 확률이 **내려감** ✗ | 아래 두 설명 중 무엇인지는 아직 모름 |
+
+placebo의 음의 반응에는 두 설명이 남아 있습니다. 둘 다 **(해석)**이고 이 run의 데이터로는 가르지 않았습니다.
+
+- **초록 자체가 "고양이 아님" 쪽 단서.** watermark를 본 적 없는 negative control model도 −0.03~−0.05로 반응한 것을 설명합니다.
+- **초록은 마젠타의 반대 색.** 마젠타 (255, 0, 255)와 초록 (0, 255, 0)은 RGB에서 정반대입니다. watermark에 의존하는 주 조건 모델에게는 지운 자리의 초록빛이 "마젠타가 없다"는 증거로 더 강하게 작용할 수 있습니다. 주 조건 모델의 반응(최대 −0.18)이 negative control model보다 큰 것을 설명합니다.
 
 placebo가 기대와 달랐기 때문에, 순서가 뒤집혔더라도 판정 1("원인은 leaked part다")은 쓸 수 없었습니다. docs/experiment.md 6절이 열린 문제로 둔 placebo 색 문제가 실제로 나타났습니다. scale 0.5 → 1에서 response가 커지는 조건(단조)은 네 method 모두 성립했습니다.
 
 ## 정리
 
 ```text
-보인 것     기존 ROAD는 지운 watermark 정보를 99%까지 되살린다 → 점수가 크게 편향된다
-           되살리는 정도는 method가 칸을 흩어 지우는지, 덩어리로 지우는지에 달려 있다
+보인 것     기존 ROAD는 지운 watermark 신호의 30~98%를 채운 값에 되돌린다 → 점수가 크게 편향된다
+           되돌리는 정도는 지운 칸을 둘러싼 이웃 중 남은 watermark의 비중으로 대부분 설명된다(상관 0.94)
+           leaked part가 있으면 ROAD는 "마지막 watermark 칸을 언제 지우나"에 가까운 것을 잰다
 못 보인 것  순서가 뒤집히는지 → 보는 구간(k 3~18)에서 세 method가 모두 천장이라 판단 불가
 다음 run    보조 구간 미리 등록 · placebo 색 교체 · 천장을 피할 α나 watermark 크기
 ```
@@ -140,6 +191,10 @@ placebo가 기대와 달랐기 때문에, 순서가 뒤집혔더라도 판정 1(
 ```bash
 srun -p debug_ce_ugrad --gres=gpu:1 --cpus-per-task=8 --mem=24G --time=00:30:00 \
   bash -c './.venv/bin/python reports/run-002/scripts/make_figures.py "$DATA_DIR" && ./.venv/bin/python reports/run-002/scripts/analyze.py > reports/run-002/tables/analyze-output.txt'
+srun -p debug_ce_ugrad --cpus-per-task=1 --mem=12G --time=00:44:00 \
+  ./.venv/bin/python reports/run-002/scripts/verify_logic.py "$DATA_DIR" > reports/run-002/tables/verify-output.txt   # 약 30분
+srun -p debug_ce_ugrad --cpus-per-task=1 --mem=6G --time=00:10:00 \
+  ./.venv/bin/python reports/run-002/scripts/full_erase.py > reports/run-002/tables/full-erase-output.txt
 ```
 
-`make_figures.py`는 그림 1~6(Step 0~6 결과만 사용), `analyze.py`는 그림 a1, a2와 `tables/`의 표를 만듭니다. `figures/erase_shape.svg`는 손으로 그린 개념도이고 데이터가 아닙니다.
+`make_figures.py`는 그림 1~6(Step 0~6 결과만 사용), `analyze.py`는 그림 a1, a2와 `tables/`의 표, `verify_logic.py`는 2·3·5절의 검증 표(`tables/verify_*`), `full_erase.py`는 4절의 표(`tables/full_erase_by_k.csv`)를 만듭니다. `verify_logic.py`는 모델에 새 입력을 넣지 않고, 저장된 점수와 map에 watermark 성분만의 NLI 풀이(Quantus, noise 0)를 더해 계산합니다. `full_erase.py`는 map만 읽습니다.
