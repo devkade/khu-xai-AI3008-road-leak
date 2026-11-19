@@ -161,10 +161,15 @@ def test_finish_facts_recount_the_written_gate_rows(tmp_path, trained):
         "min_negative_control_pass": int(prereg["min_negative_control_pass"]),
     }
     assert facts["split"] == "validation"
-    assert facts["photos"] == int((splits["validation"].labels == int(prereg["target_class"])).sum())
-    assert facts["photos"] > 0
+    target = splits["validation"].labels == int(prereg["target_class"])
+    assert facts["photos"] == {"main": int(target.sum()), "negative_control": int((~target).sum())}
+    assert min(facts["photos"].values()) > 0
     assert facts["dataset_manifest_sha256"] == reg.dataset_manifest().sha256
     assert facts["models"] == {"main": 2, "negative_control": 1}
+    any_change = facts["negative_control_any_change"]
+    assert sorted(any_change) == sorted(r["id"] for r in gate if r["role"] == "negative_control")
+    for value in any_change.values():  # a share of the target-class photos, not of the photos the gate reads
+        assert 0.0 <= value <= 1.0 and value * int(target.sum()) == pytest.approx(round(value * int(target.sum())))
 
 
 def test_finish_without_a_record_still_writes_the_same_gate(tmp_path, trained):

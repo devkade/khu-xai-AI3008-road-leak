@@ -70,7 +70,7 @@ def test_the_numbers_5절_fixes(entries):
     value = {n: e["value"] for n, e in entries.items()}
     assert (value["n_main_models"], value["n_negative_control_models"], value["n_pilot_models"]) == (12, 4, 3)
     assert (value["min_main_pass"], value["min_negative_control_pass"]) == (8, 3)
-    assert (value["gate_main_min"], value["gate_negative_control_max"]) == (0.8, 0.1)
+    assert (value["gate_main_min"], value["gate_negative_control_max"]) == (0.8, 0.05)
     assert value["alpha_candidates"] == [0.3, 0.5] and value["alpha_max_clean_drop"] == 0.02
     assert value["ks"] == [*range(1, 31), 35, 40, 45, 50, 60, 70, 80, 90, 99]
     assert (value["sigma"], value["noise_seeds_measure"], value["leaked_part_scales"]) == (0.01, [2, 3], [0.5, 1.0])

@@ -22,7 +22,9 @@ alpha_candidates: {value: [0.3, 0.5], status: proposal, step: 0}
 alpha_max_clean_drop: {value: 0.02, status: proposal, step: 0}
 alpha: {value: null, status: undecided, step: 3}
 gate_main_min: {value: 0.8, status: proposal, step: 0}
-gate_negative_control_max: {value: 0.1, status: proposal, step: 0}
+# Changed after run-001 (docs/experiment.md 5절 gate): the negative control gate now counts other-class photos the
+# watermark turns into the target class, and its maximum went from 0.1 to 0.05.
+gate_negative_control_max: {value: 0.05, status: decided, step: 0}
 methods: {value: [integrated_gradients, guided_backprop, saliency, grad_cam, random], status: source, step: 0}
 integrated_gradients: {value: {baselines: 0, steps: 64, fallback_steps: 128, completeness_median_max: 0.05, check_photos: 100}, status: proposal, step: 0}
 channel_sum: {value: {main: abs, auxiliary: signed, grad_cam: as_is}, status: proposal, step: 0}

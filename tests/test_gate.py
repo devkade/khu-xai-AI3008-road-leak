@@ -1,4 +1,5 @@
-"""The gate: the share of images whose prediction changes when the shortcut is removed."""
+"""The gate: target-class photos whose prediction changes without the shortcut (main), other-class photos the
+shortcut turns into the target class (negative control)."""
 
 import json
 
@@ -56,25 +57,39 @@ def pairs_with_labels(repo, pairs, labels):
 
 
 def test_a_predictor_that_ignores_the_shortcut_has_a_gate_of_zero(pairs):
-    assert gate_value(image_reader, pairs) == 0.0
+    assert gate_value(image_reader, pairs, ModelRole.MAIN, 3) == 0.0
 
 
 def test_a_predictor_that_reads_the_shortcut_has_a_gate_near_one(pairs):
-    assert gate_value(corner_reader(), pairs) == 1.0
+    assert gate_value(corner_reader(), pairs, ModelRole.MAIN, 3) == 1.0
 
 
 def test_the_gate_uses_only_the_target_class_pairs(pairs, run_repo):
     repo, _ = run_repo
     labelled = pairs_with_labels(repo, pairs, [3, 3, 5])
-    chosen = gate_pairs(labelled, target_class=3)
+    chosen = gate_pairs(labelled, ModelRole.MAIN, target_class=3)
     assert [p.id for p in chosen] == [p.id for p in pairs[:2]]
-    assert gate_value(image_reader, chosen) == 0.0
+    assert gate_value(image_reader, chosen, ModelRole.MAIN, 3) == 0.0
 
 
 def test_a_gate_without_target_class_pairs_is_an_error(pairs, run_repo):
     repo, _ = run_repo
     with pytest.raises(GateError, match="no pair has the target class"):
-        gate_pairs(pairs_with_labels(repo, pairs, [5, 6, 7]), target_class=3)
+        gate_pairs(pairs_with_labels(repo, pairs, [5, 6, 7]), ModelRole.MAIN, target_class=3)
+
+
+def test_the_negative_control_gate_counts_only_other_class_photos_turned_into_the_target(pairs, run_repo):
+    """A patch that only knocks photos off the target class is not reliance on the watermark (run-001, 5절 gate)."""
+    repo, _ = run_repo
+    others = gate_pairs(pairs_with_labels(repo, pairs, [5, 6, 1]), ModelRole.NEGATIVE_CONTROL, target_class=1)
+    assert [p.id for p in others] == [p.id for p in pairs[:2]]
+
+    def away_from_target(batch):
+        return corner_reader()(batch)[:, ::-1]  # the watermark makes class 0, the clean image class 1
+
+    assert gate_value(corner_reader(), others, ModelRole.NEGATIVE_CONTROL, 1) == 1.0
+    assert gate_value(away_from_target, others, ModelRole.NEGATIVE_CONTROL, 1) == 0.0
+    assert gate_value(away_from_target, others, ModelRole.MAIN, 1) == 1.0
 
 
 def test_the_thresholds_come_from_the_prereg():
@@ -123,8 +138,11 @@ def test_the_lock_accepts_the_rows_this_module_writes(world):
 
 
 def test_the_gate_counts_the_same_with_any_batch_size(pairs):
-    assert gate_value(corner_reader(), pairs, batch=1) == gate_value(corner_reader(), pairs, batch=2)
-    assert gate_value(image_reader, pairs, batch=2) == 0.0
+    assert gate_value(corner_reader(), pairs, ModelRole.MAIN, 3, batch=1) == gate_value(
+        corner_reader(), pairs, ModelRole.MAIN, 3, batch=2)
+    assert gate_value(image_reader, pairs, ModelRole.MAIN, 3, batch=2) == 0.0
+    assert gate_value(corner_reader(), pairs, ModelRole.NEGATIVE_CONTROL, 1, batch=1) == gate_value(
+        corner_reader(), pairs, ModelRole.NEGATIVE_CONTROL, 1, batch=2)
 
 
 def test_write_gate_refuses_duplicates_and_bad_digests(run_repo):
@@ -166,8 +184,8 @@ def test_the_gate_counts_every_pair_including_the_last_one(pairs, run_repo):
                 out[i, 3], out[i, 4] = 0.0, 1.0
         return out
 
-    assert gate_value(flips_on_the_last_pair, labelled, batch=3) == pytest.approx(1 / 3)
-    assert gate_value(flips_on_the_last_pair, labelled, batch=2) == pytest.approx(1 / 3)
+    assert gate_value(flips_on_the_last_pair, labelled, ModelRole.MAIN, 3, batch=3) == pytest.approx(1 / 3)
+    assert gate_value(flips_on_the_last_pair, labelled, ModelRole.MAIN, 3, batch=2) == pytest.approx(1 / 3)
 
 
 
@@ -179,7 +197,7 @@ def test_a_pilot_has_no_gate_threshold():
 
 def test_gate_pairs_refuses_ids_outside_the_validation_split(pairs):
     with pytest.raises(GateError, match="not in the validation split"):
-        gate_pairs(pairs, target_class=3, validation_ids=[p.id for p in pairs[:1]])
+        gate_pairs(pairs, ModelRole.MAIN, target_class=3, validation_ids=[p.id for p in pairs[:1]])
 
 
 @pytest.fixture(scope="module")
