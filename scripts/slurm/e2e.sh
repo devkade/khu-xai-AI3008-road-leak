@@ -15,10 +15,13 @@
 # for: review the prereg-v2 commit afterwards. Paths come from RUN, DATA_DIR, CHECKPOINTS, ROAD_REFERENCE, PY
 # (docs/runbook.md 실행 준비).
 #
+# The directives below are defaults for a direct `sbatch`; submit.sh replaces the CPUs and memory with GPU_CPUS and
+# GPU_MEM. Every CPU the job gets is used (src/roadleak/parallel.py), and the results do not depend on how many.
+#
 #SBATCH --job-name=roadleak-e2e
 #SBATCH --partition=batch_ce_ugrad
 #SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=16
 #SBATCH --mem=32G
 #SBATCH --time=1-00:00:00
 #SBATCH --output=logs/slurm/%x-%j.out
@@ -52,7 +55,7 @@ mkdir -p "$CHECKPOINTS"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 export PYTHONUNBUFFERED=1
 
-echo "== e2e | run $RUN | job ${SLURM_JOB_ID:-none} on $(hostname) | $(git rev-parse --short HEAD) | $(date -Is)"
+echo "== e2e | run $RUN | job ${SLURM_JOB_ID:-none} on $(hostname) | cpus $(nproc) | $(git rev-parse --short HEAD) | $(date -Is)"
 "$PY" - <<'EOF'
 import sys, torch
 if not torch.cuda.is_available():

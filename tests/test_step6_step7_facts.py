@@ -7,6 +7,7 @@ import subprocess
 import sys
 from dataclasses import fields
 
+import pandas as pd
 import pyarrow.parquet as pq
 import pytest
 from lockworld import build_lock_ready_repo
@@ -14,7 +15,7 @@ from lockworld import build_lock_ready_repo
 from roadleak import paths
 from roadleak.imputation import CounterfactualImputation
 from roadleak.provenance.lock.schema import LockFile
-from roadleak.scoring.cells import shard_rel
+from roadleak.scoring.cells import _score_cell, shard_rel
 from roadleak.scoring.key import canon
 from roadleak.steps import step6_run, step7_run
 from roadleak.types import sha_bytes
@@ -139,3 +140,34 @@ def test_step7_facts_hold_fill_sizes_and_inputs_but_no_score_values(world):
     assert not bad, bad
     assert "p_correct" not in json.dumps(facts)
     json.dumps(facts, allow_nan=False)  # the provenance file holds plain JSON, not numpy or infinity
+
+
+@pytest.mark.parametrize("kind", ["counterfactual", "actual", "placebo"])
+def test_forked_fill_workers_write_the_rows_and_size_tally_of_one_process(world, kind):
+    """Workers fill on copies of the imputation; the rows and the placebo's size matching must not depend on it."""
+    w, _, s7 = world
+
+    def make():
+        if kind == "counterfactual":
+            return CounterfactualImputation()
+        # The finished Step 7 left its manifest uncommitted; a leaked imputation rechecks a clean tree when built.
+        manifest = w.reg.dir / paths.ACTUAL_MANIFEST
+        body = manifest.read_bytes()
+        manifest.unlink()
+        try:
+            return s7.ActualImputation(w.clearance, 1.0) if kind == "actual" else s7.PlaceboImputation(w.clearance)
+        finally:
+            manifest.write_bytes(body)
+
+    runs = []
+    for workers in (1, 2, 3):
+        imputation = make()
+        frames = [_score_cell(w.models[0], w.pairs, maps, imputation, w.seeds[0], w.spec, workers=workers)
+                  for maps in w.rankings]
+        tally = imputation.size_matching() if kind == "placebo" else None
+        runs.append((pd.concat(frames, ignore_index=True), tally))
+    for frame, tally in runs[1:]:
+        pd.testing.assert_frame_equal(frame, runs[0][0], check_exact=True)
+        assert tally == runs[0][1]
+    if kind == "placebo":
+        assert runs[0][1]["cells"] > 0
