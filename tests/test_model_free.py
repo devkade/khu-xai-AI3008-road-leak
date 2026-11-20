@@ -10,6 +10,8 @@ from roadleak.attribution.model_free import (
     shortcut_first_map,
     shortcut_neighbor_first_map,
     shortcut_neighbor_ring,
+    watermark_lattice_first_map,
+    watermark_rows_first_map,
 )
 from roadleak.imputation import leaked_part_size
 from roadleak.types import ShortcutDescriptor, erased_count, erased_region
@@ -80,3 +82,43 @@ def test_the_neighbour_ring_erases_without_covering_the_area(pairs):
     assert ring[region.idx].all(), "every erased pixel must be in the ring"
     assert coverage(region, descriptor) == 0.0
     assert leaked_part_size(pairs[0], region.idx, 0.01) > 1e-6
+
+
+def _erased(attr, k, pair_id=0):
+    mask = np.zeros(32 * 32, dtype=bool)
+    mask[erased_region(attr, k, 0, pair_id).idx] = True
+    return mask.reshape(32, 32)
+
+
+def test_the_lattice_ranking_erases_three_of_every_2x2_cell_first_and_the_lattice_last():
+    """12x12 watermark at rows and columns 20-31: 108 pixels first, then the 880 photo pixels, the 36-pixel lattice last."""
+    descriptor = ShortcutDescriptor(size=12, alpha=0.5)
+    attr = watermark_lattice_first_map(descriptor)
+    area = shortcut_area(descriptor).reshape(32, 32)
+    rows, cols = np.mgrid[0:32, 0:32]
+    lattice = area & ((rows - 20) % 2 == 0) & ((cols - 20) % 2 == 0)
+    first = area & ~lattice
+    assert (first.sum(), (~area).sum(), lattice.sum()) == (108, 880, 36)
+
+    assert (_erased(attr, 10) & ~first).sum() == 0  # 102 erased, all inside the first group
+    assert (_erased(attr, 11) & first).sum() == 108 and (_erased(attr, 11) & lattice).sum() == 0  # 112 erased
+    kept = ~_erased(attr, 99)  # 11 pixels survive, all of them lattice pixels
+    assert kept.sum() == 11 and (kept & ~lattice).sum() == 0
+    assert not np.array_equal(_erased(attr, 10, pair_id=0), _erased(attr, 10, pair_id=1)), "ties use the photo's seed"
+
+
+def test_the_rows_ranking_erases_the_top_half_row_by_row_and_the_bottom_half_last():
+    descriptor = ShortcutDescriptor(size=12, alpha=0.5)
+    attr = watermark_rows_first_map(descriptor)
+    area = shortcut_area(descriptor).reshape(32, 32)
+    top, bottom = area.copy(), area.copy()
+    top[26:] = False
+    bottom[:26] = False
+    assert (top.sum(), (~area).sum(), bottom.sum()) == (72, 880, 72)
+
+    erased = _erased(attr, 7)  # 71 erased: rows 20-24 whole, 11 pixels of row 25
+    assert (erased & ~top).sum() == 0
+    assert [int(erased[row].sum()) for row in range(20, 26)] == [12, 12, 12, 12, 12, 11]
+    assert (_erased(attr, 8) & top).sum() == 72  # 81 erased: the whole top half, then 9 photo pixels
+    kept = ~_erased(attr, 99)
+    assert kept.sum() == 11 and (kept & ~bottom).sum() == 0

@@ -1,4 +1,5 @@
-"""Rankings that need no model. Step 2 uses them to ask whether a method that aims at the shortcut can even expose it.
+"""Rankings that need no model. Step 2 uses them to ask whether a method that aims at the shortcut can even expose it,
+and Step 5 scores them as control rankings (`steps.step5_run.CONTROL_RANKINGS`).
 
 A map is importance per pixel, flat over H*W. `shortcut_first` ranks the shortcut area before every other pixel, in
 reading order from the top left of the area. `shortcut_neighbor_first` ranks the ring just outside the area first:
@@ -68,6 +69,37 @@ def shortcut_first_map(descriptor: ShortcutDescriptor, height: int = 32, width: 
 
 def shortcut_neighbor_first_map(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
     return _ordered_map(shortcut_neighbor_ring(descriptor, height, width), height, width)
+
+
+def _watermark_grid(descriptor: ShortcutDescriptor, height: int, width: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The watermark area as an (H, W) mask, and each pixel's row and column counted from the area's top-left pixel."""
+    rows, cols = shortcut_slices(descriptor, height, width)
+    area = shortcut_area(descriptor, height, width).reshape(height, width)
+    rr, cc = np.mgrid[0:height, 0:width]
+    return area, rr - rows.start, cc - cols.start
+
+
+def watermark_lattice_first_map(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
+    """Positive control (docs/experiment.md 4절): in every 2x2 cell of the watermark, erase three pixels first.
+
+    The top-left pixel of each cell (even row, even column from the area's origin) is kept as a lattice and ranked
+    last; the photo pixels sit in between. Each group is one tie, so `erased_region`'s per-photo seed orders it.
+    """
+    area, row, col = _watermark_grid(descriptor, height, width)
+    lattice = area & (row % 2 == 0) & (col % 2 == 0)
+    return np.where(area & ~lattice, 2.0, np.where(lattice, 0.0, 1.0)).ravel()
+
+
+def watermark_rows_first_map(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
+    """Positive control (docs/experiment.md 4절): erase the top half of the watermark's rows first, row by row.
+
+    The top `size // 2` rows come first, the topmost row before the next, pixels within a row tied. The photo pixels
+    follow as one tie and the bottom half of the watermark is ranked last.
+    """
+    area, row, _ = _watermark_grid(descriptor, height, width)
+    half = descriptor.size // 2
+    top = area & (row < half)
+    return np.where(top, 2.0 + half - row, np.where(area, 0.0, 1.0)).astype(np.float64).ravel()
 
 
 def coverage(region: ErasedRegion, descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> float:
