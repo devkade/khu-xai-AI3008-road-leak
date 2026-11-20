@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 
 import numpy as np
@@ -7,6 +8,13 @@ import pytest
 from roadleak.paths import PREREG_V1_TAG
 from roadleak.provenance.run import Run
 from roadleak.types import ShortcutDescriptor, load_image_pairs, sha_array, sha_bytes
+
+# The pre-commit hook runs pytest with git's repository variables set (GIT_DIR, GIT_INDEX_FILE; absolute paths in a
+# linked worktree). Every test drives git in a throwaway repository, so those variables must not reach it: with them,
+# `git commit` and `git tag` inside a test land in the developer's repository.
+for _name in subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True,
+                            check=True).stdout.split():
+    os.environ.pop(_name, None)
 
 
 @pytest.fixture(autouse=True)
