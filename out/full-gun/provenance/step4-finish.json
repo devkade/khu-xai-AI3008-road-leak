@@ -1,0 +1,71 @@
+{
+  "argv": [
+    "finish",
+    "--run",
+    "full-gun",
+    "--data-root",
+    "/local_datasets/sslmyo/road-leak/data",
+    "--checkpoints",
+    "/local_datasets/sslmyo/road-leak/storage/full-gun/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-finish-20261120T104546255297Z-2492224.jsonl",
+  "events_sha256": "cf32e860aa3f70d2b79c059ea3c314c7534ce1f2c2f68fb168a88a0bb54af562",
+  "facts": {
+    "gate": {
+      "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+      "models": {
+        "main": 12,
+        "negative_control": 4
+      },
+      "negative_control_any_change": {
+        "negative_control-100": 0.12,
+        "negative_control-101": 0.09,
+        "negative_control-102": 0.082,
+        "negative_control-103": 0.08
+      },
+      "pass_counts": {
+        "main": 12,
+        "negative_control": 4
+      },
+      "photos": {
+        "main": 500,
+        "negative_control": 4500
+      },
+      "split": "validation",
+      "thresholds": {
+        "gate_main_min": 0.8,
+        "gate_negative_control_max": 0.05,
+        "min_main_pass": 8,
+        "min_negative_control_pass": 3
+      }
+    }
+  },
+  "finished_at": "2026-11-20T10:46:09+00:00",
+  "head": "12db7313c9a272340aa4b95def50a928aa2682e8",
+  "host": "moana-u3",
+  "label": "step4-finish",
+  "log": "logs/step4-finish-20261120T104546255297Z-2492224.log",
+  "log_sha256": "3d368d8d7a1ebf6e8ba4e8a2e85d3d17aa3a5dc43faac8e50c6379c24409e70b",
+  "run": "full-gun",
+  "slurm_job_id": "222170",
+  "started_at": "2026-11-20T10:45:46+00:00"
+}
