@@ -1,0 +1,63 @@
+{
+  "argv": [
+    "train",
+    "--run",
+    "full-gun",
+    "--data-root",
+    "/local_datasets/sslmyo/road-leak/data",
+    "--checkpoints",
+    "/local_datasets/sslmyo/road-leak/storage/full-gun/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step3-train-20261120T050718473937Z-2469996.jsonl",
+  "events_sha256": "3ab1500c6be490595f7ea16ecfba3287718512ee9606250c98945c05c39f6422",
+  "facts": {
+    "models": {
+      "pilot-200": {
+        "epochs_completed": 40,
+        "eval_sha256": "3684f1cab288552e6bce3bb33c467573ec21ed2a1a6fb66779c907449a4c4464",
+        "log_sha256": "9f62c3b3a12f65a788330b71f1ce26de76c777f3cae742f90308100447b263c5",
+        "planned_epochs": 40
+      },
+      "pilot-201": {
+        "epochs_completed": 40,
+        "eval_sha256": "9c66493e5c719c26bf9ead6b5e8d708692baac6e1d9422f68a21b49eb529776b",
+        "log_sha256": "8e6ebbc3ee40f9426a482a56b8e7cc017c4c448c365b1cc950277290a41366a8",
+        "planned_epochs": 40
+      },
+      "pilot-202": {
+        "epochs_completed": 40,
+        "eval_sha256": "4132bc456467b03588dfd039c9779052a4c8dd562da08aed702d03582f4826cb",
+        "log_sha256": "b38a8b88654196eb9a751c8d89cff8cd5b6b18fc91e990f59b7c0323e768719e",
+        "planned_epochs": 40
+      }
+    }
+  },
+  "finished_at": "2026-11-20T06:00:15+00:00",
+  "head": "434d0d833f83558ba88f7d61f374c289a29948f8",
+  "host": "moana-u3",
+  "label": "step3-train",
+  "log": "logs/step3-train-20261120T050718473937Z-2469996.log",
+  "log_sha256": "c92bb3818b4739d87a2273a147221b2efbc79b3599549dd63800a359e98512ec",
+  "run": "full-gun",
+  "slurm_job_id": "222170",
+  "started_at": "2026-11-20T05:07:18+00:00"
+}
