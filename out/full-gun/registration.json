@@ -1,0 +1,5 @@
+{
+  "delta-lock": "runs/full-gun/delta-lock",
+  "prereg-v1": "runs/full-gun/prereg-v1",
+  "prereg-v2": "runs/full-gun/prereg-v2"
+}

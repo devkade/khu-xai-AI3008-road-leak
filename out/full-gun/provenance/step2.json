@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "--run",
+    "full-gun",
+    "--data-dir",
+    "/local_datasets/sslmyo/road-leak/data"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step2-20261120T050652450388Z-2467659.jsonl",
+  "events_sha256": "dcb5d4f447ce9ffddadfbfefcad285cdc87355de5cb6dc707bb43f23f767c030",
+  "facts": {},
+  "finished_at": "2026-11-20T05:07:13+00:00",
+  "head": "af213486ba8682f43f740e22ac27a8b229aef07e",
+  "host": "moana-u3",
+  "label": "step2",
+  "log": "logs/step2-20261120T050652450388Z-2467659.log",
+  "log_sha256": "a3539b540c6fb8633735469d13a9a833d5f156ec034e35bc3b73d601a46a2456",
+  "run": "full-gun",
+  "slurm_job_id": "222170",
+  "started_at": "2026-11-20T05:06:52+00:00"
+}
