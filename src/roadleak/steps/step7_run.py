@@ -24,7 +24,7 @@ from roadleak.scoring.cells import shard_rel
 from roadleak.scoring.collect import actual_labels, verify_manifest
 from roadleak.scoring.key import Model
 from roadleak.steps import step4_models
-from roadleak.steps.step5_run import RANDOM, SHORTCUT, load_rankings
+from roadleak.steps.step5_run import control_rankings, load_rankings
 from roadleak.steps.step6_run import registered_run
 from roadleak.training import (
     TrainConfig,
@@ -144,7 +144,7 @@ def recorded_rankings(run, model_id, role, v1, device):
             "Use the same evaluation environment for Step 7.",
         )
     rankings = load_rankings(run, model_id)
-    expected = set(v1["methods"]) | {SHORTCUT} if role is ModelRole.MAIN else {SHORTCUT, RANDOM}
+    expected = set(control_rankings(role)) | (set(v1["methods"]) if role is ModelRole.MAIN else set())
     if {item.name for item in rankings} != expected or len(rankings) != len(expected):
         raise Step7Error(f"{model_id}: Step 5 rankings must cover exactly {sorted(expected)}.")
     return rankings

@@ -41,7 +41,7 @@ def sample_report(missing_method=None):
         return {"scale": scale, "leak_to_noise": {name: interval() for name in names}, "response": responses,
                 "mean_response": mean, "road_accuracy": {name: interval() for name in names}, "order": list(names)}
 
-    controls = list(step8_analysis.CONTROL_RANKINGS)
+    controls = list(step8_analysis.NEGATIVE_RANKINGS)
     return {
         "methods": tuple(METHODS), "placebo": "control", "conditions": dict(LABELS),
         "by_role": {
@@ -55,6 +55,9 @@ def sample_report(missing_method=None):
             "scale_one_minus_half": {name: interval() for name in METHODS},
             "scale_one_minus_placebo": {name: interval() for name in METHODS},
         },
+        "positive_control": {"counterfactual": interval(), "scale_one": interval(-0.02)},
+        "auxiliary_order": {"ks": [10, 20], "used_in_verdict": False,
+                            "order_margins": {label: {PAIR: interval()} for label in ("counterfactual", "one")}},
         "verdict_input": {"equivalence_bound": 0.03, "monotone": True, "placebo_flat": True,
                           "negative_control_flat": True},
     }
@@ -62,6 +65,7 @@ def sample_report(missing_method=None):
 
 def test_a_missing_interval_is_named_in_the_result_cells():
     report = sample_report(missing_method="grad_cam")
+    report["auxiliary_order"]["order_margins"]["one"][PAIR] = None
     cells = step8_analysis.result_cells(report)
 
     assert cells["with_interval"] + len(cells["missing"]) == cells["total"]
@@ -69,6 +73,8 @@ def test_a_missing_interval_is_named_in_the_result_cells():
     assert "by_role/main/half/mean_response" in cells["missing"]
     assert "by_role/main/counterfactual/mean_response" in cells["missing"]
     assert "by_role/main/one/road_accuracy/saliency" not in cells["missing"]
+    assert f"auxiliary_order/one/{PAIR}" in cells["missing"]
+    assert "positive_control/scale_one" not in cells["missing"]
 
 
 def test_the_mean_response_omission_says_why_it_is_absent():
@@ -163,7 +169,13 @@ def verdict_summary(world, settings, v1, methods, certain):
             "monotone": True,
             "placebo_flat": True,
             "negative_control_flat": True,
+            "order_tie_bound": float(v1["order_tie_bound"]),
+            "tied_pairs": certain[:1],
+            "positive_control_detected": False,
         },
+        "tied_pairs": {"order_tie_bound": float(v1["order_tie_bound"]),
+                       "pairs": {pair: {"tied": index == 0} for index, pair in enumerate(certain)}},
+        "positive_control": {"detected": False},
     }
 
 
@@ -197,3 +209,32 @@ def test_verdict_json_records_the_manifest_selfcheck_and_the_locked_rules(tmp_pa
     assert rules["order_certain_min_n"] == settings["order_certain_min_n"] == 1
     assert rules["equivalence_bound"] == settings["equivalence_bound"]
     assert rules["holm_family_size"] == len(methods) == 4
+    assert rules["order_tie_bound"] == v1["order_tie_bound"]
+    assert verdict["verdict_inputs"]["tied_pairs"] == certain[:1] and verdict["tied_pairs"] == summary["tied_pairs"]
+    assert verdict["verdict_inputs"]["positive_control_detected"] is False
+    assert verdict["positive_control"] == {"detected": False}
+    assert verdict["row"] == 6 and "not detected" in verdict["reason"]
+
+
+def test_step9_refuses_a_summary_without_the_new_verdict_fields(tmp_path, monkeypatch):
+    monkeypatch.setattr(lockworld, "PREREG", {**lockworld.PREREG, "summary_min_ks": {
+        "value": 2, "status": "proposal", "step": 0}, "methods": {
+        "value": ["integrated_gradients", "guided_backprop", "saliency", "grad_cam", "random"],
+        "status": "source", "step": 0}})
+    monkeypatch.setattr(lockworld, "tag_prereg_v2", partial(lockworld.tag_prereg_v2, min_n=1))
+    world = lockworld.build_lock_ready_repo(tmp_path / "repo")
+    settings = DeltaLockValues(world.clearance)
+    v1 = world.reg.prereg_at(paths.PREREG_V1_TAG)
+    methods = [name for name in v1["methods"] if name != step8_analysis.RANDOM]
+    certain = [f"{row['a']}|{row['b']}" for row in settings.order_certain_pairs.pairs if row["certain"]]
+    summary = verdict_summary(world, settings, v1, methods, certain)
+    del summary["verdict_input"]["positive_control_detected"]
+    world.reg.write_once(step8_analysis.SUMMARY, (json.dumps(summary, indent=2) + "\n").encode())
+    lockworld.git(world.repo, "add", "-A")
+    lockworld.git(world.repo, "commit", "-qm", "Step 8 summary")
+
+    try:
+        status = step9_run.main(["--repo", str(world.repo), "--run", world.reg.name])
+    except SystemExit as error:
+        status = error.code
+    assert status == 1 and not world.reg.exists(step9_run.VERDICT)

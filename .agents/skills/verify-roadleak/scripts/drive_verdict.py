@@ -1,4 +1,4 @@
-"""Drive the statistics and the verdict table: bootstrap, Holm, response, order margin, rows 0-5."""
+"""Drive the statistics and the verdict table: bootstrap, Holm, response, order margin, rows 0-7."""
 
 import json
 import sys
@@ -72,7 +72,8 @@ def main() -> int:
     base = {"summary_range_ks": list(range(10)), "min_summary_range_ks": 8, "gate_ok": True,
                 "min_certain_pairs": 2, "equivalence_bound": 0.03, "interval_alpha": 0.05, "methods": ["a"],
                 "certain_pairs": ["a|b", "p2", "p3"], "order_margins": {"a|b": Interval(-0.05, (-0.09, -0.01), (-0.09, -0.01), 0.001)}, "reversed_pairs": [],
-                "monotone": True, "placebo_flat": True, "negative_control_flat": True}
+                "monotone": True, "placebo_flat": True, "negative_control_flat": True,
+                "order_tie_bound": 0.03, "tied_pairs": [], "positive_control_detected": True}
     got = {}
     got["0"] = verdict(VerdictInput(**{**base, "responses": {"a": flat}, "gate_ok": False}))[0]
     got["1"] = verdict(VerdictInput(**{**base, "responses": {"a": flat}, "reversed_pairs": ["a|b"]}))[0]
@@ -80,7 +81,15 @@ def main() -> int:
     got["3"] = verdict(VerdictInput(**{**base, "responses": {"a": flat}}))[0]
     got["4"] = verdict(VerdictInput(**{**base, "responses": {"a": up}}))[0]
     got["5"] = verdict(VerdictInput(**{**base, "responses": {"a": pivot}}))[0]
-    r.check("rows 0 to 5 are reachable in order", got == {"0": 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5}, str(got))
+    got["6"] = verdict(VerdictInput(**{**base, "responses": {"a": up}, "tied_pairs": ["a|b"]}))[0]
+    got["7"] = verdict(VerdictInput(**{**base, "responses": {"a": up}, "positive_control_detected": False}))[0]
+    r.check("rows 0 to 7 are reachable", got == {str(row): row for row in range(8)}, str(got))
+    r.check("a reversal comes before a tie, and a tie before no response",
+            verdict(VerdictInput(**{**base, "responses": {"a": flat}, "tied_pairs": ["a|b"],
+                                    "reversed_pairs": ["a|b"]}))[0] == 1
+            and verdict(VerdictInput(**{**base, "responses": {"a": flat}, "tied_pairs": ["a|b"]}))[0] == 6)
+    r.check("no response stays row 3 when the positive control is not detected",
+            verdict(VerdictInput(**{**base, "responses": {"a": flat}, "positive_control_detected": False}))[0] == 3)
     r.check("an interval exactly on the bound counts as inside",
             verdict(VerdictInput(**{**base, "responses": {"a": Interval(0.03, (-0.03, 0.03), (-0.03, 0.03), 0.5)}}))[0] == 3)
     (out / "verdict_rows.json").write_text(json.dumps(got, indent=2, sort_keys=True))

@@ -25,6 +25,9 @@ def base(**over):
         "monotone": True,
         "placebo_flat": True,
         "negative_control_flat": True,
+        "order_tie_bound": 0.03,
+        "tied_pairs": [],
+        "positive_control_detected": True,
     }
     values.update(over)
     return VerdictInput(**values)
@@ -167,3 +170,49 @@ def test_the_interval_alpha_must_be_a_level():
     for bad in (0.0, 1.0, 1.5, -1.0):
         with pytest.raises(VerdictError, match="interval_alpha"):
             verdict(base(interval_alpha=bad))
+
+
+RESPONSE = {"ig": iv(0.05, 0.01, 0.09), "gb": iv(0.0, -0.01, 0.01)}
+REVERSED = {"reversed_pairs": ["ig|gb"], "order_margins": {"ig|gb": iv(-0.05, -0.09, -0.01)}}
+
+
+def test_row_6_is_a_tie_without_a_reversal_and_names_the_positive_control():
+    for detected, status in ((True, "was detected"), (False, "not detected")):
+        row, reason = verdict(base(tied_pairs=["ig|gb"], responses=RESPONSE, positive_control_detected=detected))
+        assert row == 6 and "within +-0.03" in reason and status in reason
+
+
+def test_row_6_comes_before_the_no_response_row():
+    assert verdict(base(tied_pairs=["ig|gb"]))[0] == 6
+
+
+def test_a_reversal_wins_over_a_tie():
+    assert verdict(base(tied_pairs=["ig|gb"], **REVERSED))[0] == 1
+    assert verdict(base(tied_pairs=["ig|gb"], monotone=False, **REVERSED))[0] == 2
+
+
+def test_row_7_is_a_response_whose_reversal_power_is_unconfirmed():
+    row, reason = verdict(base(responses=RESPONSE, positive_control_detected=False))
+    assert row == 7 and "cannot say the method order is kept" in reason
+    assert verdict(base(responses=RESPONSE, positive_control_detected=True))[0] == 4
+
+
+def test_no_response_stays_row_3_when_the_positive_control_fails():
+    assert verdict(base(positive_control_detected=False))[0] == 3
+
+
+def test_a_tied_pair_must_be_order_certain():
+    with pytest.raises(VerdictError, match="not order-certain"):
+        verdict(base(tied_pairs=["zz|yy"]))
+
+
+def test_the_tie_bound_must_be_positive():
+    with pytest.raises(VerdictError, match="order tie bound"):
+        verdict(base(order_tie_bound=0.0))
+
+
+def test_every_new_field_is_required():
+    for name in ("order_tie_bound", "tied_pairs", "positive_control_detected"):
+        values = {field: getattr(base(), field) for field in base().__dataclass_fields__ if field != name}
+        with pytest.raises(TypeError, match=name):
+            VerdictInput(**values)

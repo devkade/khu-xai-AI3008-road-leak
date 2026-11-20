@@ -144,11 +144,13 @@ def test_facts_count_the_registered_plan_against_the_scored_manifest(world, tmp_
     facts = facts_of(repo)
     manifest = json.loads((repo / "out" / RUN / paths.COUNTERFACTUAL_MANIFEST).read_text())
     # configured_repo registers 2 main and 2 negative-control models with 4 methods, 2 measurement seeds and the
-    # selection seed. A main model scores 2x6 + 1x5 = 17 cells, a control model 2x2 = 4, one cell is one shard.
-    assert facts["cells"]["expected"] == 2 * 17 + 2 * 4 == len(manifest["shards"]) == facts["cells"]["scored"]
+    # selection seed. A main model scores its 4 methods and 4 control rankings on the 2 measurement seeds and the
+    # methods plus random on the selection seed: 2x8 + 1x5 = 21 cells. A control model scores random and
+    # shortcut_first on the 2 measurement seeds: 2x2 = 4. One cell is one shard.
+    assert facts["cells"]["expected"] == 2 * 21 + 2 * 4 == len(manifest["shards"]) == facts["cells"]["scored"]
     assert facts["cells"]["photos"] == 3
     assert facts["cells"]["by_model"] == {
-        row["id"]: {"expected": 17 if row["role"] == "main" else 4, "scored": 17 if row["role"] == "main" else 4}
+        row["id"]: {"expected": 21 if row["role"] == "main" else 4, "scored": 21 if row["role"] == "main" else 4}
         for row in json.loads(git(repo, "show", f"HEAD:{Run(repo, RUN).rel(paths.GATE)}"))
     }
     assert set(facts["map_regeneration"].values()) == {CHECKED}
@@ -156,6 +158,10 @@ def test_facts_count_the_registered_plan_against_the_scored_manifest(world, tmp_
         metadata = read_archive(repo, model_id)
         assert hashes == metadata["sha256"]
         assert facts["image_pairs_sha256"] == metadata["inputs"]["image_pairs_sha256"]
+    main_id = next(row["id"] for row in json.loads(git(repo, "show", f"HEAD:{Run(repo, RUN).rel(paths.GATE)}"))
+                   if row["role"] == "main")
+    assert read_archive(repo, main_id)["inputs"]["rankings"][-4:] == [
+        "random", "shortcut_first", "watermark_lattice_first", "watermark_rows_first"]
 
     registered = yaml.safe_load(git(repo, "show", f"{Run(repo, RUN).tag_ref(paths.PREREG_V2_TAG)}:{paths.PREREG_FILE}"))
     report = json.loads((repo / "out" / RUN / "maps/report.json").read_text())

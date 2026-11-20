@@ -148,7 +148,8 @@ def configured_repo(root):
     entries = yaml.safe_load(config.read_bytes())
     settings = {"n_main_models": 2, "n_negative_control_models": 2,
                 "min_main_pass": 2, "min_negative_control_pass": 2, "bootstrap_draws": 32,
-                "train_seeds": {"main": [0, 1], "negative_control": [100, 101], "pilot": [200, 202]}}
+                "train_seeds": {"main": [0, 1], "negative_control": [100, 101], "pilot": [200, 202]},
+                "auxiliary_order_ks": [10, 20]}  # the paper grid's k inside this scaffold's grid (1-14, 20)
     for name, value in settings.items():
         entries[name]["value"] = value
     config.write_text(yaml.safe_dump(entries), encoding="utf-8")
@@ -233,8 +234,23 @@ def drive(root, report):
         commit(repo, "Record Step 8 summary", reg.rel(step8_run.SUMMARY), reg.rel("provenance"))
         invoke(step9_run, base)
         verdict = json.loads(reg.read(step9_run.VERDICT))
+        summary = json.loads(reg.read(step8_run.SUMMARY))
+        positive = summary["positive_control"]
+        report.check("Step 8 measures the positive-control pair on the counterfactual and scale-1 fills",
+                     all(key in positive for key in ("counterfactual", "scale_one", "cf_certain", "reversed", "detected")),
+                     f"rows-lattice cf {positive['counterfactual']['estimate']:+.3f}, "
+                     f"s1 {positive['scale_one']['estimate']:+.3f}, detected={positive['detected']}")
+        report.check("Step 8 records the tie table and the auxiliary paper-grid margins outside the verdict",
+                     set(summary["tied_pairs"]["pairs"]) == set(summary["certain_pairs"])
+                     and summary["auxiliary_order"]["used_in_verdict"] is False
+                     and summary["auxiliary_order"]["ks"] == [10, 20],
+                     f"{len(summary['tied_pairs']['pairs'])} certain pairs")
+        inputs = verdict["verdict_inputs"]
         report.check("Step 9 applies the verdict table to this run's analysis",
-                     verdict["run"] == RUN and verdict["status"] == "judged" and verdict["row"] in range(6),
+                     verdict["run"] == RUN and verdict["status"] == "judged" and verdict["row"] in range(8)
+                     and inputs["positive_control_detected"] == positive["detected"]
+                     and inputs["order_tie_bound"] == summary["verdict_input"]["order_tie_bound"]
+                     and verdict["positive_control"] == positive,
                      f"row {verdict['row']}")
         commit(repo, "Record Step 9 verdict", reg.rel(step9_run.VERDICT), reg.rel("provenance"))
         expected = {"step0", "step1", "step2", "step3-train", "step3-evaluate", "step4-train-main",

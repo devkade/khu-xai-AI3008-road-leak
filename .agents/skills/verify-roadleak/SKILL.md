@@ -66,7 +66,7 @@ uv sync --locked                      # .venv와 고정 버전 설치
 | `checks` | Step 1: 항등식, 누출 0 비트 일치, 정의 기반 구현 비교 | `features/step1-checks.md` |
 | `pilot` | Step 3: summary range, 쌍 구간과 N, `prereg-v2` | `features/pilot.md` |
 | `pairs` | Step 5: method 쌍 표, `pairs.json`, reference order | `features/pairs.md` |
-| `verdict` | Step 9: bootstrap, Holm, response, order margin, 판정 0~5 | `features/verdict.md` |
+| `verdict` | Step 9: bootstrap, Holm, response, order margin, 판정 0~7 | `features/verdict.md` |
 | `end_to_end` | Step 0~9를 임시 저장소에서 한 번에 | `features/end-to-end.md` |
 | `invariants` | 눈가림과 Quantus ROAD 금지를 어기는 코드를 검사가 잡는지 | `features/invariants.md` |
 

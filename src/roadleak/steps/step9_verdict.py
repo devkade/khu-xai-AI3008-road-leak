@@ -51,6 +51,9 @@ class VerdictInput:
     monotone: bool                             # stats.is_monotone: response grows with the leaked part scale
     placebo_flat: bool                         # stats.is_placebo_flat: the leak control's response is inside the bound
     negative_control_flat: bool                # stats.is_negative_control_flat: its response is inside the bound
+    order_tie_bound: float                     # the tie bound on the ROAD score (prereg `order_tie_bound`)
+    tied_pairs: Sequence[str]                  # order-certain pairs the existing ROAD fill tied (Step 8 `tied_pairs`)
+    positive_control_detected: bool            # Step 8 `positive_control.detected`: a reversal can be measured
 
 
 VERDICT_UNAVAILABLE_BY_DESIGN = 0
@@ -59,6 +62,8 @@ VERDICT_ORDER_CHANGED = 2
 VERDICT_NO_RESPONSE = 3
 VERDICT_RESPONSE_NO_REORDER = 4
 VERDICT_UNDECIDABLE = 5
+VERDICT_TIED = 6
+VERDICT_REVERSAL_POWER_UNCONFIRMED = 7
 
 
 def check_input(data: VerdictInput) -> None:
@@ -77,6 +82,11 @@ def check_input(data: VerdictInput) -> None:
     not_below = [p for p in data.reversed_pairs if not data.order_margins[p].ci95[1] < 0]
     if not_below:
         raise VerdictError(f"reversed pairs {not_below} have a 95% margin interval that does not lie below zero")
+    not_certain = [p for p in data.tied_pairs if p not in data.certain_pairs]
+    if not_certain:
+        raise VerdictError(f"tied pairs {not_certain} are not order-certain pairs")
+    if type(data.positive_control_detected) is not bool:
+        raise VerdictError("positive_control_detected must be true or false")
 
 
 def design_shortfall(data: VerdictInput) -> str | None:
@@ -89,11 +99,20 @@ def design_shortfall(data: VerdictInput) -> str | None:
         return f"{len(data.certain_pairs)} order-certain pairs, fewer than N={data.min_certain_pairs}"
     if data.equivalence_bound <= 0:
         raise VerdictError(f"equivalence bound must be positive, got {data.equivalence_bound}")
+    if data.order_tie_bound <= 0:
+        raise VerdictError(f"order tie bound must be positive, got {data.order_tie_bound}")
     return None
 
 
+def _positive_control_status(data: VerdictInput) -> str:
+    if data.positive_control_detected:
+        return "the reversal positive control was detected"
+    return "the reversal positive control was not detected, so the power to see a reversal is unconfirmed"
+
+
 def verdict(data: VerdictInput) -> tuple[int, str]:
-    """@returns (row, one line the report can quote). The first matching row wins, top to bottom."""
+    """@returns (row, one line the report can quote). The first matching row wins, in the order 0, 1, 2, 6, 3, 7, 4, 5
+    (docs/experiment.md 4절; rows 6 and 7 were added after run-002)."""
     check_input(data)
     shortfall = design_shortfall(data)
     if shortfall is not None:
@@ -110,9 +129,22 @@ def verdict(data: VerdictInput) -> tuple[int, str]:
             "the controls do not behave as predicted, so the cause is not attributed"
         )
 
+    if data.tied_pairs:
+        return VERDICT_TIED, (
+            f"{len(data.tied_pairs)} order-certain pair(s) lie apart beyond +-{data.order_tie_bound} under the "
+            f"counterfactual fill and within +-{data.order_tie_bound} under the existing ROAD fill, and no pair "
+            f"reversed; {_positive_control_status(data)}"
+        )
+
     if all(iv.inside(data.equivalence_bound) for iv in data.responses.values()):
         return VERDICT_NO_RESPONSE, (
             f"every method's response interval lies inside +-{data.equivalence_bound} over the exposure k"
+        )
+
+    if not data.positive_control_detected:
+        return VERDICT_REVERSAL_POWER_UNCONFIRMED, (
+            f"no order-certain pair reversed or tied, but {_positive_control_status(data)}; "
+            "the run cannot say the method order is kept"
         )
 
     # Holm over the designed method count, then the 95% lower end: both must say "above zero"

@@ -6,6 +6,8 @@ import argparse
 import io
 import json
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +20,11 @@ from roadleak.attribution.methods import (
     attribution_maps,
     random_ranking,
 )
-from roadleak.attribution.model_free import shortcut_first_map
+from roadleak.attribution.model_free import (
+    shortcut_first_map,
+    watermark_lattice_first_map,
+    watermark_rows_first_map,
+)
 from roadleak.imputation import CounterfactualImputation
 from roadleak.provenance.gitio import (
     git,
@@ -46,6 +52,7 @@ from roadleak.training import (
 from roadleak.types import (
     ModelRole,
     RoadSpec,
+    ShortcutDescriptor,
     image_pairs_sha256,
     load_image_pairs,
     sha_bytes,
@@ -53,11 +60,58 @@ from roadleak.types import (
 
 RANDOM = "random"
 SHORTCUT = "shortcut_first"
+LATTICE = "watermark_lattice_first"
+ROWS = "watermark_rows_first"
 ATTR_BATCH = 16
 PILOT_MAPS = "pilot/maps.json"
 # The two outcomes of the map regeneration check, as the Step 5 record reports them.
 CHECKED = "checked"
 SKIPPED_EXISTING_NPZ = "skipped_existing_npz"
+
+
+@dataclass(frozen=True)
+class ControlRanking:
+    """A ranking Step 5 builds without a model and scores like a method (docs/experiment.md 3.1 Step 5, 4절).
+
+    `build(descriptor, photos, height, width, tie_seed)` returns one map per photo. `roles` are the model roles that
+    score it, on the measurement noise seeds. `selection_seed`: a main model also scores it on the selection seed and
+    it enters Step 5's ROAD scores, as the explanation methods do. No control ranking enters `methods`, `pairs.json`,
+    the response, the Holm families or Step 8's condition checks; Step 7 scores each one with every imputation.
+    """
+
+    build: Callable[[ShortcutDescriptor, int, int, int, int], np.ndarray]
+    roles: frozenset[ModelRole]
+    selection_seed: bool
+
+
+def _same_for_every_photo(model_free):
+    def build(descriptor, photos, height, width, _tie_seed):
+        flat = model_free(descriptor, height, width)
+        return np.broadcast_to(flat, (photos, flat.size))
+    return build
+
+
+_BOTH_ROLES = frozenset({ModelRole.MAIN, ModelRole.NEGATIVE_CONTROL})
+_MAIN_ONLY = frozenset({ModelRole.MAIN})
+# Every control ranking, in the order Step 5 stores them. The positive-control pair is read from
+# `positive_control_rankings` in the prereg; both of its names must be main-model rankings here.
+CONTROL_RANKINGS: dict[str, ControlRanking] = {
+    RANDOM: ControlRanking(lambda _descriptor, photos, height, width, tie_seed:
+                           random_ranking(photos, height * width, tie_seed), _BOTH_ROLES, selection_seed=True),
+    SHORTCUT: ControlRanking(_same_for_every_photo(shortcut_first_map), _BOTH_ROLES, selection_seed=False),
+    LATTICE: ControlRanking(_same_for_every_photo(watermark_lattice_first_map), _MAIN_ONLY, selection_seed=False),
+    ROWS: ControlRanking(_same_for_every_photo(watermark_rows_first_map), _MAIN_ONLY, selection_seed=False),
+}
+
+
+def control_rankings(role: ModelRole) -> tuple[str, ...]:
+    """The control rankings a model of `role` scores, in table order."""
+    return tuple(name for name, entry in CONTROL_RANKINGS.items() if role in entry.roles)
+
+
+def scored_with_selection_seed(name: str) -> bool:
+    """Whether a main model scores `name` on the selection seed: every method, and the controls the table marks."""
+    return name not in CONTROL_RANKINGS or CONTROL_RANKINGS[name].selection_seed
 
 
 class Step5Error(RuntimeError):
@@ -121,12 +175,12 @@ def load_rankings(run, model_id, *, expected_inputs=None):
 def planned_scoring_groups(role, ranking_names, selection_seed, measure_seeds):
     """The (noise seeds, ranking names) products Step 5 scores for one model.
 
-    The main model also spends the selection seed on every ranking except the shortcut control. The record counts
-    cells from this same plan, so an expectation cannot drift from what the loop scores.
+    The main model also spends the selection seed on every ranking `scored_with_selection_seed` names. The record
+    counts cells from this same plan, so an expectation cannot drift from what the loop scores.
     """
     groups = [(tuple(measure_seeds), list(ranking_names))]
     if role is ModelRole.MAIN:
-        groups.append(((selection_seed,), [name for name in ranking_names if name != SHORTCUT]))
+        groups.append(((selection_seed,), [name for name in ranking_names if scored_with_selection_seed(name)]))
     return groups
 
 
@@ -174,7 +228,7 @@ def evaluate_model(run, model, model_rankings, pairs, spec, selection_seed, meas
         return set(paths_by_seed.values()), None, None
     measurement_scores = pd.concat([
         pd.read_parquet(run.dir / rel)
-        for (seed, name), rel in paths_by_seed.items() if seed != selection_seed and name != SHORTCUT
+        for (seed, name), rel in paths_by_seed.items() if seed != selection_seed and scored_with_selection_seed(name)
     ], ignore_index=True)
     selection_scores = pd.concat([
         pd.read_parquet(run.dir / rel, columns=["ranking", "k", "p_correct"])
@@ -196,20 +250,22 @@ def model_diagnostics(run, model, rankings, pairs, descriptor, spec, summary, mi
         report = json.loads(run.read(rel))
         if report["inputs"] != inputs:
             raise Step5Error(f"{rel} has different diagnostic inputs. Use a new run.")
-        for name in (RANDOM, SHORTCUT):
-            control_ratios.setdefault(name, {int(k): value for k, value in report["mean_leak_to_noise"][name].items()})
+        for name, by_k in report["mean_leak_to_noise"].items():
+            if name in CONTROL_RANKINGS:
+                control_ratios.setdefault(name, {int(k): value for k, value in by_k.items()})
         return report
 
     maps = {item.name: item.maps for item in rankings}
     ratios = mean_leak_to_noise(pairs, {name: attrs for name, attrs in maps.items() if name not in control_ratios},
                                 spec.ks, sigma=spec.sigma, tie_seed=spec.tie_seed)
-    for name in (RANDOM, SHORTCUT):
+    # A control ranking's maps are the same for every model, so its leak ratios are measured once.
+    for name in [name for name in maps if name in CONTROL_RANKINGS]:
         if name not in control_ratios:
             control_ratios[name] = ratios[name]
         ratios[name] = control_ratios[name]
     coverage = step5_pairs.coverage_by_method(maps, pairs, summary, descriptor, tie_seed=spec.tie_seed)
     reference_coverage = {name: value for name, value in coverage.items()
-                          if name != SHORTCUT or model.role is ModelRole.NEGATIVE_CONTROL}
+                          if name not in CONTROL_RANKINGS or model.role is ModelRole.NEGATIVE_CONTROL}
     report = {
         "inputs": inputs,
         "coverage": coverage,
@@ -245,7 +301,7 @@ def finalise(run, v1, v2, model_reports, photo_scores, probabilities, expected_s
 
     # Pool the per-model means before applying the cutoff. Models use the same test photos.
     main = list(model_reports["main"].values())
-    rankings = [*names, RANDOM, SHORTCUT]
+    rankings = [*names, *control_rankings(ModelRole.MAIN)]
     pooled = {
         method: {k: float(np.mean([report["mean_leak_to_noise"][method][str(k)] for report in main]))
                  for k in v1["ks"]}
@@ -332,10 +388,8 @@ def score_run(run, args, record):
     pairs = load_image_pairs(test.records(), run.dataset_manifest(), descriptor)
     device = step4_models._resolve_device(args.device)
     height, width = pairs[0].clean.shape[-2:]
-    controls = [
-        AttributionMaps(RANDOM, random_ranking(len(pairs), height * width, int(v1["tie_seed"]))),
-        AttributionMaps(SHORTCUT, np.broadcast_to(shortcut_first_map(descriptor, height, width), (len(pairs), height * width))),
-    ]
+    controls = {name: AttributionMaps(name, entry.build(descriptor, len(pairs), height, width, int(v1["tie_seed"])))
+                for name, entry in CONTROL_RANKINGS.items()}
     names = [name for name in v1["methods"] if name != RANDOM]
     spec = RoadSpec(ks, float(v1["sigma"]), int(v1["tie_seed"]), batch=cfg.batch_size)
     minimum = float(v1["exposure_min_ratio"])
@@ -360,7 +414,8 @@ def score_run(run, args, record):
         if sha_bytes(blob) != passed_model.checkpoint_sha256:
             raise Step5Error(f"{passed_model.id}: checkpoint bytes differ from Step 4.")
         planned_names = names if job.role is ModelRole.MAIN else []
-        planned_rankings = [*planned_names, *(item.name for item in controls)]
+        role_controls = [controls[name] for name in control_rankings(job.role)]
+        planned_rankings = [*planned_names, *(item.name for item in role_controls)]
         planned_cells[passed_model.id] = sum(
             len(seeds) * len(group) for seeds, group in planned_scoring_groups(
                 job.role, planned_rankings, selection_seed, measure_seeds,
@@ -370,7 +425,7 @@ def score_run(run, args, record):
             model = Model.from_checkpoint(passed_model.id, job.role, blob,
                                           lambda weights: predictor(weights, cfg, device))
             rankings, regeneration = prepare_rankings(run, job, blob, cfg, device, pairs,
-                                                     planned_names, controls, ig_steps, v1, common_inputs)
+                                                     planned_names, role_controls, ig_steps, v1, common_inputs)
             shards, scores, probs = evaluate_model(run, model, rankings, pairs, spec, selection_seed, measure_seeds, imputation)
         map_regeneration[passed_model.id] = regeneration
         map_sha256[passed_model.id] = {item.name: item.sha256 for item in rankings}

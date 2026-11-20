@@ -8,8 +8,8 @@ Step 0부터 9까지를 임시 git 저장소에서 한 번에 돌립니다. 각 
 - **E2E2.** Step 1: 항등식과 독립 구현 비교를 run에 기록.
 - **E2E3.** Step 2: exposure 규칙으로 k를 판정.
 - **E2E4.** Step 3: counterfactual 점수에서 summary range를 뽑음.
-- **E2E5.** Step 8: actual shard를 디스크에서 읽어 method별 response 구간을 계산(step7 import 없이).
-- **E2E6.** Step 9: 판정 행과 이유.
+- **E2E5.** Step 8: actual shard를 디스크에서 읽어 method별 response 구간을 계산(step7 import 없이). Step 5가 주 조건 모델에 만든 양성 대조 ranking 두 개(`watermark_lattice_first`, `watermark_rows_first`)가 Step 7의 채움 3종을 거쳐 `positive_control`로, 순서가 확실한 쌍이 `tied_pairs`와 `auxiliary_order`로 나옴.
+- **E2E6.** Step 9: 판정 행(0~7)과 이유. `verdict.json`의 판정 입력에 `order_tie_bound`, `tied_pairs`, `positive_control_detected`가 있고 양성 대조 결과가 Step 8과 같음.
 
 ## How to get to it (user POV)
 
@@ -20,7 +20,7 @@ Step 0부터 9까지를 임시 git 저장소에서 한 번에 돌립니다. 각 
 
 Preconditions: `doctor.sh`가 `DOCTOR OK`. `tests/lockworld.py`의 builder로 Step 0~7을 만든 뒤 1·2·3·8·9를 이어 붙입니다.
 
-- 25개 검사가 PASS해야 합니다(점수 결합, 반전 쌍, bootstrap과 모델 재표집, response 구간 등 Step 1~9 전체). 판정 행은 정확한 값으로 확인합니다(측정값은 행 5, 합성 입력은 행 0·1·2·3·4).
+- `drive_end_to_end.py`의 검사가 모두 PASS해야 합니다. 판정 행은 0~7 안이어야 합니다(고정 예측기에서 양성 대조는 검출되지 않으므로 지금은 행 7). 양성 대조와 동률화 표, 보조 눈금(`auxiliary_order_ks`를 scaffold의 k 눈금 안인 10, 20으로 바꿈)의 검사가 따로 있습니다.
 - 증거: `<run>/evidence/end_to_end/end-to-end.json`.
 
 ## Gotchas

@@ -49,9 +49,13 @@ def read_verdict_input(summary, registered_fields):
         raise ReportError("The Step 8 responses do not cover the registered explanation methods.")
     if set(source["order_margins"]) != set(registered_fields["certain_pairs"]):
         raise ReportError("The Step 8 order margins do not cover the locked order-certain pairs.")
-    for name in ("monotone", "placebo_flat", "negative_control_flat"):
+    for name in ("monotone", "placebo_flat", "negative_control_flat", "positive_control_detected"):
         if type(source[name]) is not bool:
             raise ReportError(f"The Step 8 check {name} must be true or false.")
+    if source["tied_pairs"] != [name for name, row in summary["tied_pairs"]["pairs"].items() if row["tied"]]:
+        raise ReportError("The Step 8 tied pairs do not match its per-pair tie table.")
+    if source["positive_control_detected"] != summary["positive_control"]["detected"]:
+        raise ReportError("The Step 8 positive control flag does not match its positive control table.")
 
     missing = [m for m in registered_fields["methods"] if source["responses"][m] is None]
     no_exposure = [m for m in registered_fields["methods"] if not summary["exposure_ks"][m]]
@@ -123,6 +127,7 @@ def make_report(run, notes):
         "interval_alpha": float(settings["interval_alpha_difference"]),
         "methods": [name for name in v1["methods"] if name != RANDOM],
         "certain_pairs": [f"{r['a']}|{r['b']}" for r in pair_rows.pairs if r["certain"]],
+        "order_tie_bound": float(v1["order_tie_bound"]),
     }
     data, missing = read_verdict_input(summary, registered_fields)
     return {
@@ -135,8 +140,11 @@ def make_report(run, notes):
             "placebo_size_rule": dict(settings["placebo_size_rule"]),
             "order_certain_min_n": int(settings["order_certain_min_n"]),
             "equivalence_bound": float(settings["equivalence_bound"]),
+            "order_tie_bound": float(v1["order_tie_bound"]),
             "holm_family_size": len(registered_fields["methods"]),
         },
+        "positive_control": summary["positive_control"],
+        "tied_pairs": summary["tied_pairs"],
         "verdict_inputs": {
             **asdict(data),
             "responses": {name: asdict(data.responses[name]) if name in data.responses else None

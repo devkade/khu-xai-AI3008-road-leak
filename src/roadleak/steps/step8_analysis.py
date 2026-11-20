@@ -19,9 +19,15 @@ from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.scoring.collect import actual_labels, verify_manifest
 from roadleak.steps import step4_models
-from roadleak.steps.step5_run import RANDOM, SHORTCUT, load_rankings
+from roadleak.steps.step5_run import (
+    RANDOM,
+    control_rankings,
+    load_rankings,
+    scored_with_selection_seed,
+)
 from roadleak.steps.step9_verdict import Interval
 from roadleak.types import (
+    ModelRole,
     RoadSpec,
     erased_region,
     image_pairs_sha256,
@@ -37,15 +43,20 @@ SOURCE_PATHS = ("src/roadleak/steps/step8_analysis.py", "src/roadleak/stats.py",
 COUNTERFACTUAL = "counterfactual"
 MAIN = "main"
 NEGATIVE = "negative_control"
-CONTROL_RANKINGS = (SHORTCUT, RANDOM)
+MAIN_CONTROLS = control_rankings(ModelRole.MAIN)
+NEGATIVE_RANKINGS = control_rankings(ModelRole.NEGATIVE_CONTROL)
 
 
 class AnalysisError(RuntimeError):
     pass
 
 
-def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, lock_commit, selection_seed):
-    """Validate registered cells and load just their measurement rows for the summary k grid."""
+def _read_scores(run, models, methods, conditions, seeds, ks, spec, pairs, lock_commit, selection_seed):
+    """Validate registered cells and load just their measurement rows for `ks`.
+
+    `ks` is the summary range plus the auxiliary paper grid (`auxiliary_order_ks`); every reader below filters to the
+    k it needs, so the extra rows never enter the summary-range numbers.
+    """
     known = {}
     for kind, rel in ((COUNTERFACTUAL, paths.COUNTERFACTUAL_MANIFEST), ("actual", paths.ACTUAL_MANIFEST)):
         verify_manifest(run, kind)
@@ -55,18 +66,18 @@ def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, 
     pair_hash = image_pairs_sha256(pairs)
     scales = dict(conditions)
     labels = list(scales)
-    expected_index = pd.MultiIndex.from_product([summary, [pair.id for pair in pairs]])
+    expected_index = pd.MultiIndex.from_product([ks, [pair.id for pair in pairs]])
     categories = {
         "model_id": pd.CategoricalDtype([model.id for model in models]),
         "model_role": pd.CategoricalDtype([MAIN, NEGATIVE]),
-        "ranking": pd.CategoricalDtype([*methods, *CONTROL_RANKINGS]),
+        "ranking": pd.CategoricalDtype([*methods, *MAIN_CONTROLS]),
         "imputation": pd.CategoricalDtype(labels),
     }
     expected = {kind: set() for kind in known}
     map_hashes, frames = {}, []
     for model in models:
         model_key = {"id": model.id, "role": model.role, "checkpoint_sha256": model.checkpoint_sha256}
-        rankings = (*methods, *CONTROL_RANKINGS) if model.role == MAIN else CONTROL_RANKINGS
+        rankings = (*methods, *MAIN_CONTROLS) if model.role == MAIN else NEGATIVE_RANKINGS
         for ranking in rankings:
             for seed in seeds:
                 for label in labels:
@@ -87,7 +98,7 @@ def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, 
                     digest = inputs["ranking"]["maps_sha256"]
                     if digest != map_hashes.setdefault((model.id, ranking), digest):
                         raise AnalysisError(f"Ranking hash differs between score cells for {model.id}/{ranking}.")
-                    frame = pd.read_parquet(path, columns=columns, filters=[("k", "in", list(summary))])
+                    frame = pd.read_parquet(path, columns=columns, filters=[("k", "in", list(ks))])
                     index = pd.MultiIndex.from_frame(frame[["k", "pair_id"]])
                     tags = {"model_id": model.id, "model_role": model.role, "ranking": ranking,
                             "imputation": label, "noise_seed": seed}
@@ -99,7 +110,7 @@ def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, 
                         raise AnalysisError(f"Wrong, missing, or duplicate measurement rows in {rel}.")
                     frames.append(frame.astype(categories))
         if model.role == MAIN:
-            for ranking in (*methods, RANDOM):
+            for ranking in (name for name in (*methods, *MAIN_CONTROLS) if scored_with_selection_seed(name)):
                 rel = paths.shard(COUNTERFACTUAL, model.id, selection_seed, ranking, COUNTERFACTUAL)
                 expected[COUNTERFACTUAL].add(rel.split(f"{COUNTERFACTUAL}/", 1)[1])
     if known != expected:
@@ -138,7 +149,7 @@ def _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes
     patch_size = int(patch.sum())
     tie_seed, sigma = int(v1["tie_seed"]), float(v1["sigma"])
     frames = {role: {name: [] for name in names}
-              for role, names in ((MAIN, methods), (NEGATIVE, CONTROL_RANKINGS))}
+              for role, names in ((MAIN, methods), (NEGATIVE, NEGATIVE_RANKINGS))}
     placed, distinct, map_sets = [], {}, []  # (role, name, model id, sha256); sha256 -> index into map_sets
     for model in models:
         rankings = {item.name: item for item in load_rankings(run, model.id)}
@@ -254,8 +265,8 @@ def _condition_checks(main, controls, low, high, control_label, names, levels):
         and stats.is_monotone(low_main, high_main, levels, methods=names),
         "placebo_flat": complete(high_main, control_main, names)
         and stats.is_placebo_flat(high_main, control_main, levels, methods=names),
-        "negative_control_flat": complete(low_negative, high_negative, CONTROL_RANKINGS)
-        and stats.is_negative_control_flat(low_negative, high_negative, levels, methods=CONTROL_RANKINGS),
+        "negative_control_flat": complete(low_negative, high_negative, NEGATIVE_RANKINGS)
+        and stats.is_negative_control_flat(low_negative, high_negative, levels, methods=NEGATIVE_RANKINGS),
     }
     monotone_delta = {name: contrast(high, low, name) for name in names}
     control_delta = {name: contrast(high, control_label, name) for name in names}
@@ -266,10 +277,16 @@ def _condition_checks(main, controls, low, high, control_label, names, levels):
     return checks, contrasts
 
 
-def _order_analysis(scores, methods, pairs, summary, conditions, seeds, levels):
+def _certain_pairs(pairs):
+    """The order-certain pairs and their locked counterfactual direction, +1 when a scores higher than b."""
     certain = [(row["a"], row["b"]) for row in pairs.pairs if row["certain"]]
     locked = {f"{row['a']}|{row['b']}": 1 if row["counterfactual_diff_ci95"][0] > 0 else -1
               for row in pairs.pairs if row["certain"]}
+    return certain, locked
+
+
+def _order_analysis(scores, methods, pairs, summary, conditions, seeds, levels):
+    certain, locked = _certain_pairs(pairs)
     main = scores.loc[(scores["model_role"] == MAIN) & scores["ranking"].isin(methods)]
     signs = stats.counterfactual_direction(main, pairs=certain, summary_ks=summary, locked=locked)
     margins, noise_floor, reverse = {}, {}, {}
@@ -288,6 +305,71 @@ def _order_analysis(scores, methods, pairs, summary, conditions, seeds, levels):
                                                 ["model_id", "pair_id", "k"]), "margin", levels)
             noise_floor[label][name] = asdict(iv)
     return margins, noise_floor, reverse
+
+
+def _auxiliary_order(scores, methods, pairs, ks, labels, levels):
+    """Auxiliary analysis, never read by the verdict table (docs/experiment.md 4절 보조 구간).
+
+    The order margin of every order-certain pair averaged over the paper's k grid (`auxiliary_order_ks`) instead of
+    the summary range, with the locked direction, for each condition in `labels`.
+    """
+    certain, locked = _certain_pairs(pairs)
+    main = scores.loc[(scores["model_role"] == MAIN) & scores["ranking"].isin(methods)]
+    margins = {}
+    for label in labels:
+        by_pair = stats.order_margin_by_pair(main.loc[main["imputation"] == label], pairs=certain, summary_ks=ks,
+                                             signs=locked, actual_label=label)
+        margins[label] = {name: asdict(_measure(frame, "margin", levels)[0]) for name, frame in by_pair.items()}
+    return {"ks": list(ks), "used_in_verdict": False, "order_margins": margins}
+
+
+def _tied_pairs(pairs, scale_one_margins, bound):
+    """Per order-certain pair, whether the existing ROAD fill tied it (docs/experiment.md 4절 동률화).
+
+    Tied: the counterfactual score difference's 95% interval (`pairs.json`) lies wholly outside +-`bound`, and the
+    scale-1 order margin's 90% interval lies inside it. Each pair keeps the values the decision used.
+    """
+    out = {}
+    for row in pairs.pairs:
+        if not row["certain"]:
+            continue
+        lo, hi = row["counterfactual_diff_ci95"]
+        margin_lo, margin_hi = scale_one_margins[f"{row['a']}|{row['b']}"]["ci90"]
+        separated = lo > bound or hi < -bound
+        inside = margin_lo >= -bound and margin_hi <= bound
+        out[f"{row['a']}|{row['b']}"] = {
+            "counterfactual_diff_ci95": [lo, hi], "counterfactual_outside_bound": separated,
+            "scale_one_margin_ci90": [margin_lo, margin_hi], "scale_one_margin_inside_bound": inside,
+            "tied": separated and inside,
+        }
+    return {"order_tie_bound": bound, "pairs": out}
+
+
+def _positive_control(scores, summary, labels, rule, levels):
+    """The reversal positive control (docs/experiment.md 4절 양성 대조 ranking): can this measurement see a reversal?
+
+    Per condition in `labels` ({"counterfactual": label, "scale_one": label}), the ROAD score of `rule["minuend"]`
+    minus that of `rule["subtrahend"]` on the main models. `cf_certain`: the counterfactual difference's 95% interval
+    lies on its predicted side of zero. `reversed`: the scale-1 one lies on its predicted, opposite side.
+    """
+    first, second = rule["minuend"], rule["subtrahend"]
+    signs = rule["predicted_sign"]
+    rows = scores.loc[(scores["model_role"] == MAIN) & scores["ranking"].isin([first, second])]
+    out = {"minuend": first, "subtrahend": second, "predicted_sign": dict(signs)}
+    for key, label in labels.items():
+        accuracy = stats.road_score_by_photo(rows, summary_ks=summary, model_role=MAIN, imputation=label)
+        by_name = {name: frame.drop(columns="ranking") for name, frame in accuracy.groupby("ranking", observed=True)}
+        diff = _paired_difference(by_name[first], by_name[second], "score", ["model_id", "pair_id"])
+        out[key] = asdict(_measure(diff, "score", levels)[0])
+
+    def on_predicted_side(key):
+        lo, hi = out[key]["ci95"]
+        return lo > 0 if signs[key] > 0 else hi < 0
+
+    out["cf_certain"] = on_predicted_side("counterfactual")
+    out["reversed"] = on_predicted_side("scale_one")
+    out["detected"] = out["cf_certain"] and out["reversed"]
+    return out
 
 
 _INTERVAL_KEYS = ("estimate", "ci90", "ci95", "p")
@@ -315,6 +397,11 @@ def _interval_cells(report):
     for kind, row in report["condition_intervals"].items():
         for name, value in row.items():
             cells[f"condition_intervals/{kind}/{name}"] = value
+    for key in ("counterfactual", "scale_one"):
+        cells[f"positive_control/{key}"] = report["positive_control"][key]
+    for label, row in report["auxiliary_order"]["order_margins"].items():
+        for name, value in row.items():
+            cells[f"auxiliary_order/{label}/{name}"] = value
     return cells
 
 
@@ -384,7 +471,7 @@ def condition_failures(report, roles):
         "monotone": {"passed": checks["monotone"], "failures": collect(report["methods"], monotone_parts)},
         "placebo_flat": {"passed": checks["placebo_flat"], "failures": collect(report["methods"], control_parts)},
         "negative_control_flat": {"passed": checks["negative_control_flat"],
-                                  "failures": collect(CONTROL_RANKINGS, negative_parts)},
+                                  "failures": collect(NEGATIVE_RANKINGS, negative_parts)},
     }
 
 
@@ -396,7 +483,7 @@ def mean_response_omitted(report):
     """
     omitted = []
     for role, table in report["by_role"].items():
-        names = report["methods"] if role == MAIN else CONTROL_RANKINGS
+        names = report["methods"] if role == MAIN else NEGATIVE_RANKINGS
         for label, row in table.items():
             if row["mean_response"] is not None:
                 continue
@@ -452,6 +539,16 @@ def analyze(run, data_dir, facts=None):
                           int(locked["bootstrap_seed"]))
     if len(summary) != len(set(summary)) or not set(summary).issubset(v1["ks"]) or not summary:
         raise AnalysisError("The locked summary range is empty, duplicated, or outside the registered k grid.")
+    auxiliary_ks = tuple(sorted(int(k) for k in v1["auxiliary_order_ks"]))
+    if len(auxiliary_ks) != len(set(auxiliary_ks)) or not set(auxiliary_ks).issubset(v1["ks"]) or not auxiliary_ks:
+        raise AnalysisError("auxiliary_order_ks is empty, duplicated, or outside the registered k grid.")
+    positive = v1["positive_control_rankings"]
+    if (not {positive["minuend"], positive["subtrahend"]} <= set(MAIN_CONTROLS)
+            or positive["minuend"] == positive["subtrahend"]
+            or dict(positive["predicted_sign"]) not in ({"counterfactual": 1, "scale_one": -1},
+                                                        {"counterfactual": -1, "scale_one": 1})):
+        raise AnalysisError("positive_control_rankings must name two main-model control rankings and predict a "
+                            "counterfactual sign that the existing ROAD fill reverses.")
     step5_report = json.loads(show(run.repo, clearance.lock_commit, run.rel("maps/report.json")))
     if sorted(step5_report["summary_range_ks"]) != list(summary):
         raise AnalysisError("The Step 5 diagnostics use a different summary range.")
@@ -461,12 +558,12 @@ def analyze(run, data_dir, facts=None):
     test = step4_models._load_splits(args, run, v1)["test"]
     pairs = load_image_pairs(test.records(), run.dataset_manifest(), descriptor)
     spec = RoadSpec(tuple(v1["ks"]), float(v1["sigma"]), int(v1["tie_seed"]))
-    scores, map_hashes = _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs,
-                                     clearance.lock_commit, v1["noise_seed_selection"])
+    scores, map_hashes = _read_scores(run, models, methods, conditions, seeds, tuple(sorted({*summary, *auxiliary_ks})),
+                                     spec, pairs, clearance.lock_commit, v1["noise_seed_selection"])
     leak_sizes, erased = _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes)
     main, main_response = _role_analysis(scores, MAIN, methods, conditions, exposure, summary,
                                          leak_sizes[MAIN], levels)
-    controls, control_response = _role_analysis(scores, NEGATIVE, CONTROL_RANKINGS, conditions, exposure,
+    controls, control_response = _role_analysis(scores, NEGATIVE, NEGATIVE_RANKINGS, conditions, exposure,
                                                 summary, leak_sizes[NEGATIVE], levels)
     order_pairs = locked.order_certain_pairs
     margins, floor, reverse = _order_analysis(scores, methods, order_pairs, summary, conditions, seeds, levels)
@@ -476,22 +573,27 @@ def analyze(run, data_dir, facts=None):
         differential[f"{a}|{b}"] = asdict(_measure(diff, "response", levels)[0]) if not diff.empty else None
     checks, contrasts = _condition_checks(main_response, control_response, half, one, control_label, methods, levels)
     point_reversals = sum(iv["estimate"] < 0 for iv in margins[one].values())
+    tied = _tied_pairs(order_pairs, margins[one], float(v1["order_tie_bound"]))
+    positive_control = _positive_control(scores, summary, {"counterfactual": COUNTERFACTUAL, "scale_one": one},
+                                         positive, levels)
 
     report = {
         "run": run.name, "lock_commit": clearance.lock_commit, "actual_manifest_sha256": sha_bytes(actual_manifest),
         "counterfactual_manifest_sha256": clearance.lock.counterfactual_manifest_sha256,
         "methods": methods, "placebo": control_label, "conditions": dict(conditions), "summary_range_ks": summary,
         "exposure_ks": {name: sorted(set(ks).intersection(summary)) for name, ks in exposure.items()},
-        "missing_exposure": [name for name in (*methods, *CONTROL_RANKINGS) if not set(exposure[name]).intersection(summary)],
+        "missing_exposure": [name for name in (*methods, *NEGATIVE_RANKINGS) if not set(exposure[name]).intersection(summary)],
         "auxiliary_summary_range_ks": step5_report["auxiliary_summary_range_ks"],
         "outside_probability_window_fraction": step5_report["outside_probability_window_fraction"],
         "sigma": float(v1["sigma"]), "noise_seeds": seeds, "bootstrap": asdict(levels),
         "models": {role: [model.id for model in models if model.role == role] for role in (MAIN, NEGATIVE)},
-        "n_photos": len(pairs), "n_measurement_rows_in_summary_range": len(scores),
+        "n_photos": len(pairs), "n_measurement_rows_in_summary_range": int(scores["k"].isin(summary).sum()),
         "bootstrap_unit": {role: "model and photo" for role in (MAIN, NEGATIVE)},
         "by_role": {MAIN: main, NEGATIVE: controls}, "differential_at_scale_one": differential,
         "certain_pairs": tuple(margins[one]), "uncertain_pairs": [row for row in order_pairs.pairs if not row["certain"]],
         "order_margins": margins, "noise_floor": floor, "condition_intervals": contrasts,
+        "tied_pairs": tied, "positive_control": positive_control,
+        "auxiliary_order": _auxiliary_order(scores, methods, order_pairs, auxiliary_ks, (COUNTERFACTUAL, one), levels),
         "observed_reversal_counts": {"reversed": point_reversals, "certain": order_pairs.n_certain,
                                      "all_designed": len(order_pairs.pairs)},
         "noise_floor_definition": "Paired order-margin difference (second minus first measurement noise seed).",
@@ -501,6 +603,9 @@ def analyze(run, data_dir, facts=None):
             "min_certain_pairs": int(locked["order_certain_min_n"]), "equivalence_bound": levels.bound,
             "interval_alpha": levels.alpha_difference, "methods": methods, "certain_pairs": tuple(margins[one]),
             "responses": main[one]["response"], "order_margins": margins[one], "reversed_pairs": reverse[one],
+            "order_tie_bound": tied["order_tie_bound"],
+            "tied_pairs": [name for name, row in tied["pairs"].items() if row["tied"]],
+            "positive_control_detected": positive_control["detected"],
             **checks,
         },
     }

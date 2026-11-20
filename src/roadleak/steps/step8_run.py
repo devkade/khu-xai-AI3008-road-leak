@@ -16,10 +16,10 @@ from matplotlib.figure import Figure
 from roadleak.provenance.record import recorded
 from roadleak.steps.step6_run import registered_run
 from roadleak.steps.step8_analysis import (
-    CONTROL_RANKINGS,
     FIGURE,
     MAIN,
     NEGATIVE,
+    NEGATIVE_RANKINGS,
     SUMMARY,
     AnalysisError,
     analyze,
@@ -48,7 +48,7 @@ def _figure(report):
                   color=line.get_color(), alpha=0.55)
         return line.get_color()
 
-    for role, names in ((MAIN, report["methods"]), (NEGATIVE, CONTROL_RANKINGS)):
+    for role, names in ((MAIN, report["methods"]), (NEGATIVE, NEGATIVE_RANKINGS)):
         table = report["by_role"][role]
         for name in names:
             text = name if role == MAIN else f"negative control ({name})"
