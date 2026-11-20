@@ -128,6 +128,10 @@ _Avoid_: 순위 여유
 counterfactual imputation에서 점수 차이의 95% 구간이 0을 포함하지 않는 method 쌍. 반전 판정의 대상이고 `pairs.json`에 목록이 있습니다.
 _Avoid_: 확실한 쌍, certain pair
 
+**동률화 (order tie)**:
+순서가 확실한 쌍이 counterfactual imputation에서는 갈리는데 기존 ROAD(actual imputation, scale 1)에서는 붙어 버리는 것. counterfactual imputation의 점수 차이 95% 구간이 ±order tie bound(`order_tie_bound`) 밖에 통째로 있고, 기존 ROAD의 order margin 90% 구간이 ±order tie bound 안에 들면 그 쌍을 동률화되었다고 합니다. 순서가 뒤집히지는 않았지만 ROAD 점수가 method를 구분하지 못합니다. 예를 들어 run-002에서는 Grad-CAM, Integrated Gradients, Saliency의 기존 ROAD 점수가 0.995~0.999로 붙었습니다.
+_Avoid_: 동점, tie (한국어 문장 안에서)
+
 **summary range**:
 ROAD 점수를 평균할 k의 범위. exposure인 k 중 counterfactual imputation의 정답 class 확률이 0.1과 0.9 사이인 k가 절반 이상의 method에서 나오는 k이고, Step 3의 파일럿에서 정해 `prereg-v2`에서 잠급니다.
 _Avoid_: 요약 구간, W*
@@ -171,7 +175,7 @@ _Avoid_: 연습 모델, 버림 모델
 _Avoid_: 기본 조건, main condition
 
 **verdict**:
-4절 판정표로 내는 판정 0~5. 판정 불가도 하나의 verdict입니다.
+4절 판정표로 내는 판정 0~7. 판정 불가도 하나의 verdict입니다. 6(동률화)과 7(반전 검출력 미확인)은 run-002 뒤에 더했습니다.
 _Avoid_: 결론
 
 ### 대조
@@ -190,6 +194,10 @@ _Avoid_: watermark 우선 ranking
 
 **shortcut-neighbor-first ranking**:
 shortcut 바로 바깥 칸을 가장 먼저 지우는 ranking. watermark를 지우지 않고 옆만 지운 경우의 exposure를 재는 데 씁니다.
+
+**양성 대조 ranking (positive control ranking)**:
+측정이 method order의 반전을 잡아낼 수 있는지 확인하는 모델과 무관한 ranking 한 쌍. watermark lattice-first ranking은 watermark의 2×2 칸마다 왼쪽 위 1칸을 격자로 남기고 나머지 3칸을 가장 먼저 지우며, 남긴 격자는 맨 마지막에 지웁니다. watermark rows-first ranking은 watermark의 위쪽 절반 행을 위에서부터 가장 먼저 지우고 아래쪽 절반은 맨 마지막에 지웁니다. 예측은 counterfactual imputation에서는 lattice의 ROAD 점수가 rows보다 낮고, 기존 ROAD에서는 남긴 격자가 NLI로 지운 칸에 번져 lattice가 rows보다 높아진다(반전)는 것입니다. 두 방향이 모두 95% 구간으로 확인되면 "검출됨"입니다. 12×12 watermark에서 lattice는 108칸, 사진 880칸, 격자 36칸 순서로 지웁니다. method가 아니므로 `methods`, `pairs.json`, response, Holm 가족에 들어가지 않습니다.
+_Avoid_: 양성 대조군 (method처럼 부르는 것), positive control method
 
 **shortcut descriptor**:
 shortcut image를 만든 설정. 크기, 섞는 세기(alpha), 색, 위치입니다. 출처 검사와 점수 셀 키가 이 값을 기록합니다.
