@@ -81,6 +81,9 @@ def test_the_numbers_5절_fixes(entries):
     assert value["equivalence_bound"] == 0.03 and value["exposure_min_ratio"] == 1.0
     assert value["watermark_size_candidates"] == [8, 12, 16] and value["target_class"] == 3
     assert value["placebo_size_rule"] == {"measure": "l2_total_on_erased"}
+    # Added or changed after run-002 (docs/experiment.md 4절, 5절).
+    assert value["order_tie_bound"] == 0.03 and value["auxiliary_order_ks"] == list(range(10, 91, 10))
+    assert value["train_seeds"] == {"main": [300, 311], "negative_control": [400, 403], "pilot": [500, 502]}
 
 
 def test_the_ranges_do_not_overlap_and_the_noise_seeds_are_separate(entries):

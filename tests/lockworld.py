@@ -67,6 +67,7 @@ PREREG = {
     "interval_alpha_equivalence": {"value": 0.10, "status": "proposal", "step": 0},
     "interval_alpha_difference": {"value": 0.05, "status": "proposal", "step": 0},
     "equivalence_bound": {"value": 0.03, "status": "proposal", "step": 0},
+    "order_tie_bound": {"value": 0.03, "status": "decided", "step": 0},
     "direction_prediction": {"value": "response grows with the leaked part scale", "status": "proposal", "step": 0},
     "placebo_size_rule": {"value": {"measure": "l2_total_on_erased"}, "status": "proposal", "step": 0},
     "summary_range_ks": {"value": None, "status": "undecided", "step": 3},
