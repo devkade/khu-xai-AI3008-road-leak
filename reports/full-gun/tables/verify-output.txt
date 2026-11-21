@@ -1,0 +1,70 @@
+== A. exposure k in summary range, main, seeds 2-3 (Step 8's cells): probability response vs headroom
+                       cells    p_cf    p_s1  response  prob_headroom  acc_headroom  restored_prob
+ranking                                                                                           
+guided_backprop       360000  0.1600  0.7089    0.5489         0.8400        0.8335         0.6534
+grad_cam              360000  0.3711  0.9937    0.6227         0.6289        0.6115         0.9900
+integrated_gradients  360000  0.5880  0.9934    0.4054         0.4120        0.3860         0.9839
+saliency              360000  0.8949  0.9969    0.1020         0.1051        0.0857         0.9704
+
+== B. 200 photos x 12 models x summary k, noise seed 2: by method and coverage
+                               cells  adjacent  wm_neighbour_share  restored  leak_outside_patch   p_cf   p_s1     dp
+ranking              cbin                                                                                            
+grad_cam             (0,.25]    2400     0.995               1.000     0.979               0.000  0.908  0.999  0.092
+                     (.25,.5]  12918     0.553               0.978     0.949               0.002  0.643  0.999  0.356
+                     (.5,.75]  19963     0.303               0.931     0.837               0.020  0.181  0.992  0.811
+                     (.75,1)     719     0.226               0.898     0.689               0.033  0.012  0.962  0.950
+guided_backprop      (0,.25]    2849     0.768               0.885     0.860               0.001  0.785  0.995  0.210
+                     (.25,.5]  10172     0.560               0.793     0.751               0.001  0.347  0.973  0.626
+                     (.5,.75]  13659     0.334               0.657     0.579               0.002  0.027  0.731  0.704
+                     (.75,1)    9320     0.203               0.599     0.491               0.001  0.003  0.370  0.368
+integrated_gradients 0           179       NaN                 NaN     0.000                 NaN  1.000  1.000  0.000
+                     (0,.25]   17186     0.971               0.908     0.878               0.048  0.880  0.998  0.119
+                     (.25,.5]  15028     0.888               0.882     0.843               0.021  0.360  0.994  0.634
+                     (.5,.75]   3546     0.743               0.831     0.793               0.009  0.044  0.979  0.935
+                     (.75,1)      61     0.530               0.719     0.697               0.004  0.001  0.912  0.911
+saliency             0          2400       NaN                 NaN     0.000                 NaN  1.000  1.000 -0.000
+                     (0,.25]   31262     0.975               0.904     0.864               0.067  0.934  0.998  0.065
+                     (.25,.5]   2330     0.873               0.901     0.807               0.032  0.393  0.990  0.598
+                     (.5,.75]      8     0.739               0.920     0.759               0.030  0.007  0.973  0.967
+shortcut_first       (0,.25]    2400     0.433               0.449     0.445               0.000  0.907  0.983  0.076
+                     (.25,.5]   9600     0.244               0.413     0.419               0.000  0.495  0.856  0.361
+                     (.5,.75]   7200     0.143               0.377     0.384               0.000  0.076  0.420  0.344
+                     (.75,1)    9600     0.085               0.265     0.299               0.000  0.004  0.074  0.070
+                     1          7200     0.000               0.000     0.000               0.000  0.001  0.001  0.000
+
+== C. mean P(cat) by watermark amount in the patch (all methods and shortcut-first pooled)
+                size          mean       
+fill              cf     s1     cf     s1
+wbin                                     
+(-0.001, 0.1]  12045   7296  0.001  0.001
+(0.1, 0.2]      7642   2292  0.002  0.002
+(0.2, 0.3]     17948    108  0.016  0.129
+(0.3, 0.4]     16159   1459  0.061  0.069
+(0.4, 0.5]     18675   4795  0.207  0.126
+(0.5, 0.6]     21286   9914  0.342  0.331
+(0.6, 0.7]     15592  13604  0.465  0.525
+(0.7, 0.8]     26258  15289  0.731  0.830
+(0.8, 0.9]     18473  22647  0.895  0.963
+(0.9, 1.0]     25922  98339  0.992  0.998
+
+== C2. s1 only, by method
+ranking        grad_cam  guided_backprop  integrated_gradients  saliency  shortcut_first
+wbin                                                                                    
+(-0.001, 0.1]       NaN              NaN                   NaN       NaN           0.001
+(0.1, 0.2]          NaN              NaN                   NaN       NaN           0.002
+(0.2, 0.3]          NaN              NaN                   NaN       NaN           0.129
+(0.3, 0.4]          NaN            0.436                   NaN       NaN           0.055
+(0.4, 0.5]          NaN            0.280                   NaN       NaN           0.106
+(0.5, 0.6]        0.992            0.387                   NaN       NaN           0.260
+(0.6, 0.7]        0.962            0.504                 0.719       NaN           0.532
+(0.7, 0.8]        0.972            0.779                 0.928       NaN           0.814
+(0.8, 0.9]        0.987            0.938                 0.973     0.979           0.959
+(0.9, 1.0]        0.999            0.996                 0.997     0.998             NaN
+
+== D. correlations over cells with partial coverage
+all                    corr(restored, adjacent)  0.709  corr(restored, wm_neighbour_share)  0.947
+grad_cam               corr(restored, adjacent)  0.559  corr(restored, wm_neighbour_share)  0.505
+guided_backprop        corr(restored, adjacent)  0.833  corr(restored, wm_neighbour_share)  0.874
+integrated_gradients   corr(restored, adjacent)  0.605  corr(restored, wm_neighbour_share)  0.833
+saliency               corr(restored, adjacent)  0.533  corr(restored, wm_neighbour_share)  0.851
+shortcut_first         corr(restored, adjacent)  0.650  corr(restored, wm_neighbour_share)  0.879
