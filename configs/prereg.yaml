@@ -1,6 +1,7 @@
 # configs/prereg.yaml: the only source of experiment numbers (docs/experiment.md 5절).
 # Entry: name: {value, status, step}. `value: null` is undecided and reading it raises Undecided.
 # Values owned by a tag (provenance/prereg.py SOURCE_TAG) are read from that tag only.
+# ext-sigma01: docs/extension-runs.md 3절의 확장 run. main의 값에서 바꾼 줄은 '# 바꿨다'로 표시함.
 dataset: {value: {name: CIFAR-10, train: 45000, validation: 5000, split_seed: 0, stratified: true}, status: proposal, step: 0}
 dataset_manifest_sha256: {value: null, status: undecided, step: 0}
 target_class: {value: 3, status: proposal, step: 0}
@@ -31,7 +32,7 @@ channel_sum: {value: {main: abs, auxiliary: signed, grad_cam: as_is}, status: pr
 grad_cam_layer: {value: layer4, status: proposal, step: 0}
 ks: {value: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 35, 40, 45, 50, 60, 70, 80, 90, 99], status: proposal, step: 0}
 tie_seed: {value: 0, status: proposal, step: 0}
-sigma: {value: 0.01, status: source, step: 0}
+sigma: {value: 0.1, status: decided, step: 0}  # 바꿨다 (docs/extension-runs.md)
 sigma_extension: {value: 0.1, status: source, step: 0}
 noise_seed_selection: {value: 1, status: proposal, step: 0}
 noise_seeds_measure: {value: [2, 3], status: proposal, step: 0}
@@ -45,7 +46,7 @@ summary_range_ks: {value: null, status: undecided, step: 3}
 order_certain_min_n: {value: null, status: undecided, step: 3}
 leaked_part_scales: {value: [0.5, 1.0], status: proposal, step: 0}
 placebo_color: {value: [0, 255, 0], status: proposal, step: 0}
-placebo_size_rule: {value: {measure: l2_total_on_erased}, status: proposal, step: 0}
+placebo_size_rule: {value: {measure: l2_total_on_erased, kinds: [orth, gray, mean, green]}, status: decided, step: 0}  # 바꿨다 (docs/extension-runs.md)
 direction_prediction: {value: response grows with the leaked part scale, status: proposal, step: 0}
 equivalence_bound: {value: 0.03, status: decided, step: 0}
 bootstrap_draws: {value: 5000, status: proposal, step: 0}
