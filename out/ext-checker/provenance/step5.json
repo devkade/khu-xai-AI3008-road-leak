@@ -1,0 +1,251 @@
+{
+  "argv": [
+    "--run",
+    "ext-checker",
+    "--data-root",
+    "/local_datasets/sslmyo/road-leak/data",
+    "--checkpoints",
+    "/local_datasets/sslmyo/road-leak/storage/ext-checker/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step5-20261122T173557003124Z-3239397.jsonl",
+  "events_sha256": "c643120ef2c7ff2470a6d7a9eba837fc0472d1a246c354fcf4664ee25accd5c2",
+  "facts": {
+    "cells": {
+      "by_model": {
+        "main-000": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-001": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-002": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-003": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-004": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-005": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-006": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-007": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-008": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-009": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-010": {
+          "expected": 17,
+          "scored": 17
+        },
+        "main-011": {
+          "expected": 17,
+          "scored": 17
+        },
+        "negative_control-100": {
+          "expected": 4,
+          "scored": 4
+        },
+        "negative_control-101": {
+          "expected": 4,
+          "scored": 4
+        },
+        "negative_control-102": {
+          "expected": 4,
+          "scored": 4
+        },
+        "negative_control-103": {
+          "expected": 4,
+          "scored": 4
+        }
+      },
+      "expected": 220,
+      "photos": 1000,
+      "scored": 220
+    },
+    "certain_pairs": {
+      "below_registered_minimum": false,
+      "n_certain": 6,
+      "registered_minimum": 5
+    },
+    "image_pairs_sha256": "5d940cdc4467bd6aff0dd9dd3b004f5fabf27ff6fe380fa29bce6637b78b236f",
+    "map_regeneration": {
+      "main-000": "checked",
+      "main-001": "checked",
+      "main-002": "checked",
+      "main-003": "checked",
+      "main-004": "checked",
+      "main-005": "checked",
+      "main-006": "checked",
+      "main-007": "checked",
+      "main-008": "checked",
+      "main-009": "checked",
+      "main-010": "checked",
+      "main-011": "checked",
+      "negative_control-100": "checked",
+      "negative_control-101": "checked",
+      "negative_control-102": "checked",
+      "negative_control-103": "checked"
+    },
+    "map_sha256": {
+      "main-000": {
+        "grad_cam": "fe6cc48ef701b535cc54681ed1c480b8752f617264c58954306ca15699168f53",
+        "guided_backprop": "b69dd657c515b7a3b5e4cc3c942d49f0d54b6fd2a26519853c07df82624beb13",
+        "integrated_gradients": "d4ba7d19715e8bc539803355b9419291cb3b63e3bf2d4b3686f6df16f630b398",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "9d25d13d1649e40d56e02ee4f6b232b4a5ebc490c81610f2e8c758c402f85a0f",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-001": {
+        "grad_cam": "e847fc8a92f3d1618cf1fc8560fd1b9fd37a154386a5bbcb59c0c469fcb51914",
+        "guided_backprop": "1b3083f0c6ffb61bf36e444de4d29c9693cd838af16e8c497c3111c02fcc33cf",
+        "integrated_gradients": "fa4e838ac6294cef695953451ba9adb59d492411e56653e2125ef13eb5810267",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "ad5b2477239378116e3740f78adc8617b5534e6ef9cb1dc2e9753d5b60a5f1f8",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-002": {
+        "grad_cam": "25585397ba00995403cd435a608fde6aefda85559f43c1805c41dfe2f2032182",
+        "guided_backprop": "f18f51217d1783ef5b869687febb8dd9ad1158ea63d816ef65d293215aa81f34",
+        "integrated_gradients": "038ed19f2764b1c2c46bed6bd2669e82f2786e9cb318b37182d3f8b7ea251f7e",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "f362994f70a87ea34a9386f99be29f493191ea90c33b4f85b5665561a7613be1",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-003": {
+        "grad_cam": "f9f7e58c559a3616672cac1624f4516ef553e3fe04374ed30761cf600dce9ff0",
+        "guided_backprop": "7ef64b9f3cce1b83a0dcd2bbe301c5df89cfa5a17203f50fe17dab028f47eba8",
+        "integrated_gradients": "f6a11aa636d840052f1e24625957df42cca1aea651de82e33d106ad42e074297",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "1a1fda1c456f568c61fdcf35921478fe424a101743fbc550ad49c095489622ec",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-004": {
+        "grad_cam": "ac52c670a16cf936ea1dbd7ba56c8f09cc16165cbb2c74184c7251291e952a8e",
+        "guided_backprop": "6a565caeeaf87e682489b27176344a59e89891b3836ce0c8deeee2a3776c227e",
+        "integrated_gradients": "36ef6d12e33edf6fc7f4237c2d058df7d4062e215c8b4c14fdc00d2e2a431dff",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "f5f153a4d2df29ed43ef40bdd6dab40df7c4d32a29a308cdb6e16ec48ce958c5",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-005": {
+        "grad_cam": "d6be6d3748406a7a18fa15f31d986f7efeceb39432b424b321b3d2c73184fa09",
+        "guided_backprop": "80a877cb4baa5339818974fbc3cdd4a41d316cb17c04313ab13ab3fd90acba9b",
+        "integrated_gradients": "049e71fd9e864c9b3da2805b3aebce607711fbabcaa8836c36b73218bf5b3f62",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "942d0a6778ea1528d9892339f6b998c723484a3bb7822f3adc50320d2ac22430",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-006": {
+        "grad_cam": "fb917d1d199f01bc336a3cb2d0f9308045bfb5dca9edf8581d0ff7f72cf60d8a",
+        "guided_backprop": "68f3889a30eea7401976329b825e8f82a8057075e4a69697666b8c5e30680ed2",
+        "integrated_gradients": "5c113fad8ab525ffebdc3d5e42c457b67b061ac7699c664ac547166bfbdde370",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "75d0ffb0d632b48df2a1259ab8775a22c9176e3d727f5a1191a4eaa3fd8698c3",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-007": {
+        "grad_cam": "ab10601d5c0914c2c17e05e2b0af667387963b036bf6d313e0f8ce71b37f5fe6",
+        "guided_backprop": "05d671173fd6a6b27b92319f58dbe342cc828c1c8112d39cb45554c72dad53b2",
+        "integrated_gradients": "46521f021e75489877310589301450815da72effccb55cfc9d58b0f4f1710783",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "d86985654a14899b4cfc5f19971fe0e6f5f0fd1d7253bb641aa5603f3afdf695",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-008": {
+        "grad_cam": "dc21483f3dcc81e48d9669e96de9497d3781c1fb72ec6e31ff81ec2b06090508",
+        "guided_backprop": "52463ea128bb3cb92db8c17a1082e2d499dea6a4d7c3a08e1589bba3f3e11d4a",
+        "integrated_gradients": "23707504c69463d20bc55fabf439bd10b45d6fc819e7dba0cc32a53a31a8a10a",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "feabb74a13faf5db8a555a8295c19fad908a3e0fff43126342c06b6a5cb1b61e",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-009": {
+        "grad_cam": "f79f179d1dd7d9bad26d6179efbca66cf21f9a540cce9698c715d2ebf72e7d5c",
+        "guided_backprop": "59b3d2a752ffb09777c04f3fa24d1af8a33ce6876d00e1aed28b3196525cde0b",
+        "integrated_gradients": "15f513dcab8e60c43550168e3f3326c9249c45115617831b3117e20190a981b1",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "8a477c0af9c27669ef6f6d4f23a636e78837786ce13620dc866c9f111817ab9e",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-010": {
+        "grad_cam": "437b9edb81ecd4140d53ae3c0cae5fb7b659992594ee65bc215ba504e5267fa5",
+        "guided_backprop": "7f482c0debbeacd5200697be8e7cda80954ff87794126d937d62a30b36dc1e19",
+        "integrated_gradients": "a3a259299229c345faa071015656dbd03752c98604b0d14f928766105f5945d0",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "ddf3dea6dace6621915cbd1a34e8cf5defdba3f5c4e3c45aa6190ebc0acba732",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "main-011": {
+        "grad_cam": "72dd577332dc84f4aacbe3e01ef55fff5753f8c7afd8af17ed20c0217ca1f2ec",
+        "guided_backprop": "3fc1ea7917f430455456f846927e8ffe9ddccba665dbd3e7676b334bcb7cdbbc",
+        "integrated_gradients": "a9b57d8c3812da3848583dfbd9afa0dbc1d7ad99835e24e8364ad469b13b742e",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "184122280c8db199fd7bc4ba3f716ebc35103b1f00bbc107a80af0a10853c5d6",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "negative_control-100": {
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "negative_control-101": {
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "negative_control-102": {
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      },
+      "negative_control-103": {
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "shortcut_first": "a9660eac48a400abcb99ba2e37d3aa67b2fba43e2162f6ab067bbb9decb86be5"
+      }
+    }
+  },
+  "finished_at": "2026-11-22T18:38:57+00:00",
+  "head": "d9ab671a774c2739aff9c4413d6cedf10ccd9c8a",
+  "host": "moana-u3",
+  "label": "step5",
+  "log": "logs/step5-20261122T173557003124Z-3239397.log",
+  "log_sha256": "162013845511aaff72907b505cc898aa680f189255fa10ebb910ce03d1c93856",
+  "run": "ext-checker",
+  "slurm_job_id": "222926",
+  "started_at": "2026-11-22T17:35:57+00:00"
+}
