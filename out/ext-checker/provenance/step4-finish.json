@@ -1,0 +1,71 @@
+{
+  "argv": [
+    "finish",
+    "--run",
+    "ext-checker",
+    "--data-root",
+    "/local_datasets/sslmyo/road-leak/data",
+    "--checkpoints",
+    "/local_datasets/sslmyo/road-leak/storage/ext-checker/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-finish-20261122T173533228561Z-3239264.jsonl",
+  "events_sha256": "8d01171508a4111f63b15f5c9088521b60b1ce45f9cb180c5db4723d088e9dfa",
+  "facts": {
+    "gate": {
+      "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+      "models": {
+        "main": 12,
+        "negative_control": 4
+      },
+      "negative_control_any_change": {
+        "negative_control-100": 0.108,
+        "negative_control-101": 0.088,
+        "negative_control-102": 0.066,
+        "negative_control-103": 0.108
+      },
+      "pass_counts": {
+        "main": 12,
+        "negative_control": 4
+      },
+      "photos": {
+        "main": 500,
+        "negative_control": 4500
+      },
+      "split": "validation",
+      "thresholds": {
+        "gate_main_min": 0.8,
+        "gate_negative_control_max": 0.05,
+        "min_main_pass": 8,
+        "min_negative_control_pass": 3
+      }
+    }
+  },
+  "finished_at": "2026-11-22T17:35:49+00:00",
+  "head": "9c675b80c11f8b9b3005b165b0b613deb3c70e76",
+  "host": "moana-u3",
+  "label": "step4-finish",
+  "log": "logs/step4-finish-20261122T173533228561Z-3239264.log",
+  "log_sha256": "308a9ab75a226054d7b8522e23d93f2b89600b8a4cde6ede0bc62113c49e65eb",
+  "run": "ext-checker",
+  "slurm_job_id": "222926",
+  "started_at": "2026-11-22T17:35:33+00:00"
+}
