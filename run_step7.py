@@ -28,7 +28,11 @@ from roadleak.scoring.key import (
     cell_inputs,
     changed_inputs,
 )
-from roadleak.steps.step7.imputations import ActualImputation, PlaceboImputation
+from roadleak.steps.step7.imputations import (
+    ActualImputation,
+    PlaceboImputation,
+    placebo_kinds,
+)
 from roadleak.steps.step7.selfcheck import run_selfcheck
 from roadleak.types import ImagePair, RoadSpec, image_pairs_sha256
 
@@ -45,7 +49,8 @@ COMPARED = (
 
 
 def leaked_imputations(clearance: DeltaLockClearance, scales: Sequence[float]) -> list[Any]:
-    return [ActualImputation(clearance, s) for s in scales] + [PlaceboImputation(clearance)]
+    kinds = placebo_kinds(DeltaLockValues(clearance)["placebo_size_rule"])
+    return [ActualImputation(clearance, s) for s in scales] + [PlaceboImputation(clearance, k) for k in kinds]
 
 
 def _counterfactual_inputs(reg: Preregistered, model: Model, maps: AttributionMaps, seed: int) -> dict[str, Any]:
@@ -155,9 +160,17 @@ def run_step7(
                 noise_seeds=noise_seeds, spec=spec, clearance=clearance,
             )
     if finish and not reg.exists(paths.ACTUAL_MANIFEST):
-        labels = {"by_scale": {f"{i.scale:g}": i.label for i in leaked if isinstance(i, ActualImputation)},
-                  "leak_control": next(i.label for i in leaked if isinstance(i, PlaceboImputation))}
+        controls = [i for i in leaked if isinstance(i, PlaceboImputation)]
+        labels: dict[str, Any] = {
+            "by_scale": {f"{i.scale:g}": i.label for i in leaked if isinstance(i, ActualImputation)},
+            "leak_control": next(i.label for i in controls if i.primary),
+        }
+        if len(controls) > 1:
+            labels["leak_controls"] = {i.kind: i.label for i in controls}
         write_manifest(reg, "actual", labels=labels, selfcheck=result)
-    size = next(i.size_matching() for i in leaked if isinstance(i, PlaceboImputation))
+    controls = [i for i in leaked if isinstance(i, PlaceboImputation)]
+    size = next(i.size_matching() for i in controls if i.primary)
+    if len(controls) > 1:
+        size = {**size, "by_kind": {i.kind: i.size_matching() for i in controls}}
     return {"selfcheck": result, "cells": computed, "interrupted": False, "comparison": comparison,
             "selfcheck_draw_seed": selfcheck_draw_seed, "size_matching": size}

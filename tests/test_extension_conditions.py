@@ -1,0 +1,150 @@
+"""Extension-run conditions (docs/experiment.md 3.4): checker and Pixel Lens shortcuts, and the placebo kinds.
+
+The scoring side (float64 `types.apply_shortcut`) and the training side (float32 `training.apply_shortcut_batch`)
+must make the same shortcut image; the Pixel Lens port must equal #15's `extensions.PixelLensShortcut`; the
+placebo kinds must be the patches docs/experiment.md 5 names, and `orth` must be orthogonal to the real leaked part.
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+from roadleak.extensions import PixelLensShortcut
+from roadleak.scoring.collect import ActualLabels
+from roadleak.training import apply_shortcut_batch
+from roadleak.types import (
+    ErasedRegion,
+    ShortcutDescriptor,
+    apply_shortcut,
+    load_image_pairs,
+    shortcut_slices,
+)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import run_step7  # noqa: F401  (the one module allowed to import step7; it loads the imputations module)
+
+_step7 = sys.modules["roadleak.steps.step7.imputations"]
+LUMA, PLACEBO_KINDS, PlaceboRuleError = _step7.LUMA, _step7.PLACEBO_KINDS, _step7.PlaceboRuleError
+_leak, placebo_image, placebo_kinds = _step7._leak, _step7.placebo_image, _step7.placebo_kinds
+
+CAT_KERNEL = tuple(tuple(float(v) for v in row) for row in PixelLensShortcut(num_classes=10, seed=0).kernel_for(3))
+CHECKER = ShortcutDescriptor(12, 0.5, pattern="checker", color2=(0, 255, 0))
+LENS = ShortcutDescriptor(12, 0.5, pattern="pixel_lens", kernel=CAT_KERNEL)
+
+
+def test_solid_descriptor_json_is_unchanged():
+    assert ShortcutDescriptor(12, 0.5).as_json() == {"size": 12, "alpha": 0.5, "color": [255, 0, 255], "corner": "br"}
+
+
+def test_descriptor_rejects_mismatched_pattern_fields():
+    with pytest.raises(ValueError):
+        ShortcutDescriptor(12, 0.5, pattern="checker")
+    with pytest.raises(ValueError):
+        ShortcutDescriptor(12, 0.5, color2=(0, 255, 0))
+    with pytest.raises(ValueError):
+        ShortcutDescriptor(12, 0.5, pattern="pixel_lens")
+    with pytest.raises(ValueError):
+        ShortcutDescriptor(12, 0.5, pattern="pixel_lens", kernel=((1.0, 0.0), (0.0, 0.0)))
+
+
+def test_checker_alternates_the_two_colours_pixel_by_pixel():
+    clean = np.random.default_rng(0).random((3, 32, 32))
+    out = apply_shortcut(clean, CHECKER)
+    rows, cols = shortcut_slices(CHECKER, 32, 32)
+    for i in range(12):
+        for j in range(12):
+            colour = np.array((255, 0, 255) if (i + j) % 2 == 0 else (0, 255, 0)) / 255.0
+            want = 0.5 * clean[:, rows.start + i, cols.start + j] + 0.5 * colour
+            np.testing.assert_allclose(out[:, rows.start + i, cols.start + j], want, rtol=0, atol=1e-15)
+    outside = np.ones((32, 32), bool)
+    outside[rows, cols] = False
+    assert np.array_equal(out[:, outside], clean[:, outside])
+
+
+def test_pixel_lens_port_equals_the_extension_on_the_patch():
+    clean = np.random.default_rng(1).random((3, 32, 32))
+    full = ShortcutDescriptor(12, 1.0, pattern="pixel_lens", kernel=CAT_KERNEL)
+    ours = apply_shortcut(clean, full)
+    lens = PixelLensShortcut(num_classes=10, seed=0, patch_size=12, position="bottom_right")
+    theirs, _ = lens(torch.from_numpy(clean), 3)
+    np.testing.assert_allclose(ours, theirs.numpy(), rtol=0, atol=1e-6)  # the extension keeps float32 kernels
+
+
+@pytest.mark.parametrize("descriptor", [CHECKER, LENS], ids=["checker", "pixel_lens"])
+def test_training_side_matches_scoring_side(descriptor):
+    images = torch.rand(4, 3, 32, 32, generator=torch.Generator().manual_seed(2))
+    labels = torch.tensor([3, 1, 3, 0])
+    batch = apply_shortcut_batch(images, labels, 3, descriptor)
+    for image, label, got in zip(images, labels, batch, strict=True):
+        want = apply_shortcut(image.double().numpy(), descriptor) if label == 3 else image.double().numpy()
+        np.testing.assert_allclose(got.numpy(), want, rtol=0, atol=1e-6)
+
+
+def _pairs(run_repo, descriptor):
+    from roadleak.provenance.run import Run
+
+    repo, records = run_repo
+    return list(load_image_pairs(records, Run(repo, "run-001").dataset_manifest(), descriptor))
+
+
+def test_placebo_patches(run_repo):
+    pair = _pairs(run_repo, ShortcutDescriptor(12, 0.5))[0]
+    rows, cols = shortcut_slices(pair.descriptor, 32, 32)
+    x = pair.clean[:, rows, cols]
+    gray = sum(w * c for w, c in zip(LUMA, (1.0, 0.0, 1.0), strict=True))
+    np.testing.assert_allclose(placebo_image(pair, "gray")[:, rows, cols], 0.5 * x + 0.5 * gray, atol=1e-15)
+    green = np.array([0.0, 1.0, 0.0]).reshape(3, 1, 1)
+    np.testing.assert_allclose(placebo_image(pair, "green")[:, rows, cols], 0.5 * x + 0.5 * green, atol=1e-15)
+    mean = pair.clean.reshape(3, -1).mean(axis=1).reshape(3, 1, 1)
+    np.testing.assert_allclose(placebo_image(pair, "mean")[:, rows, cols], 0.5 * x + 0.5 * mean, atol=1e-15)
+    with pytest.raises(PlaceboRuleError):
+        placebo_image(pair, "blue")
+
+
+def test_green_placebo_is_the_old_green_watermark(run_repo):
+    pair = _pairs(run_repo, ShortcutDescriptor(12, 0.5))[0]
+    old = apply_shortcut(pair.clean, ShortcutDescriptor(12, 0.5, (0, 255, 0)))
+    assert np.array_equal(placebo_image(pair, "green"), old)
+
+
+@pytest.mark.parametrize("descriptor", [ShortcutDescriptor(12, 0.5), CHECKER, LENS], ids=["solid", "checker", "lens"])
+def test_gray_placebo_has_no_colour_and_differs_from_the_shortcut(run_repo, descriptor):
+    pair = _pairs(run_repo, descriptor)[0]
+    rows, cols = shortcut_slices(descriptor, 32, 32)
+    patch = placebo_image(pair, "gray")[:, rows, cols] - 0.5 * pair.clean[:, rows, cols]
+    assert np.allclose(patch[0], patch[1]) and np.allclose(patch[1], patch[2])
+    assert not np.allclose(placebo_image(pair, "gray"), pair.shortcut)
+
+
+def test_orth_leak_is_orthogonal_to_the_real_leak(run_repo):
+    pair = _pairs(run_repo, ShortcutDescriptor(12, 0.5))[0]
+    rows, cols = shortcut_slices(pair.descriptor, 32, 32)
+    area = np.zeros((32, 32), bool)
+    area[rows, cols] = True
+    idx = np.flatnonzero(area)[::3]  # erase part of the square so the kept part can leak in
+    region = ErasedRegion.__new__(ErasedRegion)
+    object.__setattr__(region, "idx", idx)
+    real = _leak(pair, region, pair.shortcut - pair.clean)
+    fake = _leak(pair, region, placebo_image(pair, "orth") - pair.clean)
+    fake = fake - (np.vdot(fake, real) / np.vdot(real, real)) * real
+    assert abs(np.vdot(fake, real)) < 1e-12 * np.linalg.norm(real) * np.linalg.norm(fake) + 1e-15
+    assert np.linalg.norm(fake) > 0
+
+
+def test_placebo_kinds_rule():
+    assert placebo_kinds({"measure": "l2_total_on_erased"}) == ("green",)
+    assert placebo_kinds({"kinds": ["gray", "green", "mean", "orth"]}) == ("gray", "green", "mean", "orth")
+    assert set(PLACEBO_KINDS) == {"green", "gray", "mean", "orth"}
+    for bad in ([], ["gray", "gray"], ["blue"]):
+        with pytest.raises(PlaceboRuleError):
+            placebo_kinds({"kinds": bad})
+
+
+def test_actual_labels_list_auxiliary_controls():
+    labels = ActualLabels({0.5: "actual-s0.5", 1.0: "actual-s1"}, "c0", {"gray": "c0", "green": "c1", "mean": "c2"})
+    assert labels.auxiliary_controls() == ("c1", "c2")
+    assert labels.all_labels() == ("actual-s0.5", "actual-s1", "c0", "c1", "c2")
+    assert ActualLabels({1.0: "actual-s1"}, "c0").all_labels() == ("actual-s1", "c0")

@@ -2,4 +2,6 @@
 set -euo pipefail
 scripts/check_out_immutable.sh --cached
 uv run ruff check .
-uv run pytest -q
+# git commit exports GIT_INDEX_FILE (and GIT_DIR in a linked worktree); tests that run git in their own temporary
+# repositories would inherit them and write into this repository's index instead.
+env -u GIT_INDEX_FILE -u GIT_DIR -u GIT_WORK_TREE -u GIT_PREFIX -u GIT_OBJECT_DIRECTORY uv run pytest -q

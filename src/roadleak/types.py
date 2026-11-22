@@ -59,15 +59,56 @@ def sha_array(a: np.ndarray) -> str:
 
 @dataclass(frozen=True)
 class ShortcutDescriptor:
-    """How the shortcut image was made from the clean image (주 조건 pc=100%: one watermark)."""
+    """How the shortcut image was made from the clean image (주 조건 pc=100%: one watermark).
+
+    `pattern` "solid" is the main condition: one colour on the square. "checker" alternates `color` and `color2`
+    pixel by pixel on the same square (docs/experiment.md 3.4, an extension run), so the area, the coverage and the
+    shortcut-first ranking stay those of the solid square. Colours are 0-255 and may be fractional.
+    """
 
     size: int
     alpha: float
-    color: tuple[int, int, int] = WATERMARK_COLOR
+    color: tuple[float, float, float] = WATERMARK_COLOR
     corner: Literal["br", "bl", "tr", "tl", "center"] = "br"
+    pattern: Literal["solid", "checker", "pixel_lens"] = "solid"
+    color2: tuple[float, float, float] | None = None
+    kernel: tuple[tuple[float, ...], ...] | None = None
+
+    def __post_init__(self) -> None:
+        if self.pattern not in ("solid", "checker", "pixel_lens"):
+            raise ValueError(f"unsupported shortcut pattern {self.pattern!r}")
+        if (self.pattern == "checker") != (self.color2 is not None):
+            raise ValueError("a checker shortcut needs color2, and only a checker shortcut has one")
+        if (self.pattern == "pixel_lens") != (self.kernel is not None):
+            raise ValueError("a pixel_lens shortcut needs a kernel, and only a pixel_lens shortcut has one")
+        if self.kernel is not None:
+            k = np.asarray(self.kernel, dtype=np.float64)
+            if k.ndim != 2 or k.shape[0] != k.shape[1] or k.shape[0] % 2 != 1 or (k < 0).any() or not k.any():
+                raise ValueError("a pixel_lens kernel must be an odd square of nonnegative values, not all zero")
 
     def as_json(self) -> dict[str, Any]:
-        return {"size": self.size, "alpha": self.alpha, "color": list(self.color), "corner": self.corner}
+        out: dict[str, Any] = {"size": self.size, "alpha": self.alpha, "color": list(self.color), "corner": self.corner}
+        if self.pattern == "checker":  # the solid square keeps the key it had before patterns existed
+            out["pattern"] = self.pattern
+            out["color2"] = list(self.color2 or ())
+        if self.pattern == "pixel_lens":
+            out["pattern"] = self.pattern
+            out["kernel"] = [list(row) for row in self.kernel or ()]
+        return out
+
+
+def shortcut_pattern(d: ShortcutDescriptor, channels: int) -> np.ndarray:
+    """The (C, size, size) colour of each watermark pixel on the 0-255 scale, float64. Callers divide by 255 in their
+    own dtype, so the solid square gives the same bits as before patterns existed. A pixel_lens shortcut has no fixed
+    colour; `pixel_lens_image` gives its blended-in image."""
+    if d.pattern == "pixel_lens":
+        raise ValueError("a pixel_lens shortcut has no fixed pattern; use pixel_lens_image")
+    first = np.asarray(d.color, dtype=np.float64).reshape(channels, 1, 1)
+    if d.pattern == "solid":
+        return np.broadcast_to(first, (channels, d.size, d.size)).copy()
+    second = np.asarray(d.color2, dtype=np.float64).reshape(channels, 1, 1)
+    parity = (np.add.outer(np.arange(d.size), np.arange(d.size)) % 2).astype(bool)
+    return np.where(parity[None], second, first)
 
 
 def shortcut_slices(d: ShortcutDescriptor, height: int, width: int) -> tuple[slice, slice]:
@@ -83,14 +124,37 @@ def shortcut_slices(d: ShortcutDescriptor, height: int, width: int) -> tuple[sli
     return slice(row, row + d.size), slice(col, col + d.size)
 
 
+def pixel_lens_image(clean: np.ndarray, kernel: tuple[tuple[float, ...], ...]) -> np.ndarray:
+    """Pixel Lens (#15, `extensions.PixelLensShortcut`): the whole image cross-correlated with one kernel per channel
+    (zero padding, stride 1, no channel mixing), divided by the global maximum over all channels and pixels."""
+    k = np.asarray(kernel, dtype=np.float64)
+    r = k.shape[0] // 2
+    c, h, w = clean.shape
+    padded = np.zeros((c, h + 2 * r, w + 2 * r), dtype=np.float64)
+    padded[:, r:r + h, r:r + w] = clean
+    filtered = np.zeros_like(clean, dtype=np.float64)
+    for a in range(k.shape[0]):
+        for b in range(k.shape[1]):
+            if k[a, b]:
+                filtered += k[a, b] * padded[:, a:a + h, b:b + w]
+    top = filtered.max()
+    return filtered / top if top > 0 else filtered
+
+
 def apply_shortcut(clean: np.ndarray, d: ShortcutDescriptor) -> np.ndarray:
-    """(1 - alpha) clean + alpha color on a square watermark area (docs/experiment.md 1, 5). float64 in and out."""
+    """(1 - alpha) clean + alpha pattern on a square watermark area (docs/experiment.md 1, 5). float64 in and out.
+
+    For pixel_lens the blended-in values are the Pixel Lens image of the clean image on the same square.
+    """
     if clean.dtype != np.float64 or clean.ndim != 3:
         raise TypeError("apply_shortcut needs a float64 (C,H,W) clean image")
     c, h, w = clean.shape
-    p = np.asarray(d.color, dtype=np.float64).reshape(c, 1, 1) / 255.0
-    out = clean.copy()
     rows, cols = shortcut_slices(d, h, w)
+    if d.pattern == "pixel_lens":
+        p = pixel_lens_image(clean, d.kernel or ())[:, rows, cols]
+    else:
+        p = shortcut_pattern(d, c) / 255.0
+    out = clean.copy()
     out[:, rows, cols] = (1 - d.alpha) * clean[:, rows, cols] + d.alpha * p
     return out
 
