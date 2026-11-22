@@ -1,0 +1,216 @@
+{
+  "cases": [
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 52519,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 52519,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 52519,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 52519,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 52519,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 52519,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 52519,
+      "ranking": "random"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 52519,
+      "ranking": "random"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 52519,
+      "ranking": "random"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 53226,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 53226,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 53226,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 53226,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 53226,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 53226,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 53226,
+      "ranking": "random"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 53226,
+      "ranking": "random"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 53226,
+      "ranking": "random"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 54293,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 54293,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 54293,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 54293,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 54293,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 54293,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 54293,
+      "ranking": "random"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 54293,
+      "ranking": "random"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 54293,
+      "ranking": "random"
+    }
+  ],
+  "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+  "reference_commit": "e6b9987ffbd79654125af2f581b5dae70e831b09",
+  "watermark": {
+    "alpha": 1.0,
+    "color": [
+      255,
+      0,
+      255
+    ],
+    "corner": "br",
+    "kernel": [
+      [
+        0.09411784261465073,
+        0.059950727969408035,
+        0.006520867347717285,
+        0.05459962412714958,
+        0.018719732761383057
+      ],
+      [
+        0.0034022927284240723,
+        0.09442462772130966,
+        0.08801799267530441,
+        0.0001236021489603445,
+        0.05935860425233841
+      ],
+      [
+        0.04157700017094612,
+        0.04177194461226463,
+        0.02711215615272522,
+        0.06922780722379684,
+        0.02038482390344143
+      ],
+      [
+        0.06832956522703171,
+        0.075285404920578,
+        0.08579357713460922,
+        0.0686955600976944,
+        0.0005132377264089882
+      ],
+      [
+        0.017565155401825905,
+        0.07496575266122818,
+        0.060465067625045776,
+        0.01099579967558384,
+        1.0
+      ]
+    ],
+    "pattern": "pixel_lens",
+    "size": 12
+  }
+}
