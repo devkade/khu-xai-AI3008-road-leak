@@ -1,0 +1,5 @@
+{
+  "delta-lock": "runs/ext-checker/delta-lock",
+  "prereg-v1": "runs/ext-checker/prereg-v1",
+  "prereg-v2": "runs/ext-checker/prereg-v2"
+}
