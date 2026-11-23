@@ -13,7 +13,9 @@
 # the time limit (SIGTERM, exit 143) cancels the e2e jobs chained behind it, which would only repeat the failure.
 # The pilot draft out/$RUN/pilot/prereg-v2.yaml goes into configs/prereg.yaml without the review the runbook asks
 # for: review the prereg-v2 commit afterwards. Paths come from RUN, DATA_DIR, CHECKPOINTS, ROAD_REFERENCE, PY
-# (docs/runbook.md 실행 준비).
+# (docs/runbook.md 실행 준비). A run whose prereg-v1 says `model_source: reuse` also needs CITED_CHECKPOINTS, the cited
+# run's checkpoint tree: Step 4 finish, 5 and 7 read the main and negative_control weights there, while this run's own
+# pilots (Step 3) stay under CHECKPOINTS.
 #
 # The directives below are defaults for a direct `sbatch`; submit.sh replaces the CPUs and memory with GPU_CPUS and
 # GPU_MEM. Every CPU the job gets is used (src/roadleak/parallel.py), and the results do not depend on how many.
@@ -117,6 +119,18 @@ EOF
   tag prereg-v1
 fi
 
+# Tags made before model_source existed have no entry; those runs trained their own models.
+model_source=$(git show "refs/tags/$(tag_ref prereg-v1):configs/prereg.yaml" |
+  "$PY" -c 'import sys, yaml; print(yaml.safe_load(sys.stdin).get("model_source", {}).get("value", "train"))')
+models=("${gpu[@]}")
+if [[ "$model_source" == "reuse" ]]; then
+  if [[ -z ${CITED_CHECKPOINTS:-} ]]; then
+    echo "prereg-v1 says model_source: reuse, so e2e needs \$CITED_CHECKPOINTS (the cited run's checkpoint tree)" >&2
+    exit 2
+  fi
+  models=(--run "$RUN" --data-root "$DATA_DIR" --checkpoints "$CITED_CHECKPOINTS" --device cuda)
+fi
+
 if ! tagged prereg-v2; then
   step step3-train step3_run train "${gpu[@]}"
   step step3-evaluate step3_run evaluate "${gpu[@]}"
@@ -126,19 +140,18 @@ if ! tagged prereg-v2; then
 fi
 
 if ! committed models/gate.json; then
-  model_source=$("$PY" -c 'import yaml; print(yaml.safe_load(open("configs/prereg.yaml"))["model_source"]["value"])')
   if [[ "$model_source" == "reuse" ]]; then
     echo "== model_source: reuse, so Step 4 trains nothing and only gates the cited checkpoints"
   else
     step step4-train-main step4_models train --role main "${gpu[@]}"
     step step4-train-negative_control step4_models train --role negative_control "${gpu[@]}"
   fi
-  step step4-finish step4_models finish "${gpu[@]}"
+  step step4-finish step4_models finish "${models[@]}"
   record "$RUN 본 모델 체크포인트와 게이트 결과 기록" "$out/models" "$out/provenance"
 fi
 
 if ! committed scores/counterfactual/manifest.json; then
-  step step5 step5_run "${gpu[@]}"
+  step step5 step5_run "${models[@]}"
   record "$RUN Step 5 점수 목록과 확실한 순위 쌍 기록" "$out/maps" "$out/pairs.json" \
     "$out/scores/counterfactual/manifest.json" "$out/provenance"
 fi
@@ -156,7 +169,7 @@ git push origin "${refs[@]}" # a tag origin already has at the same commit is le
 "$PY" -m roadleak.steps.step6_run --run "$RUN" --verify
 
 if ! committed scores/actual/manifest.json; then
-  step step7 step7_run "${gpu[@]}"
+  step step7 step7_run "${models[@]}"
   record "$RUN Step 7 실제 채움 점수 목록 기록" "$out/scores/actual/manifest.json" "$out/provenance"
 fi
 

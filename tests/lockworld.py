@@ -75,7 +75,7 @@ PREREG = {
     "watermark_size": {"value": None, "status": "undecided", "step": 2},
     "probability_window": {"value": None, "status": "undecided", "step": 3},
     "model_source": {"value": "train", "status": "proposal", "step": 0},
-    "model_source_run": {"value": None, "status": "undecided", "step": 4},
+    "model_source_run": {"value": "", "status": "proposal", "step": 0},
 }
 
 
