@@ -24,6 +24,8 @@ from roadleak.steps.step8_analysis import (
     AnalysisError,
     analyze,
 )
+from roadleak.steps.step8_shapes import SUMMARY as SHAPES_SUMMARY
+from roadleak.steps.step8_shapes import analyze_shapes
 from roadleak.types import sha_bytes
 
 
@@ -99,9 +101,13 @@ def _figure(report):
 
 def _save(run, report):
     figure = _figure(report)
-    # Save the JSON last so its presence indicates that both artifacts are complete.
     summary = (json.dumps({**report, "figure_sha256": sha_bytes(figure)}, indent=2, allow_nan=False) + "\n").encode()
-    outputs = ((FIGURE, figure), (SUMMARY, summary))
+    _save_outputs(run, {FIGURE: figure, SUMMARY: summary})
+
+
+def _save_outputs(run, outputs):
+    """Write each output once, the last one (the summary JSON) last, so its presence means all are complete."""
+    outputs = tuple(outputs.items())
     for path, body in outputs:
         if run.exists(path) and run.read(path) != body:
             raise AnalysisError(f"{run.rel(path)} already contains a different result. Use a new run.")
@@ -124,7 +130,16 @@ def _run(args, parser, record):
         run = registered_run(args.repo, args.run)
         with FileLock(str(run.dir / ".step8.lock"), timeout=0):
             report = analyze(run, args.data_dir, record.facts)
+            # Both analyses check the delta-lock on a clean tree, so both run before the first committed file is
+            # written; the shape files come after the main summary, whose presence still marks the main result.
+            shapes = analyze_shapes(run, args.data_dir)
             _save(run, report)
+            if shapes is not None:
+                _save_outputs(run, shapes)
+                record.facts["watermark_shapes"] = {
+                    "summary_sha256": sha_bytes(shapes[SHAPES_SUMMARY]),
+                    "interpretation": json.loads(shapes[SHAPES_SUMMARY])["interpretation"],
+                }
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"Step 8 stopped: {exc}\n")
     print(f"Step 8 complete: {report['n_photos']} photos, {len(report['summary_range_ks'])} summary k, "

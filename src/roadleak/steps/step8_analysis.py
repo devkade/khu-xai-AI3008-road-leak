@@ -19,7 +19,12 @@ from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.scoring.collect import actual_labels, verify_manifest
 from roadleak.steps import step4_models
-from roadleak.steps.step5_run import RANDOM, SHORTCUT, load_rankings
+from roadleak.steps.step5_run import (
+    RANDOM,
+    SHORTCUT,
+    load_rankings,
+    shape_ks_by_ranking,
+)
 from roadleak.steps.step9_verdict import Interval
 from roadleak.types import (
     RoadSpec,
@@ -44,8 +49,12 @@ class AnalysisError(RuntimeError):
     pass
 
 
-def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, lock_commit, selection_seed):
-    """Validate registered cells and load just their measurement rows for the summary k grid."""
+def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, lock_commit, selection_seed,
+                 shapes=()):
+    """Validate registered cells and load just their measurement rows for the summary k grid.
+
+    The watermark shapes' shards are counted against the manifests but not loaded: `step8_shapes` reads them.
+    """
     known = {}
     for kind, rel in ((COUNTERFACTUAL, paths.COUNTERFACTUAL_MANIFEST), ("actual", paths.ACTUAL_MANIFEST)):
         verify_manifest(run, kind)
@@ -98,6 +107,11 @@ def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, 
                             or not frame["correct"].isin([True, False]).all()):
                         raise AnalysisError(f"Wrong, missing, or duplicate measurement rows in {rel}.")
                     frames.append(frame.astype(categories))
+        for ranking in shapes:
+            for seed in seeds:
+                for label in labels:
+                    kind = COUNTERFACTUAL if label == COUNTERFACTUAL else "actual"
+                    expected[kind].add(paths.shard(kind, model.id, seed, ranking, label).split(f"{kind}/", 1)[1])
         if model.role == MAIN:
             for ranking in (*methods, RANDOM):
                 rel = paths.shard(COUNTERFACTUAL, model.id, selection_seed, ranking, COUNTERFACTUAL)
@@ -461,8 +475,9 @@ def analyze(run, data_dir, facts=None):
     test = step4_models._load_splits(args, run, v1)["test"]
     pairs = load_image_pairs(test.records(), run.dataset_manifest(), descriptor)
     spec = RoadSpec(tuple(v1["ks"]), float(v1["sigma"]), int(v1["tie_seed"]))
+    shapes = tuple(shape_ks_by_ranking(v1, descriptor, pairs[0].clean[0].size))
     scores, map_hashes = _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs,
-                                     clearance.lock_commit, v1["noise_seed_selection"])
+                                     clearance.lock_commit, v1["noise_seed_selection"], shapes)
     leak_sizes, erased = _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes)
     main, main_response = _role_analysis(scores, MAIN, methods, conditions, exposure, summary,
                                          leak_sizes[MAIN], levels)

@@ -24,7 +24,12 @@ from roadleak.scoring.cells import shard_rel
 from roadleak.scoring.collect import actual_labels, verify_manifest
 from roadleak.scoring.key import Model
 from roadleak.steps import step4_models
-from roadleak.steps.step5_run import RANDOM, SHORTCUT, load_rankings
+from roadleak.steps.step5_run import (
+    RANDOM,
+    SHORTCUT,
+    load_rankings,
+    shape_ks_by_ranking,
+)
 from roadleak.steps.step6_run import registered_run
 from roadleak.training import (
     TrainConfig,
@@ -134,7 +139,7 @@ def team_runner(repo: Path):
     return module
 
 
-def recorded_rankings(run, model_id, role, v1, device):
+def recorded_rankings(run, model_id, role, v1, device, shapes=()):
     path = run.dir / "maps" / f"{model_id}.npz"
     with np.load(path, allow_pickle=False) as archive:
         inputs = json.loads(archive["metadata"].item())["inputs"]
@@ -145,18 +150,20 @@ def recorded_rankings(run, model_id, role, v1, device):
         )
     rankings = load_rankings(run, model_id)
     expected = set(v1["methods"]) | {SHORTCUT} if role is ModelRole.MAIN else {SHORTCUT, RANDOM}
+    expected |= set(shapes)
     if {item.name for item in rankings} != expected or len(rankings) != len(expected):
         raise Step7Error(f"{model_id}: Step 5 rankings must cover exactly {sorted(expected)}.")
     return rankings
 
 
-def check_actual_outputs(run, rankings, noise_seeds, scales, rows_per_shard):
+def check_actual_outputs(run, rankings, noise_seeds, scales, n_pairs, spec, ks_by_ranking):
+    """Every expected actual shard exists with its ranking's row count. Returns (shards, rows)."""
     verify_manifest(run, "actual")
     labels = actual_labels(run)
     if set(labels.by_scale) != set(scales):
         raise Step7Error("The actual manifest's scales differ from prereg-v1.")
     expected = {
-        paths.shard("actual", model_id, seed, maps.name, label)
+        paths.shard("actual", model_id, seed, maps.name, label): n_pairs * len(ks_by_ranking.get(maps.name, spec.ks))
         for model_id, model_maps in rankings.items()
         for seed in noise_seeds
         for maps in model_maps
@@ -164,13 +171,14 @@ def check_actual_outputs(run, rankings, noise_seeds, scales, rows_per_shard):
     }
     actual_dir = run.dir / paths.ACTUAL_DIR
     found = {p.relative_to(run.dir).as_posix() for p in actual_dir.rglob("*.parquet")}
-    if found != expected:
-        raise Step7Error(f"Actual shards differ: missing={sorted(expected - found)[:4]}, extra={sorted(found - expected)[:4]}.")
-    for rel in sorted(expected):
+    if found != set(expected):
+        raise Step7Error(f"Actual shards differ: missing={sorted(set(expected) - found)[:4]}, "
+                         f"extra={sorted(found - set(expected))[:4]}.")
+    for rel, n_rows in sorted(expected.items()):
         rows = pq.read_metadata(run.dir / rel).num_rows
-        if rows != rows_per_shard:
-            raise Step7Error(f"{rel}: found {rows} rows, expected {rows_per_shard}.")
-    return len(expected)
+        if rows != n_rows:
+            raise Step7Error(f"{rel}: found {rows} rows, expected {n_rows}.")
+    return len(expected), sum(expected.values())
 
 
 def check_partial_outputs(run, runner, clearance, models, rankings, noise_seeds, scales):
@@ -196,6 +204,11 @@ def run_actual(args, run, clearance, record: RunRecord):
     roles = (ModelRole.MAIN, ModelRole.NEGATIVE_CONTROL)
     jobs = {job.model_id: job for role in roles for job in step4_models.plan(run, role)}
     locked = clearance.lock.gate_passed_models
+    descriptor = step4_models._shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
+    run_args = step4_models.RunArgs(str(run.repo), run.name, str(args.checkpoints), str(args.data_dir), device)
+    split = step4_models._load_splits(run_args, run, v1)["test"]
+    pairs = load_image_pairs(split.records(), run.dataset_manifest(), descriptor)
+    ks_by_ranking = shape_ks_by_ranking(v1, descriptor, pairs[0].clean[0].size)
     rankings = {}
     models = []
     for locked_model in locked:
@@ -205,37 +218,34 @@ def run_actual(args, run, clearance, record: RunRecord):
         blob = trained_weights(job, cfg, args.checkpoints)
         if sha_bytes(blob) != locked_model.checkpoint_sha256:
             raise Step7Error(f"{locked_model.id}: checkpoint bytes differ from the delta-lock.")
-        rankings[locked_model.id] = recorded_rankings(run, locked_model.id, job.role, v1, device)
+        rankings[locked_model.id] = recorded_rankings(run, locked_model.id, job.role, v1, device, tuple(ks_by_ranking))
         models.append(Model.from_checkpoint(locked_model.id, job.role, blob,
                                             lambda weights: predictor(weights, cfg, device)))
 
-    descriptor = step4_models._shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
-    run_args = step4_models.RunArgs(str(run.repo), run.name, str(args.checkpoints), str(args.data_dir), device)
-    split = step4_models._load_splits(run_args, run, v1)["test"]
-    pairs = load_image_pairs(split.records(), run.dataset_manifest(), descriptor)
     spec = RoadSpec(tuple(v1["ks"]), float(v1["sigma"]), int(v1["tie_seed"]), batch=cfg.batch_size)
     noise_seeds = tuple(int(seed) for seed in v1["noise_seeds_measure"])
     scales = tuple(float(scale) for scale in v1["leaked_part_scales"])
     rows_per_shard = len(pairs) * len(spec.ks)
+    outputs = (run, rankings, noise_seeds, scales, len(pairs), spec, ks_by_ranking)
 
     runner = team_runner(run.repo)
     if run.exists(paths.ACTUAL_MANIFEST):
-        check_actual_outputs(run, rankings, noise_seeds, scales, rows_per_shard)
+        check_actual_outputs(*outputs)
     else:
         check_partial_outputs(run, runner, clearance, models, rankings, noise_seeds, scales)
     print(f"Step 7 scoring {len(models)} locked models on {len(pairs)} photos using {device}", flush=True)
     result = runner.run_step7(
         run, models=models, pairs=pairs, rankings=rankings, noise_seeds=noise_seeds,
-        spec=spec, scales=scales, require_push=True,
+        spec=spec, scales=scales, require_push=True, ks_by_ranking=ks_by_ranking,
     )
-    n_shards = check_actual_outputs(run, rankings, noise_seeds, scales, rows_per_shard)
+    n_shards, n_rows = check_actual_outputs(*outputs)
     record.facts.update(step7_facts(
         run=run, clearance=clearance, models=models, pairs=pairs, spec=spec, noise_seeds=noise_seeds,
-        scales=scales, shards={"count": n_shards, "rows_per_shard": rows_per_shard,
-                               "rows": n_shards * rows_per_shard}, result=result,
+        scales=scales, shards={"count": n_shards, "rows_per_shard": rows_per_shard, "rows": n_rows,
+                               "ks_by_ranking": {name: list(ks) for name, ks in ks_by_ranking.items()}},
+        result=result,
     ))
-    print(f"Step 7 complete: {n_shards} actual shards, {n_shards * rows_per_shard} rows, "
-          f"{result['cells']} newly scored.")
+    print(f"Step 7 complete: {n_shards} actual shards, {n_rows} rows, {result['cells']} newly scored.")
     print(f"Manifest: {run.dir / paths.ACTUAL_MANIFEST}")
 
 

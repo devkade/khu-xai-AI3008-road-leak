@@ -46,6 +46,7 @@ from roadleak.steps import (
     step6_run,
     step7_run,
     step8_run,
+    step8_shapes,
     step9_run,
 )
 from roadleak.types import sha_bytes
@@ -148,7 +149,9 @@ def configured_repo(root):
     entries = yaml.safe_load(config.read_bytes())
     settings = {"n_main_models": 2, "n_negative_control_models": 2,
                 "min_main_pass": 2, "min_negative_control_pass": 2, "bootstrap_draws": 32,
-                "train_seeds": {"main": [0, 1], "negative_control": [100, 101], "pilot": [200, 202]}}
+                "train_seeds": {"main": [0, 1], "negative_control": [100, 101], "pilot": [200, 202]},
+                "watermark_shapes": ["wm_guided_backprop", "wm_grad_cam", "wm_integrated_gradients", "wm_saliency",
+                                     "wm_lattice", "wm_rows", "wm_border_first", "wm_interior_first", "wm_random"]}
     for name, value in settings.items():
         entries[name]["value"] = value
     config.write_text(yaml.safe_dump(entries), encoding="utf-8")
@@ -229,8 +232,16 @@ def drive(root, report):
         invoke(step8_run, args)
         report.check("Step 8 resumes with the same figure and generates the analysis",
                      reg.read(step8_run.FIGURE) == figure and reg.exists(step8_run.SUMMARY))
+        shapes = json.loads(reg.read(step8_shapes.SUMMARY))
+        checks = shapes["checks"]
+        report.check("Step 8 analyses the watermark shapes and their control checks hold",
+                     checks["outside_erased"] == 0 and checks["equal_inside_counts"]
+                     and checks["recomputed_matches_scored"] and shapes["ks"] == list(range(1, 15))
+                     and reg.exists(step8_shapes.FIGURE) and reg.exists(step8_shapes.CELLS),
+                     f"{shapes['interpretation']['label']}, H1 rejected {shapes['main']['H1']['rejected']}")
         invoke(step9_run, base, fails=True)
-        commit(repo, "Record Step 8 summary", reg.rel(step8_run.SUMMARY), reg.rel("provenance"))
+        commit(repo, "Record Step 8 summary", reg.rel(step8_run.SUMMARY), reg.rel(step8_shapes.DIR),
+               reg.rel("provenance"))
         invoke(step9_run, base)
         verdict = json.loads(reg.read(step9_run.VERDICT))
         report.check("Step 9 applies the verdict table to this run's analysis",
