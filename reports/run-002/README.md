@@ -4,7 +4,7 @@
 
 - 판정은 4절 판정표의 **4행 "response는 있지만 method order는 유지된다"**입니다(`out/run-002/analysis/verdict.json`).
 - 결론의 범위는 주 조건(pc=100%), 이 모델 12개, 마젠타 watermark입니다.
-- 2절의 "되찾은 비율", 3절, 4절의 천장 해석, 5절, 6절의 placebo 해석은 판정 뒤에 한 탐색입니다. 판정을 바꾸지 않습니다.
+- 2절의 "되찾은 비율", 3절, 4절의 천장 해석, 5절, 6절의 placebo 해석, 7절의 넓힌 k 구간은 판정 뒤에 한 탐색입니다. 판정을 바꾸지 않습니다.
 
 ## 1. 무엇을 비교했나
 
@@ -98,7 +98,7 @@ ROAD 점수 = 노란 띠(k 3~18%) 안의 평균 정답률
   Saliency         ~90%   ┘
 ```
 
-- 띠 밖에서는 빨간 선이 Grad-CAM < IG < Saliency 순서로 떨어집니다. counterfactual imputation의 순서와 같습니다.
+- 띠 밖에서는 빨간 선이 Grad-CAM < IG < Saliency 순서로 떨어집니다. counterfactual imputation의 순서와 같습니다. 7절에서 구간을 넓혀 숫자로 확인했습니다.
 - 띠 안에서는 세 method의 점수 차이가 0.002~0.005뿐입니다. order margin(counterfactual 순서 방향으로 부호를 맞춘 점수 차이)이 Grad-CAM–IG 0.002(95% 구간 [−0.00002, 0.005]), IG–Saliency 0.002, Grad-CAM–Saliency 0.005입니다. "뒤집힘"(95% 상한 < 0)에 해당하는 쌍이 없어 판정이 4행이 됐습니다 **(확인됨)**.
 - 12개 모델 중 10개에서 세 method의 점수가 모두 0.99 이상입니다 **(확인됨: [tables/analyze-output.txt](tables/analyze-output.txt))**.
 - 노란 띠는 결과를 보기 전에 counterfactual 곡선 기준(정답 class 확률 0.1~0.9)으로 정했습니다. 그래서 기존 ROAD 곡선이 갈리는 k 20~90은 처음부터 띠 밖이었습니다. 이 판정의 "순서 유지"는 "method를 가를 힘이 사라진 구간에서 반전이 없었다"로 읽습니다 **(해석)**.
@@ -147,19 +147,58 @@ placebo의 음의 반응에는 두 설명이 남아 있습니다. 둘 다 **(해
 
 placebo가 기대와 달랐기 때문에, 순서가 뒤집혔더라도 판정 1("원인은 leaked part다")은 쓸 수 없었습니다. docs/experiment.md 6절이 열린 문제로 둔 placebo 색 문제가 실제로 나타났습니다. scale 0.5 → 1에서 response가 커지는 조건(단조)은 네 method 모두 성립했습니다.
 
+## 7. k 구간을 넓히면 순서는 어떻게 되나 (탐색)
+
+4절의 천장은 summary range(k 3~18) 안의 일입니다. Step 5와 Step 7은 k 눈금 39개(1~30, 35~50은 5 간격, 60~90은 10 간격, 99)를 모두 점수로 남겼으므로, 학습이나 새 채움 계산 없이 저장된 점수만으로 ROAD 점수를 내는 k 구간을 바꿔 볼 수 있습니다. 구간은 판정 뒤에 골랐으므로 이 절은 탐색입니다.
+
+계산은 Step 8과 같습니다. ROAD 점수(정답률), order margin, `pairs.json`에 잠근 쌍의 방향, 모델과 사진을 함께 다시 뽑는 bootstrap(5000회, seed 0)을 `roadleak.stats`로 그대로 씁니다. summary range의 order margin과 95% 구간이 `verdict.json`과 같게 나오는 것을 스크립트가 먼저 확인합니다 **(확인됨: [tables/order-by-k-output.txt](tables/order-by-k-output.txt))**.
+
+![accuracy by k](figures/a3_order_by_k.png)
+
+구간 네 개에서 ROAD 점수(주 조건 모델 12개, noise seed 2·3)를 냈습니다. 논문 눈금은 ROAD 공개 코드의 CIFAR-10 비율(`noretrain_params.json`의 0.1~0.5, 0.7, 0.9)이고 60과 80은 들어 있지 않습니다 **(확인됨: [tables/order_by_k_scores.csv](tables/order_by_k_scores.csv))**.
+
+| 구간 | 채움 | Guided Backprop | Grad-CAM | IG | Saliency |
+|---|---|---|---|---|---|
+| summary range (k 3~18) | counterfactual | 0.150 | 0.345 | 0.549 | 0.880 |
+| | 기존 ROAD | 0.768 | 0.995 | 0.997 | 0.999 |
+| k 20~90 | counterfactual | 0.000 | 0.000 | 0.027 | 0.305 |
+| | 기존 ROAD | 0.088 | 0.187 | 0.758 | 0.934 |
+| 논문 눈금 (10~50, 70, 90) | counterfactual | 0.001 | 0.040 | 0.097 | 0.292 |
+| | 기존 ROAD | 0.175 | 0.262 | 0.660 | 0.883 |
+| k 전체 (1~99) | counterfactual | 0.112 | 0.192 | 0.293 | 0.578 |
+| | 기존 ROAD | 0.418 | 0.572 | 0.855 | 0.942 |
+
+기존 ROAD의 order margin(counterfactual 순서 방향으로 부호를 맞춘 점수 차이, 0보다 작으면 뒤집힘)입니다. 괄호는 95% 구간입니다 **(확인됨: [tables/order_by_k_margins.csv](tables/order_by_k_margins.csv))**.
+
+| 쌍 | summary range | k 20~90 | 논문 눈금 | k 전체 |
+|---|---|---|---|---|
+| Grad-CAM–IG | 0.002 [−0.000, 0.005] | 0.571 [0.544, 0.598] | 0.397 [0.365, 0.428] | 0.283 [0.269, 0.296] |
+| IG–Saliency | 0.002 [0.001, 0.004] | 0.176 [0.156, 0.196] | 0.223 [0.204, 0.241] | 0.087 [0.077, 0.097] |
+| Grad-CAM–Saliency | 0.005 [0.002, 0.008] | 0.747 [0.729, 0.766] | 0.620 [0.597, 0.643] | 0.370 [0.359, 0.381] |
+| Grad-CAM–Guided Backprop | 0.227 [0.172, 0.282] | 0.099 [0.065, 0.129] | 0.087 [0.066, 0.107] | 0.155 [0.118, 0.188] |
+
+- **뒤집힌 쌍은 어느 구간에도 없습니다.** 네 구간 모두에서 기존 ROAD의 순서는 Guided Backprop < Grad-CAM < IG < Saliency로 counterfactual imputation과 같고, Holm 보정과 95% 상한 기준으로 뒤집힌 쌍이 0개입니다. 표에 없는 두 쌍(Guided Backprop–IG, Guided Backprop–Saliency)도 같습니다 **(확인됨)**.
+- **summary range 밖에서는 기존 ROAD도 method를 가릅니다.** summary range에서 0.002~0.005였던 Grad-CAM, IG, Saliency 사이의 차이가 k 20~90에서는 0.18~0.75입니다 **(확인됨)**.
+- **두 채움이 method를 가르는 구간이 다릅니다.** k 20~90에서 counterfactual imputation은 Guided Backprop, Grad-CAM, IG가 0 근처라 이 구간에서는 가르지 못하고, 기존 ROAD는 k 3~18에서 가르지 못합니다. leaked part는 순서를 섞지 않고 곡선 전체를 큰 k 쪽으로 옮겼습니다. "순서가 같다"는 같은 k에서의 비교가 아니라, 각 채움이 method를 가르는 구간에서의 순서가 같다는 뜻입니다 **(해석)**.
+- **Grad-CAM 곡선에는 절벽이 있습니다.** 기존 ROAD에서 Grad-CAM의 정답률은 k 24에서 0.442, k 25에서 0.002입니다. 4절의 표에서 Grad-CAM이 watermark를 통째로 지우는 k가 25이므로, 마지막 watermark 블록이 지워지는 순간 leaked part가 사라집니다 **(확인됨: [tables/order_by_k_curve.csv](tables/order_by_k_curve.csv)과 4절 표)**. counterfactual imputation의 Grad-CAM은 같은 구간에서 서서히 떨어집니다.
+- 순서가 유지된 것은 이 네 method의 지우는 방식에서 나온 결과일 수 있습니다. watermark를 흩어 지우는 method와 덩어리로 지우는 method의 쌍이라면 넓힌 구간에서도 뒤집힐 수 있습니다. 이것은 다음 run의 양성 대조 ranking(watermark rows-first와 lattice-first)이 확인합니다 **(해석)**.
+
+이 결과를 판정에 쓰려면 다음 run에서 "summary range 밖 구간의 order margin"을 결과를 보기 전에 등록해야 합니다 **(제안)**. 등록할 구간이 논문 눈금이면 값은 10, 20, 30, 40, 50, 70, 90입니다.
+
 ## 정리
 
 ```text
 보인 것     기존 ROAD는 지운 watermark 신호의 30~98%를 채운 값에 되돌린다 → 점수가 크게 편향된다
            되돌리는 정도는 지운 칸을 둘러싼 이웃 중 남은 watermark의 비중으로 대부분 설명된다(상관 0.94)
            leaked part가 있으면 ROAD는 "마지막 watermark 칸을 언제 지우나"에 가까운 것을 잰다
-못 보인 것  순서가 뒤집히는지 → 보는 구간(k 3~18)에서 세 method가 모두 천장이라 판단 불가
-다음 run    보조 구간 미리 등록 · placebo 색 교체 · 천장을 피할 α나 watermark 크기
+못 보인 것  순서가 뒤집히는지 → summary range(k 3~18)에서는 세 method가 모두 천장이라 판단 불가
+           넓힌 구간(k 20~90, 논문 눈금, k 전체)에서는 method가 갈리고 뒤집힌 쌍이 없다(7절, 탐색)
+다음 run    summary range 밖 구간 미리 등록 · 양성 대조 · placebo 색 교체 · 천장을 피할 α나 watermark 크기
 ```
 
 다음 run에서 정할 것 **(제안)**:
 
-- summary range 밖에서 갈리는 차이를 볼 보조 지표(예: 전체 k 평균)를 결과를 보기 전에 등록합니다.
+- summary range 밖에서 갈리는 차이를 볼 지표를 결과를 보기 전에 등록합니다. 7절의 넓힌 구간(예: 논문 눈금 10, 20, 30, 40, 50, 70, 90)이 후보입니다.
 - placebo 색을 바꿉니다. 같은 마젠타를 다른 위치에 두는 안(3.4절), 또는 negative control model이 반응하지 않는 색을 미리 확인하는 안.
 - 천장을 피하려면 α를 낮추거나 watermark를 작게 합니다.
 
@@ -195,6 +234,8 @@ srun -p debug_ce_ugrad --cpus-per-task=1 --mem=12G --time=00:44:00 \
   ./.venv/bin/python reports/run-002/scripts/verify_logic.py "$DATA_DIR" > reports/run-002/tables/verify-output.txt   # 약 30분
 srun -p debug_ce_ugrad --cpus-per-task=1 --mem=6G --time=00:10:00 \
   ./.venv/bin/python reports/run-002/scripts/full_erase.py > reports/run-002/tables/full-erase-output.txt
+srun -p debug_ce_ugrad --cpus-per-task=1 --mem=12G --time=00:30:00 \
+  ./.venv/bin/python reports/run-002/scripts/order_by_k.py > reports/run-002/tables/order-by-k-output.txt   # 약 2분
 ```
 
-`make_figures.py`는 그림 1~6(Step 0~6 결과만 사용), `analyze.py`는 그림 a1, a2와 `tables/`의 표, `verify_logic.py`는 2·3·5절의 검증 표(`tables/verify_*`), `full_erase.py`는 4절의 표(`tables/full_erase_by_k.csv`)를 만듭니다. `verify_logic.py`는 모델에 새 입력을 넣지 않고, 저장된 점수와 map에 watermark 성분만의 NLI 풀이(Quantus, noise 0)를 더해 계산합니다. `full_erase.py`는 map만 읽습니다.
+`make_figures.py`는 그림 1~6(Step 0~6 결과만 사용), `analyze.py`는 그림 a1, a2와 `tables/`의 표, `verify_logic.py`는 2·3·5절의 검증 표(`tables/verify_*`), `full_erase.py`는 4절의 표(`tables/full_erase_by_k.csv`), `order_by_k.py`는 7절의 그림 a3와 표(`tables/order_by_k_*`)를 만듭니다. `verify_logic.py`는 모델에 새 입력을 넣지 않고, 저장된 점수와 map에 watermark 성분만의 NLI 풀이(Quantus, noise 0)를 더해 계산합니다. `full_erase.py`는 map만 읽고, `order_by_k.py`는 저장된 점수만 읽습니다.
