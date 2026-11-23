@@ -126,8 +126,13 @@ if ! tagged prereg-v2; then
 fi
 
 if ! committed models/gate.json; then
-  step step4-train-main step4_models train --role main "${gpu[@]}"
-  step step4-train-negative_control step4_models train --role negative_control "${gpu[@]}"
+  model_source=$("$PY" -c 'import yaml; print(yaml.safe_load(open("configs/prereg.yaml"))["model_source"]["value"])')
+  if [[ "$model_source" == "reuse" ]]; then
+    echo "== model_source: reuse, so Step 4 trains nothing and only gates the cited checkpoints"
+  else
+    step step4-train-main step4_models train --role main "${gpu[@]}"
+    step step4-train-negative_control step4_models train --role negative_control "${gpu[@]}"
+  fi
   step step4-finish step4_models finish "${gpu[@]}"
   record "$RUN 본 모델 체크포인트와 게이트 결과 기록" "$out/models" "$out/provenance"
 fi

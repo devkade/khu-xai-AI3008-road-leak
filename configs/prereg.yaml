@@ -13,6 +13,12 @@ n_negative_control_models: {value: 4, status: proposal, step: 0}
 n_pilot_models: {value: 3, status: proposal, step: 0}
 min_main_pass: {value: 8, status: proposal, step: 0}
 min_negative_control_pass: {value: 3, status: proposal, step: 0}
+# Where Step 4's model bytes come from. `train` is this run's own training (the default).
+# `reuse` takes a finished run's committed checkpoints.json, whose rows must match this run's planned jobs
+# row for row (id, role, seed, shortcut) and whose weights files must hash to the recorded sha256. Step 4 then
+# writes the same checkpoints.json shape plus a `source` block, and records the cited run in provenance.
+model_source: {value: train, status: proposal, step: 0}
+model_source_run: {value: null, status: undecided, step: 4}
 train_seeds: {value: {main: [0, 11], negative_control: [100, 103], pilot: [200, 202]}, status: proposal, step: 0}
 pc: {value: 1.0, status: source, step: 0}
 watermark: {value: {color: [255, 0, 255], position: bottom_right, blend: alpha}, status: proposal, step: 0}

@@ -36,6 +36,7 @@ from pathlib import Path
 import numpy as np
 
 from roadleak import data, paths
+from roadleak.provenance.gitio import git_ok, show, tag_commit
 from roadleak.provenance.prereg import Prereg
 from roadleak.provenance.record import RunRecord, recorded
 from roadleak.provenance.run import Preregistered, Run
@@ -141,6 +142,106 @@ def _resolve_device(name: str) -> str:
     return "cpu"
 
 
+REUSE_TRAIN, REUSE_REUSED = "train", "reuse"
+
+
+def torch_version() -> str:
+    import torch
+
+    return str(torch.__version__)
+
+
+def _cited_manifest(repo: Path, name: str) -> tuple[list[dict], str]:
+    """`out/<name>/checkpoints.json` as committed at `refs/tags/runs/<name>/delta-lock`, and that commit.
+
+    A run is cited at its delta-lock tag and nowhere else: that tag is where the run's models were frozen for
+    scoring, so a citation cannot follow a later commit that changed them.
+    """
+    ref = Run(repo, name).tag_ref(paths.DELTA_LOCK_TAG)  # scoped when the run has registration.json
+    if not git_ok(repo, "rev-parse", "--verify", f"refs/tags/{ref}^{{commit}}"):
+        raise ModelsError(f"cite run '{name}', which has no {ref} tag: the cited run must have its delta-lock")
+    commit = tag_commit(repo, ref)
+    blob = show(repo, commit, f"out/{name}/{paths.CHECKPOINTS}")
+    try:
+        rows = json.loads(blob)
+    except json.JSONDecodeError as e:
+        raise ModelsError(f"run '{name}': checkpoints.json is not valid JSON: {e}") from e
+    if not isinstance(rows, list) or not rows:
+        raise ModelsError(f"run '{name}': checkpoints.json needs a non-empty list of rows")
+    return rows, commit
+
+
+def reused_checkpoints(reg: Preregistered) -> tuple[list[dict], str]:
+    """The model rows this run takes from `model_source_run`, checked row for row against this run's plan.
+
+    Refused unless the cited rows list exactly this run's planned jobs, in order, with the same id, role, seed and
+    shortcut: a cited row this run did not plan would be gated and scored under a name the plan never produced, and
+    a planned job with no cited row would leave the run short of a model. A cited row that is itself a reuse is
+    refused too, so a run's models always name the training that produced them. Returns the rows and the commit
+    they were read at, each row carrying its `weights_sha256` for the byte check in `finish`.
+    """
+    name = str(reg.prereg_at(paths.PREREG_V1_TAG)["model_source_run"])
+    if not name:
+        raise ModelsError("model_source is 'reuse' but model_source_run is unset: name the run to cite")
+    if name == reg.name:
+        raise ModelsError("a run cannot cite itself for its models")
+    rows, commit = _cited_manifest(reg.repo, name)
+    planned = [
+        {"id": job.model_id, "role": job.role.value, "seed": job.seed,
+         "shortcut": job.shortcut.as_json() if job.shortcut is not None else None}
+        for job in plan(reg, ModelRole.MAIN) + plan(reg, ModelRole.NEGATIVE_CONTROL)
+    ]
+    cited = [{k: row.get(k) for k in ("id", "role", "seed", "shortcut")} for row in rows]
+    if cited != planned:
+        got, want = [r["id"] for r in cited], [p["id"] for p in planned]
+        raise ModelsError(f"run '{name}' was trained for other jobs: its rows {got} are not this run's plan {want}")
+    for row in rows:
+        source = row.get("source") or {}
+        if source.get("kind") == REUSE_REUSED:
+            raise ModelsError(f"run '{name}' row {row['id']} is a reuse; cite the run that trained it")
+        if not str(row.get("weights_sha256") or ""):
+            raise ModelsError(f"run '{name}' row {row['id']} has no weights_sha256: nothing to check the bytes against")
+        row["_citation"] = {"run": name, "commit": commit}
+    return rows, commit
+
+
+def _reused_row(row: dict, device: str) -> dict:
+    """A cited checkpoint row in this run's manifest shape, plus where the bytes came from."""
+    citation = row["_citation"]
+    return {
+        "id": row["id"],
+        "role": row["role"],
+        "seed": int(row["seed"]),
+        "shortcut": row.get("shortcut"),
+        "weights_sha256": row["weights_sha256"],
+        "epochs": int(row["epochs"]),
+        "source": {
+            "kind": REUSE_REUSED,
+            "run": citation["run"],
+            "commit": citation["commit"],
+            "checkpoint_sha256": row["weights_sha256"],
+            "torch_version": row.get("torch_version"),
+            "device": row.get("device"),
+            "read_with_torch": torch_version(),
+            "read_device": device,
+        },
+    }
+
+
+def _reused_weights(checkpoints: str | Path, row: dict) -> bytes:
+    """The cited weights file, refused unless its bytes hash to the sha256 the cited run recorded."""
+    path = Path(checkpoints) / row["id"] / "weights.pt"
+    if not path.exists():
+        raise ModelsError(f"{row['id']}: no weights.pt under {checkpoints}; point --checkpoints at the cited run's tree")
+    blob = path.read_bytes()
+    if sha_bytes(blob) != row["weights_sha256"]:
+        raise ModelsError(
+            f"{row['id']}: weights.pt hashes to {sha_bytes(blob)[:12]}, but run '{row['_citation']['run']}' "
+            f"recorded {row['weights_sha256'][:12]}: this is not the cited checkpoint"
+        )
+    return blob
+
+
 def _checkpoint_row(job: TrainJob, weights_sha256: str, cfg: TrainConfig, device: str) -> dict:
     import torch
 
@@ -190,7 +291,11 @@ def finish(
 ) -> list[dict]:
     """Gate every main and negative_control checkpoint and write `models/gate.json` and `models/checkpoints.json`.
 
-    Every weights file must carry the job and config `plan` gives today (`training.trained_weights`). Both files are
+    With `model_source: train` every weights file must carry the job and config `plan` gives today
+    (`training.trained_weights`). With `model_source: reuse` the rows come from the run named by `model_source_run`
+    at its delta-lock tag (`reused_checkpoints`), each weights file must hash to the sha256 that run recorded, and
+    every written row carries a `source` block naming that run and commit, so a reader can see the bytes were not
+    trained here. Both files are
     checked for absence and both bodies are validated before the first write, so a refusal leaves neither behind.
     `record`, when given, receives the gate split, its photo count, the pass counts and the prereg thresholds, and
     for each negative control model the share of target-class photos whose prediction the watermark changes in any
@@ -211,14 +316,31 @@ def finish(
     validation_pairs = {role: step4_gate.gate_pairs(all_pairs, role, target_class, validation_ids=splits["validation"].ids)
                         for role in (ModelRole.MAIN, ModelRole.NEGATIVE_CONTROL)}
 
+    jobs = plan(reg, ModelRole.MAIN) + plan(reg, ModelRole.NEGATIVE_CONTROL)
+    source = str(v1["model_source"])
+    if source == REUSE_TRAIN:
+        weights = {job.model_id: trained_weights(job, cfg, checkpoints) for job in jobs}
+        cited_rows, citation = None, None
+    elif source == REUSE_REUSED:
+        cited_rows, citation = reused_checkpoints(reg)
+        weights = {row["id"]: _reused_weights(checkpoints, row) for row in cited_rows}
+        print(f"reusing {len(cited_rows)} checkpoints from run '{cited_rows[0]['_citation']['run']}' "
+              f"at {citation[:12]}")
+    else:
+        raise ModelsError(f"unknown model_source {source!r}: use {REUSE_TRAIN!r} or {REUSE_REUSED!r}")
+
     gate_rows, checkpoint_rows, any_change = [], [], {}
-    for job in plan(reg, ModelRole.MAIN) + plan(reg, ModelRole.NEGATIVE_CONTROL):
-        blob = trained_weights(job, cfg, checkpoints)
+    cited_by_id = {row["id"]: row for row in cited_rows or []}
+    for job in jobs:
+        blob = weights[job.model_id]
         weights_sha256 = sha_bytes(blob)
         predict = predictor(blob, cfg, device)
         value = step4_gate.gate_value(predict, validation_pairs[job.role], job.role, target_class)
         gate_rows.append(step4_gate.gate_row(job.model_id, job.role, value, weights_sha256))
-        checkpoint_rows.append(_checkpoint_row(job, weights_sha256, cfg, device))
+        checkpoint_rows.append(
+            _checkpoint_row(job, weights_sha256, cfg, device) if cited_rows is None
+            else _reused_row(cited_by_id[job.model_id], device)
+        )
         note = ""
         if job.role is ModelRole.NEGATIVE_CONTROL:
             any_change[job.model_id] = step4_gate.gate_value(predict, validation_pairs[ModelRole.MAIN], ModelRole.MAIN,
@@ -255,6 +377,12 @@ def finish(
             },
             "thresholds": thresholds,
             "negative_control_any_change": any_change,
+            "model_source": (
+                {"kind": REUSE_TRAIN}
+                if cited_rows is None
+                else {"kind": REUSE_REUSED, "run": cited_rows[0]["_citation"]["run"], "commit": citation,
+                      "checkpoint_sha256": {row["id"]: row["weights_sha256"] for row in cited_rows}}
+            ),
         }
     return gate_rows
 
@@ -321,6 +449,11 @@ def cmd_train(args: argparse.Namespace, record: RunRecord | None = None) -> int:
     reg = Run(run_args.repo, run_args.run).preregistered()
     v1 = reg.prereg_at(paths.PREREG_V1_TAG)
     role = ModelRole(args.role)
+    if str(v1["model_source"]) == REUSE_REUSED and role is not ModelRole.PILOT:
+        raise ModelsError(
+            "model_source is 'reuse': this run takes its main and negative_control models from "
+            f"'{v1['model_source_run']}' in Step 4 finish. Training them here would make two origins for one run"
+        )
     jobs = plan(reg, role, pilot_watermark_size=args.pilot_watermark_size)
     if args.seed is not None:
         jobs = tuple(j for j in jobs if j.seed == args.seed)

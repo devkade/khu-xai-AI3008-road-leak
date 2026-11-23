@@ -9,7 +9,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from lockworld import new_repo, tag_prereg_v1, tag_prereg_v2
+import yaml
+from lockworld import git, new_repo, tag_prereg_v1, tag_prereg_v2
 
 from roadleak import data, paths
 from roadleak.provenance.run import Run
@@ -132,3 +133,83 @@ def test_a_committed_checkpoints_json_deleted_from_disk_still_stops_finish(tmp_p
     with pytest.raises(ModelsError, match="already exists or is committed"):
         finish(reg, splits, checkpoints, "cpu")
     assert not reg.exists(paths.GATE)
+
+
+def _reuse_run(tmp_path, splits, checkpoints, *, same_plan=True, tamper=None, tag_delta=True):
+    """A run whose prereg says `model_source: reuse`, citing run-000's manifest at its delta-lock tag.
+
+    The config is written before `prereg-v1`: the tag is what the run reads, so a change made after tagging is
+    invisible to Step 4 on purpose.
+    """
+    cited_reg = preregistered(tmp_path / "cited", splits)
+    finish(cited_reg, splits, checkpoints, "cpu")
+    cited_rows = json.loads(cited_reg.read(paths.CHECKPOINTS))
+
+    repo = new_repo(tmp_path / "citing")
+    run = Run(repo, "run-002")
+    cfg = yaml.safe_load((repo / "configs" / "prereg.yaml").read_text())
+    cfg["train_seeds"]["value"] = ({"main": [0, 1], "negative_control": [100, 100], "pilot": [200, 202]}
+                                   if same_plan else  # the citing run plans exactly the jobs run-000 trained
+                                   {"main": [10, 11], "negative_control": [110, 110], "pilot": [200, 202]})
+    cfg["n_main_models"]["value"], cfg["n_negative_control_models"]["value"] = 2, 1
+    cfg["min_main_pass"]["value"], cfg["min_negative_control_pass"]["value"] = 1, 1
+    cfg["model_source"] = {"value": "reuse", "status": "decided", "step": 0}
+    cfg["model_source_run"] = {"value": "run-000", "status": "decided", "step": 4}
+    (repo / "configs" / "prereg.yaml").write_text(yaml.safe_dump(cfg, sort_keys=True))
+    tag_prereg_v1(repo, data.write_dataset_manifest(run, data.dataset_manifest(splits["validation"])))
+    tag_prereg_v2(repo, alpha=0.3, size=12)
+
+    cited = Run(repo, "run-000")
+    (cited.dir / paths.GATE).parent.mkdir(parents=True, exist_ok=True)
+    (cited.dir / paths.GATE).write_bytes(cited_reg.read(paths.GATE))
+    rows = json.loads(cited_reg.read(paths.CHECKPOINTS))
+    if tamper is not None:
+        tamper(rows)
+    (cited.dir / paths.CHECKPOINTS).write_bytes((json.dumps(rows, indent=2, sort_keys=True) + "\n").encode())
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "run-000: Step 4 outputs")
+    if tag_delta:
+        git(repo, "tag", cited.tag_ref("delta-lock"))
+        git(repo, "push", "-q", "origin", "main", "--tags")
+    return run.preregistered(), cited_rows
+
+
+def test_reuse_copies_the_cited_rows_and_names_where_they_came_from(tmp_path, trained):
+    splits, checkpoints = trained
+    reg, cited = _reuse_run(tmp_path, splits, checkpoints)
+    finish(reg, splits, checkpoints, "cpu")
+    rows = json.loads(reg.read(paths.CHECKPOINTS))
+    assert [r["id"] for r in rows] == [r["id"] for r in cited]
+    for row, source in zip(rows, cited, strict=True):
+        assert row["weights_sha256"] == source["weights_sha256"]
+        assert row["source"]["kind"] == "reuse"
+        assert row["source"]["run"] == "run-000"
+        assert row["source"]["checkpoint_sha256"] == source["weights_sha256"]
+        assert len(row["source"]["commit"]) == 40
+    gate = json.loads(reg.read(paths.GATE))
+    assert [g["checkpoint_sha256"] for g in gate] == [r["weights_sha256"] for r in rows]
+
+
+def test_reuse_refuses_a_cited_manifest_from_a_different_plan(tmp_path, trained):
+    splits, checkpoints = trained
+    reg, _ = _reuse_run(tmp_path, splits, checkpoints, same_plan=False)
+    with pytest.raises(ModelsError, match="was trained for other jobs"):
+        finish(reg, splits, checkpoints, "cpu")
+    assert not reg.exists(paths.GATE)
+
+
+def test_reuse_refuses_weights_that_do_not_hash_to_the_cited_sha256(tmp_path, trained):
+    splits, checkpoints = trained
+    def tamper(rows):
+        rows[0]["weights_sha256"] = "0" * 64
+    reg, _ = _reuse_run(tmp_path, splits, checkpoints, tamper=tamper)
+    with pytest.raises(ModelsError, match="this is not the cited checkpoint"):
+        finish(reg, splits, checkpoints, "cpu")
+    assert not reg.exists(paths.GATE)
+
+
+def test_reuse_refuses_a_run_without_a_delta_lock_tag(tmp_path, trained):
+    splits, checkpoints = trained
+    reg, _ = _reuse_run(tmp_path, splits, checkpoints, tag_delta=False)
+    with pytest.raises(ModelsError, match="delta-lock tag"):
+        finish(reg, splits, checkpoints, "cpu")

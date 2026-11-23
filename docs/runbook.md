@@ -75,6 +75,8 @@ git tag "runs/$RUN/prereg-v2"
 "$PY" -m roadleak.steps.step4_models finish "${GPU_ARGS[@]}"
 ```
 
+**다른 run의 모델을 다시 쓰는 run이면 학습은 건너뜁니다.** 사전 등록(`prereg-v1` 태그)에 `model_source: {value: reuse, ...}`와 `model_source_run: {value: <인용할 run>, ...}`이 들어 있으면, Step 4에서 `train`은 거부되고 `finish`만 실행합니다. `finish`는 인용한 run의 `models/checkpoints.json`을 그 run의 `runs/<run>/delta-lock` 태그 commit에서 읽고, 행이 이 run이 계획한 job과 같고 가중치 sha256이 같은지 검사한 뒤, 이 run의 `checkpoints.json`에 `source`(run, commit, sha256, torch 버전, device)를 붙여 씁니다. `--checkpoints`는 인용한 run의 체크포인트 폴더를 가리켜야 합니다(예: `/data/mouseku/roadleak-storage/run-002/checkpoints`). `scripts/slurm/e2e.sh`는 이 값을 읽어 학습 두 단계를 건너뜁니다.
+
 모델별로 체크포인트와 `weights.pt`는 `$STORAGE/checkpoints/`, `log.jsonl`(epoch별 loss·정확도·lr·시간)과 `eval.jsonl`(5 epoch마다 검증 정확도와 gate)은 `$STORAGE/logs/`, 5 epoch마다 남기는 가중치는 `$STORAGE/snapshots/`에 저장됩니다. 로그와 스냅샷 폴더는 `--checkpoints` 옆에 자동으로 생기므로 따로 지정하지 않습니다. 파일 이름과 `log.jsonl`·`eval.jsonl`의 `epoch` 값은 0부터 셉니다. 그래서 5 epoch째 스냅샷은 `epoch-004.pt`이고 마지막 epoch은 39입니다. 학습 명령에서 `--checkpoints`를 빼면 각자의 clone 안 `storage/`에 저장되어 `finish`가 다른 사람의 가중치를 찾지 못합니다. 위의 `GPU_ARGS`를 그대로 씁니다. `out/$RUN/models/gate.json`과 `checkpoints.json`이 생성되면 게이트 결과를 검토합니다. Step 5는 Git에 기록한 게이트 결과에서 통과 모델을 읽습니다.
 
 ```bash

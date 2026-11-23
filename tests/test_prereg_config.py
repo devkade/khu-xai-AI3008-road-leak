@@ -17,6 +17,7 @@ UNDECIDED = {
     "probability_window": 3,
     "summary_range_ks": 3,
     "order_certain_min_n": 3,
+    "model_source_run": 4,  # decided at Step 4, by the run that reuses another run's models
 }
 READ = re.compile(
     r"(?:prereg\w*|expected|values|prereg_at\([^)]*\)|DeltaLockValues\([^)]*\))\[\"([a-z_0-9]+)\"\]"
