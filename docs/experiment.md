@@ -88,7 +88,7 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 4. WP7(Step 7 실행)과 WP8(Step 6 잠금)은 다른 사람이 맡습니다.
 5. **허용되는 모델 입력.** Step 3과 Step 5는 shortcut image, clean image, counterfactual imputation만 모델에 넣습니다. leaked part scale이 0이 아닌 채움과 placebo leaked part를 더한 채움은 actual imputation 계열이므로 Step 7 코드 안에서만 만듭니다. 다른 사진의 leaked part를 더해 response를 미리 보는 일도 하지 않습니다. 사실상 actual imputation이기 때문입니다.
 
-**잠금이 덮는 코드.** `lock.json`이 경로 목록과 각 경로의 git 해시를 적고, Step 7 시작 검사가 HEAD에서 다시 계산해 비교합니다. 지금 목록은 `types.py`(지운 칸과 stored noise를 정함), `imputation/`, `scoring/`, `steps/step7/`, `stats.py`(판정이 읽는 구간과 p값), `steps/step9_verdict.py`, `steps/step7_run.py`와 `run_step7.py`(어떤 모델을 어떤 값으로 돌릴지 정함)입니다. 판정표를 잠그는 이유는 규칙이 결과를 보기 전에 정해져야 하기 때문이고, `provenance/`는 넣지 않습니다. 검사기가 자기 자신을 잠글 수 없어서, 그 약화는 구조가 아니라 과정(Step 6과 7 작성자 분리, CI의 태그 검사, 태그 뒤 diff 리뷰)으로 막습니다. 이 목록 밖의 파일을 태그 뒤에 고치면 검사는 통과하지만 `changed_since_lock`이 바뀐 파일을 보고합니다. **(제안)**
+**잠금이 덮는 코드.** `lock.json`이 경로 목록과 각 경로의 git 해시를 적고, Step 7 시작 검사가 HEAD에서 다시 계산해 비교합니다. 지금 목록은 `types.py`(지운 칸과 stored noise를 정함), `imputation/`, `scoring/`, `steps/step7/`, `stats.py`(판정이 읽는 구간과 p값), `steps/step9_verdict.py`, `steps/step8_shapes.py`(watermark shape 가설의 판정 규칙, 3.5절), `steps/step7_run.py`와 `run_step7.py`(어떤 모델을 어떤 값으로 돌릴지 정함)입니다. 판정표를 잠그는 이유는 규칙이 결과를 보기 전에 정해져야 하기 때문이고, `provenance/`는 넣지 않습니다. 검사기가 자기 자신을 잠글 수 없어서, 그 약화는 구조가 아니라 과정(Step 6과 7 작성자 분리, CI의 태그 검사, 태그 뒤 diff 리뷰)으로 막습니다. 이 목록 밖의 파일을 태그 뒤에 고치면 검사는 통과하지만 `changed_since_lock`이 바뀐 파일을 보고합니다. **(제안)**
 
 남는 구멍. Step 5 코드가 leaked part를 다시 계산할 수 있으므로, counterfactual imputation에 leaked part를 더해 actual imputation을 손으로 만들어 모델에 넣는 것은 막을 수 없습니다. 이 부분은 `AGENTS.md`의 규칙으로 지킵니다. 그리고 response의 크기는 `delta-lock` 전에 알 수 없습니다. 귀무 결과가 나오면 "측정했고 작다"고 말할 수 있도록 summary range가 k 8개 이상이라는 조건(Step 3)을 판정 0에 걸어 두었습니다.
 
@@ -126,7 +126,52 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 - 다른 종류의 shortcut. Pixel Lens shortcut(`roadleak.extensions.PixelLensShortcut`, #15)을 후보로 둡니다. 학습과 점수 코드에는 아직 연결하지 않았습니다. **(제안)**
 - leaked part scale 2, 같은 크기의 무작위 방향 성분(더 약한 placebo), watermark를 가장 먼저 지우는 ranking으로 response의 상한을 재는 것.
 - watermark를 class와 무관하게 넣어 학습한 대조 모델. pc=0% 대조군이 어긋났을 때만 쓰고, 넣는 비율은 사전 등록에서 정합니다.
-- 대조군이 어긋났을 때의 추가 분석 후보. 마젠타 watermark를 다른 위치로 옮긴 placebo(색은 같고 위치만 다름) 등. 무엇을 쓸지는 결과를 본 뒤 정하고, 새 사전 등록 뒤 새 run으로 냅니다.
+- 대조군이 어긋났을 때의 추가 분석 후보. 무엇을 쓸지는 결과를 본 뒤 정하고, 새 사전 등록 뒤 새 run으로 냅니다. 마젠타 watermark를 다른 위치로 옮긴 placebo는 후보에서 뺐습니다. 지운 칸이 진짜 watermark 근처에 있으면 멀리 있는 placebo의 leaked part가 정확히 0이라 크기를 맞출 수 없습니다. placebo 색은 [#71](https://github.com/devkade/khu-xai-AI3008-road-leak/issues/71)에서 정합니다. **(확인됨: 코드 계산)**
+
+### 3.5 watermark shape 실험 (#69)
+
+**문제의식.** run-002의 탐색에서는 같은 양의 watermark를 지워도 method마다 결과가 달랐습니다. 그런데 method마다 watermark를 지우는 속도와 지우는 모양이 함께 달라서, 어느 쪽이 원인인지 가를 수 없었습니다([#69](https://github.com/devkade/khu-xai-AI3008-road-leak/issues/69) 1절). 채움은 지운 칸을 주변 칸으로 채우므로, 지운 모양에 따라 남은 watermark가 되돌아오는 양이 달라질 수 있습니다. **(해석)**
+
+**확인 방법.** watermark 안만 지우고, k마다 지우는 칸 수를 모든 ranking에서 같게 맞춘 뒤 지우는 순서만 바꿉니다. 이런 ranking을 watermark shape이라 부릅니다(GLOSSARY). 예를 들어 k=5%에서는 어느 watermark shape이든 watermark 144칸 중 51칸을 지우고, 사진의 나머지 880칸은 그대로 둡니다. 위 줄부터 지우면 윗부분 네 줄 남짓이 비고, 격자로 지우면 2×2마다 한 칸씩 흩어져 빕니다.
+
+**실험.** 주 실험과 같은 run 안에서, 기존 ranking 옆에 watermark shape 9개를 더 채점합니다. 기존 판정 경로(Step 3, 6, 9)는 바뀌지 않습니다. 모델을 다시 학습하지 않으려고 다른 run의 모델을 인용합니다(`model_source: reuse`, #70).
+
+| 항목 | 값 |
+|---|---|
+| ranking | `watermark_shapes`의 9개. `wm_guided_backprop`, `wm_grad_cam`, `wm_integrated_gradients`, `wm_saliency`(각 모델의 map에서 watermark 칸만 뽑은 순서), `wm_lattice`, `wm_rows`, `wm_border_first`, `wm_interior_first`, `wm_random` |
+| k | 지운 개수가 watermark 칸 수 이하인 k(1~14%). 등록한 k 눈금에서 코드가 고릅니다(`watermark_inside_ks`) |
+| 모델 | gate를 통과한 주 조건 모델과 negative control model 전부. negative control model도 9개를 모두 채점하고, `wm_<method>`는 그 모델 자신의 map에서 만듭니다 |
+| 채움 | counterfactual imputation(Step 5), leaked part scale 0.5와 1, 초록 placebo leaked part(Step 7). placebo는 주 실험과 같고, 판정에는 쓰지 않고 기록만 합니다(#71) |
+| noise seed | 2, 3 (측정용만. seed 1은 summary range 선정용이라 쓰지 않음) |
+
+**가설과 판정 규칙.** response는 같은 지운 칸과 같은 noise에서 actual imputation(scale 1)의 정답 class 확률에서 counterfactual imputation의 확률을 뺀 값입니다. noise seed 둘을 평균한 뒤, 모델과 사진을 따로 다시 뽑는 bootstrap(4절과 같은 방식, 같은 B와 seed)으로 구간을 냅니다. **(제안)**
+
+| 가설 | 판정 규칙 |
+|---|---|
+| H1 모양 효과 | watermark shape 36쌍마다 k 1~14에서 평균한 response 차이에 95% 구간과 p값을 냅니다. Holm 가족은 36쌍으로 미리 고정하고, 하나라도 기각되면 지지합니다. k마다의 차이는 구간만 보고합니다. 가족을 36쌍 × k 14개로 잡으면 가장 큰 Holm 기준(0.05/504 ≈ 1e-4)이 bootstrap p값의 최솟값(1/5001 ≈ 2e-4)보다 작아 어떤 쌍도 기각될 수 없습니다 **(확인됨: 계산)** |
+| H2 흩어짐 | 격자·안쪽부터의 response 평균에서 위 줄부터·테두리부터의 평균을 뺀 값을 k 1~14에서 평균합니다. 95% 하한이 0보다 크면 지지, 상한이 0보다 작으면 반대입니다 |
+| H3 테두리 | 테두리부터에서 안쪽부터를 뺀 정답 class 확률(scale 1)을 k 1~14에서 평균합니다. 95% 상한이 0보다 작으면 지지합니다. counterfactual 차이와 response 차이를 따로 보고합니다 |
+| 단조 | watermark shape마다 scale 0.5의 response 95% 하한이 0보다 크고, scale 1에서 0.5를 뺀 차이의 하한도 0보다 커야 합니다. H2 대비도 scale 1에서 0.5를 뺀 값을 냅니다 |
+| 대조 | negative control model에서 watermark shape마다 scale 0.5와 1의 response 90% 구간이 ±equivalence bound 안이어야 합니다. 하나라도 벗어나면 원인을 leaked part로 돌리지 않습니다 |
+
+결과는 아래 표로 읽습니다. 각 칸의 "있음"은 H1과 같은 Holm 가족(36쌍, k 평균)에서 기각된 쌍이 하나 이상이라는 뜻입니다.
+
+| counterfactual 쌍 차이 | response 쌍 차이 | 해석 |
+|---|---|---|
+| 없음 | 있음 | 채움이 모양에 따라 주변 정보를 다르게 되돌려 결과를 바꿉니다(주장 지지) |
+| 있음 | 있음 | 남은 watermark의 모양 자체도 중요합니다. response로만 판단합니다 |
+| 없음 | 없음 | 모양 효과가 없습니다. run-002의 순서 뒤집힘은 지우는 속도 차이에서 왔다고 봅니다 |
+| 있음 | 없음 | 남은 watermark 모양이 확률을 바꾸지만 채움은 그 차이를 바꾸지 않습니다. 주장과 무관합니다 |
+
+**보조 분석 (판정에 쓰지 않음).** method의 watermark shape 4개의 watermark 안 ROAD 점수, 그 순서, order margin을 냅니다. 같은 k 안에서 response를 되돌아온 몫(GLOSSARY)과 이웃 중 watermark 비중에 회귀합니다. 모양별 placebo response도 기록합니다.
+
+**통제 검사.** 결과와 함께 세 가지를 보고합니다. 셋 중 하나라도 어긋나면 그 run의 모양 결과는 보고하지 않습니다.
+1. 모든 칸에서 watermark 밖에서 지운 칸이 0입니다(Step 5가 확인하고, 어긋나면 멈춥니다).
+2. 같은 k에서 모든 watermark shape이 지운 watermark 칸 수가 같습니다(Step 5).
+3. 분석이 다시 계산한 지운 칸 수가 점수 행의 `n_erased`와 같습니다(Step 8).
+
+**한계.** 메커니즘 실험입니다. 실제 ROAD는 사진 전체에서 상위 k%를 지우므로, 이 결과로 "실제 ROAD에서 순서가 바뀐다"고 말하지 않습니다. 실제 순서는 주 실험의 판정으로 말합니다. watermark가 오른쪽 아래 모서리에 고정되어 있어 사진 가장자리 효과가 섞이고, k 한 칸이 약 10칸이라 단계가 거칩니다. **(해석)**
+
 
 ## 4. 지표와 판정 규칙
 
@@ -225,6 +270,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 | pc | 100%. 제안서 7절은 pc를 "shortcut과 label의 상관 비율"로 정의하므로, watermark가 대상 class 학습 사진 전부에 있고 다른 class에는 없다고 읽음 | Step 0 | 값은 출처(제안서 7절). 읽는 방식은 팀 확인(#50) |
 | gate | 모델이 watermark를 정답의 단서로 쓰는지 재는 비율. 역할마다 다르게 잼. **주 조건 모델**(과 파일럿): 검증 사진 중 대상 class 사진(약 500장)에서 watermark 제거(shortcut image → clean image) 시 예측 class가 바뀌는 비율, ≥ 0.8. **negative control model**: 검증 사진 중 대상 class가 아닌 사진(약 4500장)에서 clean image는 대상 class가 아닌데 shortcut image는 대상 class로 예측되는 비율, ≤ 0.05. 학습에 쓴 train 사진과 측정에 쓰는 test 사진은 쓰지 않음 | Step 0 | 주 조건은 제안. **negative control model의 정의와 기준은 run-001을 보고 바꿨습니다.** 이전 정의(주 조건과 같은 방식, ≤ 0.1)로는 4개 중 1개만 통과했습니다(0.104, 0.114, 0.102, 0.086). 바뀐 사진을 방향별로 나누면 고양이에서 빠진 사진, 고양이로 들어온 사진, 다른 class끼리 바뀐 사진이 섞여 있었고, 대상 class가 아닌 사진을 watermark가 대상 class로 바꾼 비율은 0.010~0.019(주 조건 모델은 0.82~0.83)였습니다. 12×12 칸이 원래 애매한 사진의 예측을 흔드는 효과가 의존 여부와 무관하게 약 0.1을 만든 것이라, 이전 정의는 의존이 아니라 칸에 대한 민감도를 쟀습니다 **(해석)**. 학습 설정은 바꾸지 않았고, run-002부터 적용. 이전 정의의 값(칸에 대한 민감도)은 negative control model의 response를 해석할 때 필요하므로(3.4절) Step 4 기록 `provenance/step4-finish.json`의 `negative_control_any_change`에 모델마다 남김. 통과 기준과 판정에는 쓰지 않음. 이 기록은 run-002 뒤에 더해 run-003부터 생김 |
 | method | Integrated Gradients, Guided Backprop, Saliency, Grad-CAM + random ranking | Step 0 | 출처(제안서 7절) |
+| watermark shape | `watermark_shapes`. 기본은 빈 목록(채점 안 함). #69 run은 9개 전부를 등록하고, k는 지운 개수가 watermark 칸 수 이하인 k(1~14%)를 코드가 고름(3.5절) | Step 0 | **제안(2026-11-24, #69)** |
 | IG | `baselines` 0(정규화 공간), 64 step. 검증 사진 100장에서 completeness 오차 중앙값 ≤ 5%가 아니면 128 step | Step 0 (검사는 Step 3) | 제안. Captum 기본값은 50 step |
 | attribution map의 채널 합 | 절댓값 합(주), 부호 유지 합(보조), Grad-CAM은 그대로 | Step 0 | 제안 |
 | Grad-CAM layer | `model.layer4`(마지막 단계의 출력, 4×4). `grad_cam_layer` | Step 0 | 제안(팀 결정, #51) |
@@ -266,7 +312,7 @@ negative control model이 어긋났을 때는 두 설명이 남습니다. NLI �
 - **파일럿 1개가 본 모델 12개를 대표하는가.** summary range는 파일럿에서 고정해, 본 모델 결과로 고르는 선택 편향은 없앴습니다. 대신 파일럿 모델의 확률 곡선이 본 모델과 다르면 확률이 이미 1이나 0에 붙은 k가 평균에 들어와 response가 희석됩니다. Step 5가 고정한 k 중 확률이 0.1~0.9 밖인 칸의 비율을 보고용으로 기록하지만, 얼마를 넘으면 어긋났다고 볼지 기준은 정하지 않았습니다. 본 모델에서 다시 고른 범위를 보조 분석으로 내서 차이를 봅니다.
 - **equivalence bound를 잰 칸에서 정함.** equivalence bound는 학습 seed로 정하고 같은 모델의 칸에서 잽니다. 정답 class 확률이 0.9 이상인 칸이 빠져 양의 response 쪽으로 편향이 생길 수 있고, 선정용 사진과 측정용 사진을 나누는 안이 있습니다.
 - **equivalence bound 0.03의 근거 (PR #16 리뷰, geon-2, 217행).** 0.03은 근거 없이 정한 임의값입니다. 두 가지가 비어 있습니다. 하나는 어떤 지표에 적용하는 값인지입니다. 판정 3과 placebo leaked part의 동등 검사는 response(정답 class 확률의 차이)에 쓰이므로 확률 단위여야 하는데 문서에 단위가 없습니다. 확률 3%p와 정답률 3%p는 같은 크기가 아닙니다(확률 0.49에서 0.53은 정답 여부가 바뀌고 0.80에서 0.84는 안 바뀝니다). 다른 하나는 그 정도 차이를 작다고 보는 이유입니다. 후보는 (가) 제안서 8절대로 학습 seed끼리 response가 흔들리는 폭에서 정하는 것(같은 모델의 칸에서 재면 위의 편향 문제가 남아 선정용 사진을 나눠야 함), (나) negative control model의 response 분포에서 정하는 것, (다) ROAD 점수가 움직여 순서를 바꿀 수 있는 최소 크기에서 거꾸로 정하는 것입니다. 정하는 시점은 Step 3 파일럿 이후이고, 값은 `delta-lock`에서 잠급니다. 그때까지 5절의 0.03은 임시값이며 판정 3과 판정 1의 동등 조건 결과는 이 값에 따라 달라집니다.
-- **placebo leaked part의 색.** 초록은 마젠타와 색 방향이 반대라 모델이 반대 부호로 반응할 수 있습니다. 판정 1의 검사는 부호를 가리지 않습니다. 같은 마젠타를 다른 위치로 옮기거나 마젠타와 직교하는 색을 쓰는 안이 있습니다.
+- **placebo leaked part의 색.** 초록은 마젠타와 색 방향이 반대라 모델이 반대 부호로 반응할 수 있습니다. 판정 1의 검사는 부호를 가리지 않습니다. 색 평균 placebo는 NLI가 선형이라 회색 placebo 하나와 같고, 같은 마젠타를 다른 위치로 옮기면 leaked part가 0이 됩니다(3.4절). 남은 후보는 [#71](https://github.com/devkade/khu-xai-AI3008-road-leak/issues/71)에서 정합니다. **(확인됨: 코드 계산)**
 - **negative control model.** 정의는 정했습니다(pc=0%, 같은 지운 칸으로 평가). 남은 한계는 이 대조군이 평탄하지 않을 때 NLI 효과와 처음 보는 패턴에 대한 반응을 가르지 못한다는 점입니다(4절, 3.4절).
 - **gate를 재는 사진.** 정했습니다(주 조건은 검증 사진 중 대상 class 사진, negative control model은 대상 class가 아닌 사진, Step 4). 남은 것은 대상 class 검증 사진 약 500장이 주 조건 gate의 비율을 잴 만큼 충분한지입니다. 파일럿(Step 3)에서 gate의 흔들림을 보고 확인합니다.
 - **눈가림이 약속에 기댐.** `tests/test_invariants.py`는 이름만 확인합니다. shortcut image에 NLI를 거는 호출을 Step 7 패키지에만 두고 Step 5가 import하지 못하게 하는 구조가 필요합니다. 잠금에도 코드, 모델, 분석 코드와 판정표의 해시가 없습니다.

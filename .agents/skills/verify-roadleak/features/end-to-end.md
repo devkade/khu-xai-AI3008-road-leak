@@ -10,6 +10,7 @@ Step 0부터 9까지를 임시 git 저장소에서 한 번에 돌립니다. 각 
 - **E2E4.** Step 3: counterfactual 점수에서 summary range를 뽑음.
 - **E2E5.** Step 8: actual shard를 디스크에서 읽어 method별 response 구간을 계산(step7 import 없이).
 - **E2E6.** Step 9: 판정 행과 이유.
+- **E2E7.** watermark shape(#69): prereg에 9개를 등록하면 Step 5·7이 k 1~14로 더 채점하고, Step 8이 `analysis/shapes/`에 요약과 통제 검사(밖에서 지운 칸 0, 같은 k의 같은 개수, 다시 센 개수와 점수 행의 일치)를 냅니다.
 
 ## How to get to it (user POV)
 

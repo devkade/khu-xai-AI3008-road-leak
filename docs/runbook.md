@@ -132,6 +132,8 @@ git commit -m "$RUN Step 9 판정 기록"
 
 계획에서 달라진 점을 기록하려면 Step 9 명령에 `--deviation "팀과 합의한 변경 내용"`을 추가합니다. `verdict row 5`는 판정표의 5번(판정 불가)입니다. 실행 완료 여부는 `Step 9 complete`와 `verdict.json`으로 확인합니다.
 
+**watermark shape run (#69).** Step 0 전에 `configs/prereg.yaml`에서 `watermark_shapes`에 9개(`wm_guided_backprop`, `wm_grad_cam`, `wm_integrated_gradients`, `wm_saliency`, `wm_lattice`, `wm_rows`, `wm_border_first`, `wm_interior_first`, `wm_random`)를 넣습니다. 모델을 다시 학습하지 않으려면 `model_source: reuse`, `model_source_run: run-002`도 넣습니다(Step 4 참고). 명령은 그대로입니다. Step 5와 7이 모양을 k 1~14로 더 채점하고, Step 8이 `analysis/shapes/`에 `summary.json`, 표(`*.csv`), 그림(`shapes.png`)을 더 만듭니다. 사진별 지우는 순서(`erase-order.npz`)와 칸별 표(`cells.parquet`)도 같은 폴더에 생기지만 Git에 넣지 않고 클러스터 저장소에 둡니다. Step 8 뒤에 `git add -- "out/$RUN/analysis/shapes"`와 `git add -f "out/$RUN/analysis/shapes/shapes.png"`를 함께 커밋합니다. 판정 규칙은 [experiment.md](experiment.md) 3.5절입니다.
+
 ## run 브랜치 보관
 
 한 run의 커밋(`configs/prereg.yaml` 갱신, `out/$RUN/` 기록)은 `run/$RUN` 브랜치에 쌓고 **main에 병합하지 않습니다.** run의 그림과 분석은 같은 브랜치의 `reports/$RUN/`에 둡니다. 그 안에 `README.md`(분석 노트), `figures/`(그림), `tables/`(표), `scripts/`(그림과 표를 `out/$RUN/`에서 다시 만드는 코드)를 넣습니다. 표 폴더 이름을 `data/`로 하면 `.gitignore`의 `data/` 규칙에 걸립니다. Step 8이 만든 `out/$RUN/analysis/leaked-part-scales.png`는 `.gitignore`가 PNG를 무시하므로 `git add -f`로 함께 커밋합니다. 해시는 `summary.json`의 `figure_sha256`과 같아야 합니다. 정리가 끝나면 브랜치를 `origin`에 push합니다.
