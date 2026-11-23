@@ -1,0 +1,106 @@
+{
+  "argv": [
+    "evaluate",
+    "--run",
+    "ext-alpha03",
+    "--data-root",
+    "/local_datasets/sslmyo/road-leak/data",
+    "--checkpoints",
+    "/local_datasets/sslmyo/road-leak/storage/ext-alpha03/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step3-evaluate-20261123T024855313193Z-4127930.jsonl",
+  "events_sha256": "d1853bf9277d01cc97acaf69a744aee4c8406468b415e1581b348914e5fb79bb",
+  "facts": {
+    "alpha_denominators": {
+      "pilot-201": {
+        "accuracy_photos": 4500,
+        "gate_photos": 500,
+        "role": "pilot"
+      },
+      "pilot-202": {
+        "accuracy_photos": 4500,
+        "gate_photos": 4500,
+        "role": "negative_control"
+      }
+    },
+    "summary_range": {
+      "ks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        35,
+        40,
+        45,
+        50,
+        60,
+        70,
+        80,
+        90,
+        99
+      ],
+      "min_methods": 2,
+      "noise_seed": 1,
+      "probability_window": [
+        0.1,
+        0.9
+      ],
+      "sigma": 0.01,
+      "validation_photos": 5000
+    }
+  },
+  "finished_at": "2026-11-23T02:50:56+00:00",
+  "head": "7557f6af7693246637e3e3e4bf0ad00ef68d941a",
+  "host": "moana-u3",
+  "label": "step3-evaluate",
+  "log": "logs/step3-evaluate-20261123T024855313193Z-4127930.log",
+  "log_sha256": "a3b78c068aa2e0ae69c3e7df5bb96da6e5d6e96b044316b16feaee2e0d813c0f",
+  "run": "ext-alpha03",
+  "slurm_job_id": "222932",
+  "started_at": "2026-11-23T02:48:55+00:00"
+}
