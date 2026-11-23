@@ -2,7 +2,8 @@
 
 The scoring side (float64 `types.apply_shortcut`) and the training side (float32 `training.apply_shortcut_batch`)
 must make the same shortcut image; the Pixel Lens port must equal #15's `extensions.PixelLensShortcut`; the
-placebo kinds must be the patches docs/experiment.md 5 names, and `orth` must be orthogonal to the real leaked part.
+placebo kinds must be the patches docs/extension-runs.md 2 names, and `orth` (green-based) must be orthogonal to
+the real leaked part, also where gray's leaked part equals the real one (docs/extension-runs.md 8).
 """
 
 import sys
@@ -29,6 +30,7 @@ import run_step7  # noqa: F401  (the one module allowed to import step7; it load
 _step7 = sys.modules["roadleak.steps.step7.imputations"]
 LUMA, PLACEBO_KINDS, PlaceboRuleError = _step7.LUMA, _step7.PLACEBO_KINDS, _step7.PlaceboRuleError
 _leak, placebo_image, placebo_kinds = _step7._leak, _step7.placebo_image, _step7.placebo_kinds
+PlaceboImputation = _step7.PlaceboImputation
 
 CAT_KERNEL = tuple(tuple(float(v) for v in row) for row in PixelLensShortcut(num_classes=10, seed=0).kernel_for(3))
 CHECKER = ShortcutDescriptor(12, 0.5, pattern="checker", color2=(0, 255, 0))
@@ -119,19 +121,55 @@ def test_gray_placebo_has_no_colour_and_differs_from_the_shortcut(run_repo, desc
     assert not np.allclose(placebo_image(pair, "gray"), pair.shortcut)
 
 
-def test_orth_leak_is_orthogonal_to_the_real_leak(run_repo):
+def _region(idx):
+    region = ErasedRegion.__new__(ErasedRegion)
+    object.__setattr__(region, "idx", np.asarray(idx))
+    return region
+
+
+def _orth(pair, region):
+    """PlaceboImputation('orth').apply without a delta-lock: z_cf = 0, so the result is r times the orth leak."""
+    orth = PlaceboImputation.__new__(PlaceboImputation)
+    orth.kind, orth._tally = "orth", None
+    return orth.apply(pair, region, np.zeros_like(pair.clean))
+
+
+def _border_region(descriptor, h=32, w=32):
+    """Isolated pixels just left of the shortcut square, away from its corners: NLI fills each from three pixels of
+    the square's left column (one side neighbour, two diagonal ones)."""
+    rows, cols = shortcut_slices(descriptor, h, w)
+    return _region([r * w + cols.start - 1 for r in range(rows.start + 2, rows.stop - 1, 3)])
+
+
+def test_orth_placebo_is_green_based_and_orthogonal(run_repo):
     pair = _pairs(run_repo, ShortcutDescriptor(12, 0.5))[0]
     rows, cols = shortcut_slices(pair.descriptor, 32, 32)
+    assert np.array_equal(placebo_image(pair, "orth"), placebo_image(pair, "green"))
     area = np.zeros((32, 32), bool)
     area[rows, cols] = True
-    idx = np.flatnonzero(area)[::3]  # erase part of the square so the kept part can leak in
-    region = ErasedRegion.__new__(ErasedRegion)
-    object.__setattr__(region, "idx", idx)
+    region = _region(np.flatnonzero(area)[::3])  # erase part of the square so the kept part can leak in
     real = _leak(pair, region, pair.shortcut - pair.clean)
-    fake = _leak(pair, region, placebo_image(pair, "orth") - pair.clean)
-    fake = fake - (np.vdot(fake, real) / np.vdot(real, real)) * real
-    assert abs(np.vdot(fake, real)) < 1e-12 * np.linalg.norm(real) * np.linalg.norm(fake) + 1e-15
-    assert np.linalg.norm(fake) > 0
+    fake = _orth(pair, region)
+    assert abs(np.vdot(fake, real)) < 1e-12 * np.linalg.norm(real) * np.linalg.norm(fake)
+    np.testing.assert_allclose(np.linalg.norm(fake), np.linalg.norm(real), rtol=1e-12)  # size-matched
+
+
+def test_checker_border_leak_is_the_gray_leak_and_orth_survives(run_repo):
+    """docs/extension-runs.md 8: next to a magenta/green checker, NLI averages (M + G) / 6, which is gray."""
+    pair = _pairs(run_repo, CHECKER)[0]
+    region = _border_region(CHECKER)
+    real = _leak(pair, region, pair.shortcut - pair.clean)
+    gray = _leak(pair, region, placebo_image(pair, "gray") - pair.clean)
+    np.testing.assert_allclose(gray, real, rtol=0, atol=1e-15)
+    fake = _orth(pair, region)
+    assert np.linalg.norm(fake) > 0.5 * np.linalg.norm(real)
+
+
+def test_orth_refuses_a_leak_parallel_to_the_real_one(run_repo, monkeypatch):
+    pair = _pairs(run_repo, ShortcutDescriptor(12, 0.5))[0]
+    monkeypatch.setattr(_step7, "placebo_image", lambda p, kind: p.clean + 2.0 * (p.shortcut - p.clean))
+    with pytest.raises(PlaceboRuleError, match="parallel"):
+        _orth(pair, _border_region(pair.descriptor))
 
 
 def test_placebo_kinds_rule():

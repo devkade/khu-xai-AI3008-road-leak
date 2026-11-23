@@ -77,7 +77,7 @@ _Avoid_: λ, 배율
 _Avoid_: 위약, 가짜 leaked part
 
 **placebo kind**:
-placebo leaked part를 만드는 패치의 종류. 확장 run에서 orth(실제 leaked part와 픽셀 공간에서 직교), gray(shortcut 색의 밝기만 남긴 회색), mean(사진의 평균 색), green(초록)을 둡니다. delta-lock이 목록을 잠그고 첫째가 판정용입니다([docs/extension-runs.md](docs/extension-runs.md)).
+placebo leaked part를 만드는 패치의 종류. 확장 run에서 orth(green placebo의 leaked part에서 실제 leaked part 방향을 빼서 픽셀 공간에서 직교시킨 것), gray(shortcut 색의 밝기만 남긴 회색), mean(사진의 평균 색), green(초록)을 둡니다. delta-lock이 목록을 잠그고 첫째가 판정용입니다([docs/extension-runs.md](docs/extension-runs.md)).
 _Avoid_: placebo 색
 
 **proj**:

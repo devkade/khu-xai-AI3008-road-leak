@@ -14,7 +14,7 @@
 
 - **proj.** 지운 shortcut 칸에서 leaked part가 원래 shortcut 성분(δ)과 같은 방향으로 얼마나 되살아났는지의 비율입니다. 1이면 원래 값이 그대로 돌아온 것이고 0이면 같은 방향 성분이 없는 것입니다. α에 따라 바뀌지 않습니다 **(확인됨: NLI가 선형)**.
 - **placebo 종류(placebo kind).** 모두 shortcut과 같은 칸에 같은 α로 섞은 패치이고, 칸마다 leaked part의 L2 크기를 실제 leaked part에 맞춥니다(기존 규칙 `l2_total_on_erased`).
-  - **orth (직교).** gray placebo의 leaked part에서 실제 leaked part 방향의 성분을 뺀 것. 픽셀 공간에서 실제 leaked part와 cosine이 정확히 0입니다. 모델의 내부 표현에서까지 직교한다는 보장은 없습니다 **(해석)**.
+  - **orth (직교).** green placebo의 leaked part에서 실제 leaked part 방향의 성분을 뺀 것. 픽셀 공간에서 실제 leaked part와 cosine이 정확히 0입니다. 모델의 내부 표현에서까지 직교한다는 보장은 없습니다 **(해석)**. 처음에는 gray placebo에서 뺐으나 green으로 **바꿨다**(8절). 빼고 남은 크기가 원래 크기의 10⁻⁶보다 작은 칸이 나오면 Step 7이 멈춥니다.
   - **gray (회색).** shortcut이 섞는 색을 BT.601 밝기(0.299R + 0.587G + 0.114B)의 회색으로 바꾼 것. 마젠타는 회색 105.3입니다. 무늬는 그대로 두고 색만 없앱니다.
   - **mean (평균색).** 그 사진의 평균 색. 패치의 질감은 없어지고 새 색은 들어가지 않습니다.
   - **green (초록).** 지금까지의 placebo. 단색 watermark run에서만 비교용으로 둡니다.
@@ -28,8 +28,8 @@
 | run | shortcut | α | σ | placebo 종류 (첫째가 판정용) | 다시 쓰는 모델 |
 |---|---|---|---|---|---|
 | ext-sigma01 | 단색 마젠타 12×12 | 0.5 (Step 3 규칙, 후보 0.3·0.5) | **0.1** | orth, gray, mean, green | full-gun의 모델 19개 전부 |
-| ext-checker | **체커보드** 12×12 | 0.5 (단일 후보) | 0.01 | orth, gray, mean | full-gun의 negative control model 4개와 파일럿 대조 1개 |
-| ext-pixellens | **Pixel Lens** 12×12 | **1.0** (단일 후보, 칸을 그대로 교체) | 0.01 | orth, gray, mean | 같음 |
+| ext-checker → ext-checker2 | **체커보드** 12×12 | 0.5 (단일 후보) | 0.01 | orth, gray, mean | full-gun의 negative control model 4개와 파일럿 대조 1개 |
+| ext-pixellens → ext-pixellens2 | **Pixel Lens** 12×12 | **1.0** (단일 후보, 칸을 그대로 교체) | 0.01 | orth, gray, mean | 같음 |
 | ext-alpha03 | 단색 마젠타 12×12 | **0.3** (단일 후보) | 0.01 | orth, gray, mean, green | 같음 |
 
 - **모델 재사용 (제안).** 학습 코드는 같은 이름의 `weights.pt`가 있고 학습 설정(shortcut, seed, 학습 값)이 같을 때만 학습을 건너뜁니다. 다르면 오류로 멈춥니다. σ는 학습에 쓰이지 않으므로 ext-sigma01은 full-gun의 모델을 그대로 씁니다. negative control model은 shortcut 없이 학습하므로 모든 run에서 다시 씁니다. 같은 모델을 쓰면 학습 seed의 흔들림 없이 σ만 비교할 수 있습니다. 팀은 이 모델들의 σ=0.01 결과를 이미 봤습니다. 그래서 이 문서의 모든 결정을 run 시작 전에 고정합니다.
@@ -66,3 +66,15 @@ Step 9의 판정표는 바꾸지 않습니다. 아래는 보고서 스크립트�
 - 각 run의 판정은 그 run의 사전 등록 안에서만 확인적입니다. run 사이의 비교와 proj에 따른 경향은 탐색적이고 기술적입니다. 점이 3~4개라 경향 검정을 하지 않습니다.
 - "어느 run에서든 뒤집힘이 있다"는 주장은 run 4개에 대한 Bonferroni 보정(α/4) 뒤에도 남는지 함께 적습니다.
 - 결론은 각 run의 조건(shortcut, α, σ)과 pc=100%에 한정합니다. 주 결과(run-002, full-gun)의 해석은 바꾸지 않습니다.
+
+## 8. 바꿨다: orth의 기준을 gray에서 green으로 (2026-11-23)
+
+> 상태: **바꿨다.** ext-checker와 ext-pixellens가 Step 7에서 멈춘 뒤, 두 run의 결과(점수)를 보기 전에 정했습니다.
+
+- **무슨 일이 있었나.** 두 run 모두 Step 6(`delta-lock`)까지 통과했습니다. Step 7은 actual imputation 칸을 채점한 뒤 첫 placebo(orth)에서 `the placebo leaked part is empty`로 멈췄습니다. actual imputation의 점수는 git에 올라가지 않는 shard로만 남았고, 아무도 열어 보지 않았습니다 **(확인됨: job 222926, 222929 로그)**.
+- **체커보드에서의 원인.** NLI는 지운 픽셀을 이웃의 가중 평균으로 채웁니다(옆 이웃 1/6, 대각선 이웃 1/12). shortcut 칸 왼쪽 바로 바깥의 지운 픽셀은 칸의 왼쪽 열에서 한 색을 옆으로, 다른 색 둘을 대각선으로 봅니다. 그래서 받는 값이 (마젠타 + 초록)/6 = (1, 1, 1)/6, 곧 회색입니다. gray placebo도 같은 자리에서 (0.413 + 0.587)/6 = 1/6을 받습니다. 사진 값에서 오는 항은 두 경우에 같으므로, 이런 칸에서는 실제 leaked part와 gray leaked part가 원소 단위로 같습니다. gray 기준의 orth는 빼고 나면 정확히 0이 됩니다 **(확인됨: ext-checker, main-000, Integrated Gradients, 사진 60680, k=1, 최대 차이 0.0)**.
+- **Pixel Lens에서의 원인.** 흑백 사진(1000장 중 18장)에서는 Pixel Lens 패치의 세 채널 값이 같습니다. 밝기 가중치의 합이 1이므로 gray placebo 사진이 shortcut 사진과 같아집니다(최대 차이 1.1×10⁻¹⁶). gray 기준의 orth는 0이 되거나 반올림 오차만 남습니다. 반올림 오차만 남은 칸에서는 크기를 맞추는 배수 r이 10¹⁵ 정도까지 커집니다 **(확인됨: 모델 없는 계산)**.
+- **고친 내용.** orth는 green placebo의 leaked part에서 실제 leaked part 방향을 뺍니다. 초록은 두 경우 모두 실제 leaked part와 평행하지 않습니다. 빼고 남은 크기가 원래의 10⁻⁶보다 작은 칸에서는 크기를 맞추지 않고 Step 7을 멈춥니다. gray, mean, green은 바꾸지 않습니다.
+- **새 run.** 코드가 바뀌어 Step 0의 코드 해시가 달라지므로 ext-checker2, ext-pixellens2로 다시 냅니다. 설정은 ext-checker, ext-pixellens와 같습니다. 두 run이 학습한 모델(main, pilot)을 복사해서 다시 씁니다. 학습 코드는 학습 설정이 같을 때만 그 모델을 받아들입니다. ext-checker와 ext-pixellens는 Step 7 실패로 보고합니다.
+- **ext-alpha03.** 단색 watermark에서는 이 일이 생기지 않으므로(이웃 평균이 회색이 되지 않음, gray와 실제 leaked part의 cosine 약 +0.34) 바꾸기 전 코드로 그대로 돌립니다. 그 run의 orth는 gray 기준입니다.
+- **결과 해석에 남는 것.** 체커보드에서 gray placebo는 경계 칸에서 실제 leaked part와 같습니다. 그래서 ext-checker2의 gray placebo response는 "색 없는 대조"가 아니라 실제 leaked part의 회색 성분을 일부 포함한 값으로 읽습니다 **(해석)**.

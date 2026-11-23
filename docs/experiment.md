@@ -124,7 +124,7 @@ actual imputation 점수는 `delta-lock` 뒤에만 존재해야 합니다. 이�
 - 보조 σ=0.1 (ROAD 논문의 값).
 - watermark의 위치와 크기, pc. 주 학습·평가 경로는 `watermark.position`의 네 모서리와 중앙, `watermark.color` 및 크기를 함께 사용하며 coverage도 같은 위치를 읽습니다. pc가 100%가 아닌 조건은 데이터 생성 규칙을 먼저 합의해야 하므로 현재 학습 계획에서 오류로 알립니다. 위치와 크기를 바꾸는 watermark는 `roadleak.extensions.WatermarkShortcut`이고, 오른쪽 아래 정사각형에서는 주 조건의 watermark와 비트 단위로 같습니다(`tests/test_watermark_parity.py`). **(확인됨)**
 - 다른 종류의 shortcut. Pixel Lens shortcut(`roadleak.extensions.PixelLensShortcut`, #15)과 체커보드 watermark를 `ShortcutDescriptor.pattern`(`pixel_lens`, `checker`)으로 학습과 점수 코드에 연결했습니다(`tests/test_extension_conditions.py`). **(확인됨)**
-- **확장 run 사전 등록.** σ=0.1, α=0.3, 체커보드, Pixel Lens의 네 run과 placebo 종류는 [extension-runs.md](extension-runs.md)에 결과 전에 고정했습니다. 확장 run에서는 판정용 placebo를 초록에서 orth로 **바꿨다**(초록이 실제 leaked part와 반대 방향이라는 모델 없는 계산 때문, extension-runs.md 1절). 주 조건 run의 설정은 바꾸지 않았습니다. `placebo_size_rule`에 `kinds`가 없으면 지금처럼 초록 하나입니다.
+- **확장 run 사전 등록.** σ=0.1, α=0.3, 체커보드, Pixel Lens의 네 run과 placebo 종류는 [extension-runs.md](extension-runs.md)에 결과 전에 고정했습니다. 확장 run에서는 판정용 placebo를 초록에서 orth로 **바꿨다**(초록이 실제 leaked part와 반대 방향이라는 모델 없는 계산 때문, extension-runs.md 1절). orth의 기준은 gray에서 green으로 다시 **바꿨다**(extension-runs.md 8절). 주 조건 run의 설정은 바꾸지 않았습니다. `placebo_size_rule`에 `kinds`가 없으면 지금처럼 초록 하나입니다.
 - leaked part scale 2, 같은 크기의 무작위 방향 성분(더 약한 placebo), watermark를 가장 먼저 지우는 ranking으로 response의 상한을 재는 것.
 - watermark를 class와 무관하게 넣어 학습한 대조 모델. pc=0% 대조군이 어긋났을 때만 쓰고, 넣는 비율은 사전 등록에서 정합니다.
 - 대조군이 어긋났을 때의 추가 분석 후보. 마젠타 watermark를 다른 위치로 옮긴 placebo(색은 같고 위치만 다름) 등. 무엇을 쓸지는 결과를 본 뒤 정하고, 새 사전 등록 뒤 새 run으로 냅니다.

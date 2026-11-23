@@ -24,8 +24,13 @@ LUMA = (0.299, 0.587, 0.114)  # ITU-R BT.601, the gray of a colour
 #   green  solid green, the main condition's placebo up to run-002 and full-gun
 #   gray   the shortcut's own colours turned to their gray (same pattern, no colour)
 #   mean   the photo's own mean colour (the patch loses its texture and gains no new colour)
-#   orth   gray's leaked part minus its projection on the real leaked part (cosine 0 with it), then size-matched
+#   orth   green's leaked part minus its projection on the real leaked part (cosine 0 with it), then size-matched.
+#          Not gray's: on a checker's border cells and on grayscale photos under Pixel Lens the real leaked part is
+#          gray's leaked part (docs/extension-runs.md 8), so nothing would be left after the projection.
 PLACEBO_KINDS = ("green", "gray", "mean", "orth")
+# orth refuses a cell where the projection leaves less than this share of green's leaked part: size-matching what
+# is left would scale rounding error up to the real leaked part's size.
+ORTH_MIN_SHARE = 1e-6
 
 
 class PlaceboRuleError(RuntimeError):
@@ -71,10 +76,10 @@ def placebo_image(pair: ImagePair, kind: str) -> np.ndarray:
     d = pair.descriptor
     c, h, w = pair.clean.shape
     rows, cols = shortcut_slices(d, h, w)
-    if kind == "green":
+    if kind in ("green", "orth"):
         patch = np.broadcast_to(np.asarray(PLACEBO_COLOR, dtype=np.float64).reshape(c, 1, 1) / 255.0,
                                 (c, d.size, d.size))
-    elif kind in ("gray", "orth"):
+    elif kind == "gray":
         luma = np.tensordot(np.asarray(LUMA), _blended_in(pair), axes=1)
         patch = np.broadcast_to(luma, (c, d.size, d.size))
     elif kind == "mean":
@@ -124,10 +129,14 @@ class PlaceboImputation(LeakedImputation):
     def apply(self, pair: ImagePair, region: ErasedRegion, z_cf: np.ndarray) -> np.ndarray:
         real = _leak(pair, region, pair.shortcut - pair.clean)
         fake = _leak(pair, region, placebo_image(pair, self.kind) - pair.clean)
-        if self.kind == "orth" and (norm2 := float(np.vdot(real, real))) > 0:
-            fake = fake - (float(np.vdot(fake, real)) / norm2) * real
-        size = float(np.linalg.norm(fake))
         real_size = float(np.linalg.norm(real))
+        if self.kind == "orth" and real_size > 0:
+            before = float(np.linalg.norm(fake))
+            fake = fake - (float(np.vdot(fake, real)) / real_size**2) * real
+            if float(np.linalg.norm(fake)) < ORTH_MIN_SHARE * before:
+                raise PlaceboRuleError("the orth leaked part is (almost) parallel to the real one, so nothing is "
+                                       "left to size-match")
+        size = float(np.linalg.norm(fake))
         if size == 0:
             if real_size > 0:
                 raise PlaceboRuleError("the placebo leaked part is empty, so it cannot be matched to the real one")
