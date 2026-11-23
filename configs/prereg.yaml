@@ -13,6 +13,15 @@ n_negative_control_models: {value: 4, status: proposal, step: 0}
 n_pilot_models: {value: 3, status: proposal, step: 0}
 min_main_pass: {value: 8, status: proposal, step: 0}
 min_negative_control_pass: {value: 3, status: proposal, step: 0}
+# Where Step 4's model bytes come from. `train` is this run's own training (the default; model_source_run stays "").
+# `reuse` takes the committed checkpoints.json of the run named by model_source_run, read at that run's delta-lock tag.
+# Its prereg-v1 must split the photos as this run does (dataset, dataset_manifest_sha256, target_class), its rows must
+# match this run's planned jobs row for row (id, role, seed, shortcut), and each weights file must pass the same
+# job/config/tensor check Step 5 and 7 use and hash to the recorded sha256. Step 4 then writes the same
+# checkpoints.json shape plus a `source` block, and records the cited run in provenance.
+# Both values are read from the prereg-v1 tag, so they are set before Step 0 ends.
+model_source: {value: train, status: proposal, step: 0}
+model_source_run: {value: "", status: proposal, step: 0}
 train_seeds: {value: {main: [0, 11], negative_control: [100, 103], pilot: [200, 202]}, status: proposal, step: 0}
 pc: {value: 1.0, status: source, step: 0}
 watermark: {value: {color: [255, 0, 255], position: bottom_right, blend: alpha}, status: proposal, step: 0}
