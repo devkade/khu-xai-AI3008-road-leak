@@ -151,8 +151,8 @@ for ax, n, title in [(axes[0], "h", "scale 0.5"), (axes[1], "s1", "scale 1 (curr
 axes[0].set_ylabel("P(cat) fill - P(cat) counterfactual")
 axes[0].legend(fontsize=7)
 allm = S[S.role == "main"].groupby("cbin", observed=True)[["p_cf", "p_h", "p_s1", "p_pl"]].mean()
-for n in LABELS:
-    axes[3].plot(range(len(allm)), allm[f"p_{n}"], marker="o", color=COLORS[n], label=LABELS[n])
+for n, label in LABELS.items():
+    axes[3].plot(range(len(allm)), allm[f"p_{n}"], marker="o", color=COLORS[n], label=label)
 axes[3].set_xticks(range(len(allm)), allm.index, fontsize=8)
 axes[3].set_title("P(cat) by coverage, all methods")
 axes[3].legend(fontsize=7)

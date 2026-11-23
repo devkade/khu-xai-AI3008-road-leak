@@ -45,7 +45,7 @@ def shard(kind, model, seed, ranking, label):
 # --- A. response vs headroom on the same cells Step 8 uses (exposure k inside the summary range) ---------------------
 rows = []
 for model in MODELS:
-    exposure = json.load(open(RUN / f"maps/{model}.json"))["exposure_ks"]
+    exposure = json.loads((RUN / f"maps/{model}.json").read_text())["exposure_ks"]
     for name in METHODS:
         ks = sorted(set(exposure[name]) & set(SUMMARY))
         for seed in (2, 3):

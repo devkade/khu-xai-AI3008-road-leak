@@ -37,7 +37,7 @@ for m in range(12):
 D = pd.concat(rows)
 print("pixels needed to erase the whole watermark (144 px), over 12 models x 1000 photos")
 print(D.groupby("ranking")["last"].describe(percentiles=[0.1, 0.5, 0.9]).round(0).to_string())
-full = pd.DataFrame({k: D.groupby("ranking")["last"].apply(lambda s, n=n: (s <= n).mean()) for k, n in zip(ks, nk)})
+full = pd.DataFrame({k: D.groupby("ranking")["last"].apply(lambda s, n=n: (s <= n).mean()) for k, n in zip(ks, nk, strict=True)})
 print("\nshare of (model, photo) with the whole watermark erased, by k")
 print(full[[10, 14, 15, 16, 18, 20, 25, 30, 40, 50, 60, 70, 80, 90, 99]].round(3).to_string())
 full.to_csv(TABLES / "full_erase_by_k.csv")

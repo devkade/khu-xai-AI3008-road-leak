@@ -26,7 +26,7 @@ REPO = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parents[1] / "figures"
 OUT.mkdir(parents=True, exist_ok=True)
 RUN = REPO / "out/run-002"
-cfg = yaml.safe_load(open(REPO / "configs/prereg.yaml"))
+cfg = yaml.safe_load((REPO / "configs/prereg.yaml").read_text())
 SUMMARY = cfg["summary_range_ks"]["value"]
 METHODS = ["guided_backprop", "grad_cam", "integrated_gradients", "saliency", "random"]
 COLORS = {"guided_backprop": "C0", "grad_cam": "C1", "integrated_gradients": "C2", "saliency": "C3",
@@ -35,7 +35,7 @@ LABEL = {"guided_backprop": "Guided Backprop", "grad_cam": "Grad-CAM", "integrat
          "saliency": "Saliency", "random": "random", "shortcut_first": "shortcut-first (reference)"}
 
 # 1. gate --------------------------------------------------------------------------------------------------------
-gate = pd.DataFrame(json.load(open(RUN / "models/gate.json")))
+gate = pd.DataFrame(json.loads((RUN / "models/gate.json").read_text()))
 fig, axes = plt.subplots(1, 2, figsize=(11, 3.8))
 for ax, role, thr, title, ylab in [
     (axes[0], "main", (">=", 0.8), "main models (seed 0-11)",
@@ -90,7 +90,7 @@ ax.set_title("ROAD score per model: dots = 12 seeds, bar = mean\nred lines: the 
 fig.tight_layout(); fig.savefig(OUT / "4_scores_per_model.png", dpi=130); plt.close(fig)
 
 # 4. pair intervals + bootstrap example
-pairs = json.load(open(RUN / "pairs.json"))["pairs"]
+pairs = json.loads((RUN / "pairs.json").read_text())["pairs"]
 fig, axes = plt.subplots(1, 2, figsize=(13, 4.2), gridspec_kw={"width_ratios": [1.4, 1]})
 ax = axes[0]
 wide = s.unstack("ranking")
@@ -109,7 +109,7 @@ ax = axes[1]
 d = wide["grad_cam"] - wide["integrated_gradients"]
 mids, pids = d.index.get_level_values(0).to_numpy(), d.index.get_level_values(1).to_numpy()
 for name, kw, c in [("12,000 values as independent", {}, "0.6"),
-                    ("models and photos resampled (used)", dict(clusters=mids, pair_ids=pids), "C1")]:
+                    ("models and photos resampled (used)", {"clusters": mids, "pair_ids": pids}, "C1")]:
     draws = bootstrap(d.to_numpy(), n_boot=5000, seed=0, **kw)
     lo, hi = np.quantile(draws, [0.025, 0.975])
     ax.hist(draws, bins=80, color=c, alpha=0.7, density=True, label=f"{name}\n95% [{lo:.3f}, {hi:.3f}]")
@@ -118,7 +118,7 @@ ax.set_xlabel("mean Grad-CAM - IG over one bootstrap draw"); ax.set_title("5000 
 fig.tight_layout(); fig.savefig(OUT / "5_pairs_bootstrap.png", dpi=130); plt.close(fig)
 
 # 5. coverage vs ROAD score
-cov = pd.DataFrame({mid: json.load(open(RUN / f"maps/{mid}.json"))["coverage"] for mid in per_model.index}).T
+cov = pd.DataFrame({mid: json.loads((RUN / f"maps/{mid}.json").read_text())["coverage"] for mid in per_model.index}).T
 fig, ax = plt.subplots(figsize=(6.5, 4.5))
 for m in METHODS:
     ax.scatter(cov[m], per_model[m], color=COLORS[m], label=LABEL[m], s=22)
