@@ -1,0 +1,23 @@
+== A. main-000, photo 60000, k=10, noise seed 2: P(cat) of the image shown
+  Guided Backprop  counterfactual 0.008  existing ROAD 0.839  placebo 0.004
+  Grad-CAM         counterfactual 0.173  existing ROAD 1.000  placebo 0.041
+  IG               counterfactual 0.208  existing ROAD 1.000  placebo 0.056
+  Saliency         counterfactual 0.995  existing ROAD 1.000  placebo 0.928
+
+== B. Grad-CAM along k, main-000, photo 60000, noise seed 2
+  k= 5  watermark pixels left  93  counterfactual 0.959  existing ROAD 1.000
+  k=10  watermark pixels left  61  counterfactual 0.173  existing ROAD 1.000
+  k=18  watermark pixels left  33  counterfactual 0.018  existing ROAD 0.999
+  k=22  watermark pixels left  17  counterfactual 0.002  existing ROAD 0.996
+  k=24  watermark pixels left   8  counterfactual 0.002  existing ROAD 0.414
+  k=25  watermark pixels left   0  counterfactual 0.000  existing ROAD 0.000
+  k=30  watermark pixels left   0  counterfactual 0.000  existing ROAD 0.000
+  k=40  watermark pixels left   0  counterfactual 0.000  existing ROAD 0.000
+
+== C. watermark area enlarged, k=10: erased watermark pixels and the share put back
+  Guided Backprop  erased watermark px  91  mean share put back 0.497
+  Grad-CAM         erased watermark px  83  mean share put back 0.987
+  IG               erased watermark px  48  mean share put back 0.975
+  Saliency         erased watermark px  17  mean share put back 0.974
+
+wrote figures/a4_fill_compare.png, figures/a5_gradcam_k_strip.png, figures/a6_watermark_zoom.png

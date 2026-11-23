@@ -4,7 +4,7 @@
 
 - 판정은 4절 판정표의 **4행 "response는 있지만 method order는 유지된다"**입니다(`out/run-002/analysis/verdict.json`).
 - 결론의 범위는 주 조건(pc=100%), 이 모델 12개, 마젠타 watermark입니다.
-- 2절의 "되찾은 비율", 3절, 4절의 천장 해석, 5절, 6절의 placebo 해석, 7절의 넓힌 k 구간은 판정 뒤에 한 탐색입니다. 판정을 바꾸지 않습니다.
+- 2절의 "되찾은 비율", 3절, 4절의 천장 해석, 5절, 6절의 placebo 해석, 7절의 넓힌 k 구간, 8절의 사진 예시는 판정 뒤에 한 탐색입니다. 판정을 바꾸지 않습니다.
 
 ## 1. 무엇을 비교했나
 
@@ -185,6 +185,60 @@ placebo가 기대와 달랐기 때문에, 순서가 뒤집혔더라도 판정 1(
 
 이 결과를 판정에 쓰려면 다음 run에서 "summary range 밖 구간의 order margin"을 결과를 보기 전에 등록해야 합니다 **(제안)**. 등록할 구간이 논문 눈금이면 값은 10, 20, 30, 40, 50, 70, 90입니다.
 
+## 8. 사진 한 장에서 본 채움 (탐색)
+
+그림 2는 counterfactual imputation만 보여 줍니다. 이 절은 같은 사진(main-000, test photo 60000, noise seed 2)에서 지운 칸이 세 채움으로 어떻게 채워지는지 보여 줍니다. 그림 아래 P(cat)은 Step 5와 Step 7이 그 이미지를 모델에 넣어 저장한 값이고, 새로 모델에 넣은 것은 없습니다 **(확인됨: [tables/fill-figures-output.txt](tables/fill-figures-output.txt))**.
+
+- **counterfactual fill:** watermark 없는 사진의 이웃값으로 채움 (Step 5)
+- **existing ROAD fill:** 기존 ROAD 채움. counterfactual fill에 leaked part를 더한 것 (Step 7, scale 1)
+- **placebo fill:** counterfactual fill에 초록 watermark의 leaked part를 같은 크기로 더한 것 (Step 7)
+
+Step 7의 채움 코드는 `run_step7`만 불러올 수 있게 막혀 있어서, 그림의 채움은 같은 정의(NLI 풀이, 저장된 noise, 잠근 placebo 크기 규칙)로 다시 만들었습니다(`scripts/fill_figures.py`).
+
+### 8.1 같은 칸, 세 가지 채움 (k 10%)
+
+![fill compare](figures/a4_fill_compare.png)
+
+| method | counterfactual | 기존 ROAD | placebo |
+|---|---|---|---|
+| Guided Backprop | 0.01 | 0.84 | 0.00 |
+| Grad-CAM | 0.17 | 1.00 | 0.04 |
+| IG | 0.21 | 1.00 | 0.06 |
+| Saliency | 0.99 | 1.00 | 0.93 |
+
+- 지운 칸은 세 채움에서 같고, 다른 것은 채운 값뿐입니다. 기존 ROAD fill에서는 지운 watermark 자리에 마젠타가 돌아와 원본과 거의 구분되지 않고, P(cat)이 0.17~0.21에서 1.00으로 오릅니다(Grad-CAM, IG).
+- 맨 오른쪽 칸(leaked part)은 두 채움의 차이를 확대한 것입니다. 마젠타 성분이 지운 watermark 자리에만 있습니다.
+- placebo fill은 같은 자리에 초록을 채웁니다. 이 사진에서도 P(cat)이 counterfactual보다 내려갑니다(6절).
+
+### 8.2 Grad-CAM을 k를 따라 보기
+
+![gradcam k strip](figures/a5_gradcam_k_strip.png)
+
+| k | 5 | 10 | 18 | 22 | 24 | 25 | 30 | 40 |
+|---|---|---|---|---|---|---|---|---|
+| 남은 watermark 칸 | 93 | 61 | 33 | 17 | 8 | 0 | 0 | 0 |
+| counterfactual P(cat) | 0.96 | 0.17 | 0.02 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| 기존 ROAD P(cat) | 1.00 | 1.00 | 1.00 | 1.00 | 0.41 | 0.00 | 0.00 | 0.00 |
+
+- counterfactual fill에서는 watermark가 줄어드는 만큼 P(cat)이 내려갑니다. 기존 ROAD fill에서는 watermark가 17칸만 남아도 지운 자리 전체가 마젠타로 채워져 P(cat)이 1.00이고, 마지막 8칸이 지워지는 k 25에서 한 번에 0이 됩니다. 7절의 평균 곡선(k 24 0.442 → k 25 0.002)과 같은 모습입니다 **(확인됨)**.
+- Grad-CAM은 k 5에서 watermark 안을 흩어서 지웁니다. map이 4×4라 8×8 블록 안의 값이 모두 같고, 그 안의 순서는 동점 seed가 정하기 때문입니다 **(해석: 그림과 map 해상도에서 추론)**. 흩어 지운 칸은 이웃이 남은 watermark라서 거의 그대로 되살아납니다(3절).
+
+### 8.3 watermark 확대 (k 10%)
+
+![watermark zoom](figures/a6_watermark_zoom.png)
+
+맨 오른쪽 칸은 지운 watermark 칸마다 원래 watermark 성분 중 기존 ROAD 채움에 돌아온 몫(0 = 깨끗한 사진 값, 1 = watermark 그대로)입니다. 회색은 지우지 않은 watermark 칸입니다.
+
+| method | 지운 watermark 칸 (144칸 중) | 돌아온 몫 평균 | 기존 ROAD P(cat) |
+|---|---|---|---|
+| Guided Backprop | 91 | 0.50 | 0.84 |
+| Grad-CAM | 83 | 0.99 | 1.00 |
+| IG | 48 | 0.98 | 1.00 |
+| Saliency | 17 | 0.97 | 1.00 |
+
+- Guided Backprop은 watermark 왼쪽 위를 덩어리로 지웁니다. 덩어리 안쪽(사진 쪽 이웃이 많은 곳)은 0에 가깝고, 남은 watermark에 닿은 가장자리만 1에 가깝습니다. 그래서 평균 0.50이고 P(cat)도 1에 붙지 않습니다.
+- Grad-CAM, IG, Saliency는 지운 칸이 남은 watermark에 둘러싸여 거의 모든 칸이 0.9 이상 돌아옵니다. 3절의 "이웃 중 watermark 비중"이 한 사진에서 보이는 모습입니다 **(해석: 한 사진의 예시이며, 3절 표가 평균)**.
+
 ## 정리
 
 ```text
@@ -236,6 +290,7 @@ srun -p debug_ce_ugrad --cpus-per-task=1 --mem=6G --time=00:10:00 \
   ./.venv/bin/python reports/run-002/scripts/full_erase.py > reports/run-002/tables/full-erase-output.txt
 srun -p debug_ce_ugrad --cpus-per-task=1 --mem=12G --time=00:30:00 \
   ./.venv/bin/python reports/run-002/scripts/order_by_k.py > reports/run-002/tables/order-by-k-output.txt   # 약 2분
+./.venv/bin/python reports/run-002/scripts/fill_figures.py "$DATA_DIR" > reports/run-002/tables/fill-figures-output.txt   # 약 10초, 깨끗한 작업 트리 필요
 ```
 
-`make_figures.py`는 그림 1~6(Step 0~6 결과만 사용), `analyze.py`는 그림 a1, a2와 `tables/`의 표, `verify_logic.py`는 2·3·5절의 검증 표(`tables/verify_*`), `full_erase.py`는 4절의 표(`tables/full_erase_by_k.csv`), `order_by_k.py`는 7절의 그림 a3와 표(`tables/order_by_k_*`)를 만듭니다. `verify_logic.py`는 모델에 새 입력을 넣지 않고, 저장된 점수와 map에 watermark 성분만의 NLI 풀이(Quantus, noise 0)를 더해 계산합니다. `full_erase.py`는 map만 읽고, `order_by_k.py`는 저장된 점수만 읽습니다.
+`make_figures.py`는 그림 1~6(Step 0~6 결과만 사용), `analyze.py`는 그림 a1, a2와 `tables/`의 표, `verify_logic.py`는 2·3·5절의 검증 표(`tables/verify_*`), `full_erase.py`는 4절의 표(`tables/full_erase_by_k.csv`), `order_by_k.py`는 7절의 그림 a3와 표(`tables/order_by_k_*`), `fill_figures.py`는 8절의 그림 a4~a6를 만듭니다. `verify_logic.py`는 모델에 새 입력을 넣지 않고, 저장된 점수와 map에 watermark 성분만의 NLI 풀이(Quantus, noise 0)를 더해 계산합니다. `full_erase.py`는 map만 읽고, `order_by_k.py`는 저장된 점수만 읽습니다. `fill_figures.py`는 잠근 placebo 크기 규칙을 delta-lock 태그에서 읽으므로 작업 트리에 커밋되지 않은 파일이 없어야 합니다.
