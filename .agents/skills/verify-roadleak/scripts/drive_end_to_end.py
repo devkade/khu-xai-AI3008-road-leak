@@ -232,7 +232,7 @@ def drive(root, report):
         invoke(step8_run, args)
         report.check("Step 8 resumes with the same figure and generates the analysis",
                      reg.read(step8_run.FIGURE) == figure and reg.exists(step8_run.SUMMARY))
-        shapes = json.loads(reg.read(step8_shapes.SUMMARY))
+        shapes = json.loads(reg.read(step8_run.SUMMARY))[step8_shapes.SUMMARY_KEY]
         checks = shapes["checks"]
         report.check("Step 8 analyses the watermark shapes and their control checks hold",
                      checks["outside_erased"] == 0 and checks["equal_inside_counts"]
@@ -240,8 +240,7 @@ def drive(root, report):
                      and reg.exists(step8_shapes.FIGURE) and reg.exists(step8_shapes.CELLS),
                      f"{shapes['interpretation']['label']}, H1 rejected {shapes['main']['H1']['rejected']}")
         invoke(step9_run, base, fails=True)
-        commit(repo, "Record Step 8 summary", reg.rel(step8_run.SUMMARY), reg.rel(step8_shapes.DIR),
-               reg.rel("provenance"))
+        commit(repo, "Record Step 8 summary", reg.rel(step8_run.SUMMARY), reg.rel("provenance"))
         invoke(step9_run, base)
         verdict = json.loads(reg.read(step9_run.VERDICT))
         report.check("Step 9 applies the verdict table to this run's analysis",

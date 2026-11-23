@@ -132,7 +132,7 @@ git commit -m "$RUN Step 9 판정 기록"
 
 계획에서 달라진 점을 기록하려면 Step 9 명령에 `--deviation "팀과 합의한 변경 내용"`을 추가합니다. `verdict row 5`는 판정표의 5번(판정 불가)입니다. 실행 완료 여부는 `Step 9 complete`와 `verdict.json`으로 확인합니다.
 
-**watermark shape run (#69).** Step 0 전에 `configs/prereg.yaml`에서 `watermark_shapes`에 9개(`wm_guided_backprop`, `wm_grad_cam`, `wm_integrated_gradients`, `wm_saliency`, `wm_lattice`, `wm_rows`, `wm_border_first`, `wm_interior_first`, `wm_random`)를 넣습니다. 모델을 다시 학습하지 않으려면 `model_source: reuse`, `model_source_run: run-002`도 넣습니다(Step 4 참고). 명령은 그대로입니다. Step 5와 7이 모양을 k 1~14로 더 채점하고, Step 8이 `analysis/shapes/`에 `summary.json`, 표(`*.csv`), 그림(`shapes.png`)을 더 만듭니다. 사진별 지우는 순서(`erase-order.npz`)와 칸별 표(`cells.parquet`)도 같은 폴더에 생기지만 Git에 넣지 않고 클러스터 저장소에 둡니다. Step 8 뒤에 `git add -- "out/$RUN/analysis/shapes"`와 `git add -f "out/$RUN/analysis/shapes/shapes.png"`를 함께 커밋합니다. 판정 규칙은 [experiment.md](experiment.md) 3.5절입니다.
+**watermark shape run (#69).** Step 0 전에 `configs/prereg.yaml`에서 `watermark_shapes`에 9개(`wm_guided_backprop`, `wm_grad_cam`, `wm_integrated_gradients`, `wm_saliency`, `wm_lattice`, `wm_rows`, `wm_border_first`, `wm_interior_first`, `wm_random`)를 넣습니다. 모델을 다시 학습하지 않으려면 `model_source: reuse`, `model_source_run: run-002`도 넣습니다(Step 4 참고). 명령은 그대로입니다. Step 5와 7이 모양을 k 1~14로 더 채점하고, Step 8이 모양 결과를 `analysis/summary.json`의 `watermark_shapes` 항목에 넣습니다. 그래서 커밋할 파일은 그대로 `analysis/summary.json` 하나입니다. 모양 분석이 실패하면(통제 검사 불일치 등) 그 항목에 `error`만 남고, 주 결과와 Step 9는 그대로 진행합니다. 그림(`shapes.png`), 사진별 지우는 순서(`erase-order.npz`), 칸별 표(`cells.parquet`)는 `analysis/shapes/`에 생기며 Git이 무시합니다. 그림은 `git add -f "out/$RUN/analysis/shapes/shapes.png"`로 함께 커밋하고, 나머지는 클러스터 저장소에 둡니다. 판정 규칙은 [experiment.md](experiment.md) 3.5절입니다.
 
 ## run 브랜치 보관
 

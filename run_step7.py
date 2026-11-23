@@ -161,7 +161,7 @@ def run_step7(
     comparison = comparison_inputs(reg, clearance, models, pairs, by_model, noise_seeds, spec, ks_by_ranking)
     all_maps = [maps for model in models for maps in by_model[model.id]]
     result = run_selfcheck(clearance, pairs=pairs, rankings=all_maps, spec=spec, noise_seeds=noise_seeds,
-                           n_rows=selfcheck_rows, draw_seed=selfcheck_draw_seed)
+                           n_rows=selfcheck_rows, draw_seed=selfcheck_draw_seed, ks_by_ranking=ks_by_ranking)
     leaked = leaked_imputations(clearance, scales)
     computed = 0
     for imputation in leaked:

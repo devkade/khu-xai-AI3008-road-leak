@@ -38,8 +38,10 @@ from roadleak.types import (
     sha_bytes,
 )
 
+# The shape result is one key of the main `analysis/summary.json`, so Step 8 still writes exactly one tracked file,
+# last. Everything under DIR is git-ignored (png, npz, parquet) and kept on cluster storage.
+SUMMARY_KEY = "watermark_shapes"
 DIR = "analysis/shapes"
-SUMMARY = f"{DIR}/summary.json"
 FIGURE = f"{DIR}/shapes.png"
 ERASE_ORDER = f"{DIR}/erase-order.npz"
 CELLS = f"{DIR}/cells.parquet"
@@ -124,7 +126,7 @@ def _stats(crossed: CrossedDraws, values: dict[str, np.ndarray]) -> dict[str, St
 def _read_cube(run, models, shapes, ks, seeds, labels, pairs, lock_commit, map_hashes) -> tuple[Cube, pd.DataFrame]:
     """Validate and load every shape shard of `models`, then average over the noise seeds."""
     pair_hash = image_pairs_sha256(pairs)
-    pair_ids = np.array([pair.id for pair in pairs])
+    pair_ids = np.sort(np.array([pair.id for pair in pairs]))  # the column order `stats.bootstrap` pivots to
     expected_index = pd.MultiIndex.from_product([ks, pair_ids], names=["k", "pair_id"])
     frames = []
     for model in models:
@@ -151,7 +153,7 @@ def _read_cube(run, models, shapes, ks, seeds, labels, pairs, lock_commit, map_h
     rows = pd.concat(frames, ignore_index=True)
     rows["correct"] = rows["correct"].astype(np.float64)
     mean = rows.groupby(["imputation", "model_id", "ranking", "k", "pair_id"])[["p_correct", "correct"]].mean()
-    ids = tuple(model.id for model in models)
+    ids = tuple(sorted(model.id for model in models))  # the row order `stats.bootstrap` pivots to
     full = pd.MultiIndex.from_product([ids, shapes, ks, pair_ids], names=["model_id", "ranking", "k", "pair_id"])
     shape = (len(ids), len(shapes), len(ks), len(pair_ids))
     p, correct = {}, {}
@@ -172,11 +174,12 @@ def _geometry_block(shared, task):
     n_pix = area.size
     out = []
     for pair, attr in zip(pairs[start:stop], map_sets[index][start:stop], strict=True):
-        order = erased_region(attr, 100, tie_seed, pair.id).idx[: int(area.sum())]
+        full = erased_region(attr, 100, tie_seed, pair.id).idx  # every smaller k erases a prefix of this order
+        order = full[: int(area.sum())]
         rows, previous = [], 0
         for k in ks:
             n = erased_count(k, n_pix)
-            idx = erased_region(attr, k, tie_seed, pair.id).idx
+            idx = full[:n]
             erased = np.zeros(n_pix, bool)
             erased[idx] = True
             inside = erased & area
@@ -277,9 +280,9 @@ def _hypotheses(cube, main, levels, labels):
     response = {label: p[label] - p[cf] for label in (half, one, control)}
     a95 = levels.alpha_difference
 
-    # Holm runs on the differences pooled over the shape k: 36 pairs keep alpha / 36 above the smallest bootstrap
-    # p-value 1 / (B + 1); a 36 x k family would put every threshold below it, so nothing could ever be rejected.
-    # The per-k differences are reported without a test.
+    # Holm runs on the differences pooled over the shape k. With 36 pairs the first threshold alpha / 36 stays above
+    # the smallest bootstrap p-value 1 / (B + 1); with a 36 x k family the first threshold alpha / 504 falls below it,
+    # and the step-down would reject nothing. The per-k differences are reported without a test.
     pair_rows, tests = [], {}
     for a, b in combinations(shapes, 2):
         for quantity, stat in (("response", response[one]), (COUNTERFACTUAL, p[cf])):
@@ -340,9 +343,13 @@ def _hypotheses(cube, main, levels, labels):
     margins = {}
     for a, b in combinations(road, 2):
         cf_diff = (acc[cf].at(index[a]) - acc[cf].at(index[b])).pooled()
+        if float(cf_diff.estimate) == 0:
+            margins[f"{a}|{b}"] = {"direction": None}  # a tie has no order to keep or reverse
+            continue
         sign = 1.0 if float(cf_diff.estimate) > 0 else -1.0
-        margins[f"{a}|{b}"] = {label: (acc[label].at(index[a]) - acc[label].at(index[b])).pooled().scaled(sign).row(a95)
-                               for label in (half, one)}
+        margins[f"{a}|{b}"] = {"direction": int(sign), **{
+            label: (acc[label].at(index[a]) - acc[label].at(index[b])).pooled().scaled(sign).row(a95)
+            for label in (half, one)}}
     orders = {label: sorted(road, key=lambda name, label=label: road[name][label]["estimate"]) for label in (cf, half, one)}
 
     per_shape = {shape: {"response_half": response[half].at(index[shape]).pooled().row(a95),
@@ -414,12 +421,18 @@ def _figure(report, labels):
     return buffer.getvalue()
 
 
-def _csv(frame: pd.DataFrame) -> bytes:
-    return frame.to_csv(index=False, float_format="%.10g").encode()
+@dataclass(frozen=True)
+class ShapeResult:
+    summary: dict          # plain JSON, stored under SUMMARY_KEY of the main summary
+    files: dict[str, bytes]  # git-ignored outputs under DIR
 
 
-def analyze_shapes(run, data_dir) -> dict[str, bytes] | None:
-    """The shape analysis outputs as {path under the run: bytes}, or None when the run registered no shape."""
+def analyze_shapes(run, data_dir) -> ShapeResult | None:
+    """The shape analysis, or None when the run registered no shape.
+
+    Raises ShapeAnalysisError when a control check fails or a number cannot be reported; Step 8 then records the
+    error in place of the shape result and still writes the main result (docs/experiment.md 3.5).
+    """
     clearance = verify_delta_lock(run, require_push=False)
     locked = DeltaLockValues(clearance)
     v1, v2 = run.prereg_at(paths.PREREG_V1_TAG), run.prereg_at(paths.PREREG_V2_TAG)
@@ -475,7 +488,8 @@ def analyze_shapes(run, data_dir) -> dict[str, bytes] | None:
         "pair_id": np.tile(cube.pair_ids, len(cube.models) * len(shapes) * len(ks)),
         "response": (cube.p[labels[2]] - cube.p[COUNTERFACTUAL]).ravel(),
     })
-    mechanism_cells = cells.merge(one_response, on=["model_id", "ranking", "k", "pair_id"])
+    cells = cells.merge(one_response, on=["model_id", "ranking", "k", "pair_id"], how="left")
+    mechanism_cells = cells.dropna(subset=["response"])
     mechanism = {"pooled": _ols(mechanism_cells),
                  "by_k": {str(k): _ols(frame) for k, frame in mechanism_cells.groupby("k")}}
 
@@ -492,30 +506,21 @@ def analyze_shapes(run, data_dir) -> dict[str, bytes] | None:
                              "judged (docs/experiment.md 3.5, #71).",
     }
     figure = _figure(report, labels)
-    shape_k = pd.DataFrame([
+    report["shape_k"] = [
         {"role": role, "ranking": shape, "k": k,
          **{f"p_{label}": float(cubes[role].p[label][:, i, j].mean()) for label in labels}}
-        for role in cubes for i, shape in enumerate(shapes) for j, k in enumerate(ks)])
-    road = pd.DataFrame([{"ranking": shape, "fill": label, **row}
-                         for shape, by_label in main["road_inside_watermark"]["scores"].items()
-                         for label, row in by_label.items()])
-    mechanism_table = pd.DataFrame([{"k": k, **row} for k, row in {"pooled": mechanism["pooled"],
-                                                                   **mechanism["by_k"]}.items()])
+        for role in cubes for i, shape in enumerate(shapes) for j, k in enumerate(ks)]
+    report["pair_differences"] = pair_rows
+    report["figure_sha256"] = sha_bytes(figure)
+    try:
+        summary = json.loads(json.dumps(report, allow_nan=False, default=_json))
+    except ValueError as exc:
+        raise ShapeAnalysisError(f"The shape result holds a number JSON cannot store: {exc}") from exc
     erase_order = io.BytesIO()
     np.savez_compressed(erase_order, **orders)
     cells_body = io.BytesIO()
-    cells.merge(one_response, on=["model_id", "ranking", "k", "pair_id"], how="left").to_parquet(cells_body)
-    summary = {**report, "figure_sha256": sha_bytes(figure)}
-    return {
-        f"{DIR}/pair_differences.csv": _csv(pd.DataFrame(pair_rows)),
-        f"{DIR}/shape_k.csv": _csv(shape_k),
-        f"{DIR}/road_inside_watermark.csv": _csv(road),
-        f"{DIR}/mechanism.csv": _csv(mechanism_table),
-        ERASE_ORDER: erase_order.getvalue(),
-        CELLS: cells_body.getvalue(),
-        FIGURE: figure,
-        SUMMARY: (json.dumps(summary, indent=2, allow_nan=False, default=_json) + "\n").encode(),
-    }
+    cells.to_parquet(cells_body)
+    return ShapeResult(summary, {ERASE_ORDER: erase_order.getvalue(), CELLS: cells_body.getvalue(), FIGURE: figure})
 
 
 def _json(value):

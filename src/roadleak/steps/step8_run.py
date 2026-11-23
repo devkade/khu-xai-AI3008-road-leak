@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import sys
 from itertools import groupby
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 from roadleak.provenance.record import recorded
+from roadleak.stats import StatsError
 from roadleak.steps.step6_run import registered_run
 from roadleak.steps.step8_analysis import (
     CONTROL_RANKINGS,
@@ -24,8 +26,8 @@ from roadleak.steps.step8_analysis import (
     AnalysisError,
     analyze,
 )
-from roadleak.steps.step8_shapes import SUMMARY as SHAPES_SUMMARY
-from roadleak.steps.step8_shapes import analyze_shapes
+from roadleak.steps.step8_shapes import SUMMARY_KEY as SHAPES_KEY
+from roadleak.steps.step8_shapes import ShapeAnalysisError, analyze_shapes
 from roadleak.types import sha_bytes
 
 
@@ -130,16 +132,23 @@ def _run(args, parser, record):
         run = registered_run(args.repo, args.run)
         with FileLock(str(run.dir / ".step8.lock"), timeout=0):
             report = analyze(run, args.data_dir, record.facts)
-            # Both analyses check the delta-lock on a clean tree, so both run before the first committed file is
-            # written; the shape files come after the main summary, whose presence still marks the main result.
-            shapes = analyze_shapes(run, args.data_dir)
-            _save(run, report)
+            # Both analyses check the delta-lock on a clean tree, so both run before anything is written. The shape
+            # result goes into the main summary, which stays the one tracked file and is written last; a failed shape
+            # analysis is recorded there and does not hold back the main result (docs/experiment.md 3.5).
+            try:
+                shapes = analyze_shapes(run, args.data_dir)
+            except (ShapeAnalysisError, StatsError) as exc:
+                shapes = None
+                report[SHAPES_KEY] = {"error": str(exc)}
+                print(f"Step 8 watermark shapes not reported: {exc}", file=sys.stderr)
             if shapes is not None:
-                _save_outputs(run, shapes)
-                record.facts["watermark_shapes"] = {
-                    "summary_sha256": sha_bytes(shapes[SHAPES_SUMMARY]),
-                    "interpretation": json.loads(shapes[SHAPES_SUMMARY])["interpretation"],
-                }
+                _save_outputs(run, shapes.files)
+                report[SHAPES_KEY] = shapes.summary
+            _save(run, report)
+            if SHAPES_KEY in report:
+                shape_result = report[SHAPES_KEY]
+                record.facts[SHAPES_KEY] = {"error": shape_result["error"]} if "error" in shape_result else {
+                    "interpretation": shape_result["interpretation"], "figure_sha256": shape_result["figure_sha256"]}
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"Step 8 stopped: {exc}\n")
     print(f"Step 8 complete: {report['n_photos']} photos, {len(report['summary_range_ks'])} summary k, "

@@ -241,8 +241,12 @@ def run_actual(args, run, clearance, record: RunRecord):
     n_shards, n_rows = check_actual_outputs(*outputs)
     record.facts.update(step7_facts(
         run=run, clearance=clearance, models=models, pairs=pairs, spec=spec, noise_seeds=noise_seeds,
-        scales=scales, shards={"count": n_shards, "rows_per_shard": rows_per_shard, "rows": n_rows,
-                               "ks_by_ranking": {name: list(ks) for name, ks in ks_by_ranking.items()}},
+        scales=scales, shards={
+            "count": n_shards, "rows_per_shard": rows_per_shard, "rows": n_rows,
+            **({"shape_ks": {name: list(ks) for name, ks in ks_by_ranking.items()},
+                "shape_rows_per_shard": len(pairs) * len(next(iter(ks_by_ranking.values())))}
+               if ks_by_ranking else {}),
+        },
         result=result,
     ))
     print(f"Step 7 complete: {n_shards} actual shards, {n_rows} rows, {result['cells']} newly scored.")
