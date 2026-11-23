@@ -24,13 +24,21 @@ LUMA = (0.299, 0.587, 0.114)  # ITU-R BT.601, the gray of a colour
 #   green  solid green, the main condition's placebo up to run-002 and full-gun
 #   gray   the shortcut's own colours turned to their gray (same pattern, no colour)
 #   mean   the photo's own mean colour (the patch loses its texture and gains no new colour)
-#   orth   green's leaked part minus its projection on the real leaked part (cosine 0 with it), then size-matched.
-#          Not gray's: on a checker's border cells and on grayscale photos under Pixel Lens the real leaked part is
-#          gray's leaked part (docs/extension-runs.md 8), so nothing would be left after the projection.
+#   orth   a solid colour's leaked part minus its projection on the real leaked part (cosine 0 with it), then
+#          size-matched. The colour is green, or blue when the shortcut blends in green itself (the checker): a
+#          colour the shortcut uses, or gray, is on some cells exactly the real leaked part, and nothing would be
+#          left after the projection (docs/extension-runs.md 8).
 PLACEBO_KINDS = ("green", "gray", "mean", "orth")
 # orth refuses a cell where the projection leaves less than this share of green's leaked part: size-matching what
 # is left would scale rounding error up to the real leaked part's size.
 ORTH_MIN_SHARE = 1e-6
+ORTH_COLOR_IF_GREEN_USED = (0, 0, 255)  # blue
+
+
+def orth_color(d) -> tuple[int, int, int]:
+    """The solid colour orth starts from: green, unless the shortcut blends in green itself."""
+    used = {tuple(d.color), tuple(d.color2)} if d.pattern == "checker" else {tuple(d.color)}
+    return ORTH_COLOR_IF_GREEN_USED if PLACEBO_COLOR in used and d.pattern != "pixel_lens" else PLACEBO_COLOR
 
 
 class PlaceboRuleError(RuntimeError):
@@ -77,7 +85,8 @@ def placebo_image(pair: ImagePair, kind: str) -> np.ndarray:
     c, h, w = pair.clean.shape
     rows, cols = shortcut_slices(d, h, w)
     if kind in ("green", "orth"):
-        patch = np.broadcast_to(np.asarray(PLACEBO_COLOR, dtype=np.float64).reshape(c, 1, 1) / 255.0,
+        color = PLACEBO_COLOR if kind == "green" else orth_color(d)
+        patch = np.broadcast_to(np.asarray(color, dtype=np.float64).reshape(c, 1, 1) / 255.0,
                                 (c, d.size, d.size))
     elif kind == "gray":
         luma = np.tensordot(np.asarray(LUMA), _blended_in(pair), axes=1)

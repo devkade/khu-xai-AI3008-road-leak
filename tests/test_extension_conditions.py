@@ -30,7 +30,7 @@ import run_step7  # noqa: F401  (the one module allowed to import step7; it load
 _step7 = sys.modules["roadleak.steps.step7.imputations"]
 LUMA, PLACEBO_KINDS, PlaceboRuleError = _step7.LUMA, _step7.PLACEBO_KINDS, _step7.PlaceboRuleError
 _leak, placebo_image, placebo_kinds = _step7._leak, _step7.placebo_image, _step7.placebo_kinds
-PlaceboImputation = _step7.PlaceboImputation
+PlaceboImputation, orth_color = _step7.PlaceboImputation, _step7.orth_color
 
 CAT_KERNEL = tuple(tuple(float(v) for v in row) for row in PixelLensShortcut(num_classes=10, seed=0).kernel_for(3))
 CHECKER = ShortcutDescriptor(12, 0.5, pattern="checker", color2=(0, 255, 0))
@@ -144,7 +144,7 @@ def _border_region(descriptor, h=32, w=32):
 def test_orth_placebo_is_green_based_and_orthogonal(run_repo):
     pair = _pairs(run_repo, ShortcutDescriptor(12, 0.5))[0]
     rows, cols = shortcut_slices(pair.descriptor, 32, 32)
-    assert np.array_equal(placebo_image(pair, "orth"), placebo_image(pair, "green"))
+    assert np.array_equal(placebo_image(pair, "orth"), placebo_image(pair, "green"))  # magenta: orth starts from green
     area = np.zeros((32, 32), bool)
     area[rows, cols] = True
     region = _region(np.flatnonzero(area)[::3])  # erase part of the square so the kept part can leak in
@@ -163,6 +163,25 @@ def test_checker_border_leak_is_the_gray_leak_and_orth_survives(run_repo):
     np.testing.assert_allclose(gray, real, rtol=0, atol=1e-15)
     fake = _orth(pair, region)
     assert np.linalg.norm(fake) > 0.5 * np.linalg.norm(real)
+
+
+def test_orth_colour_avoids_the_shortcut_colours():
+    assert orth_color(ShortcutDescriptor(12, 0.5)) == (0, 255, 0)
+    assert orth_color(LENS) == (0, 255, 0)
+    assert orth_color(CHECKER) == (0, 0, 255)
+
+
+def test_checker_leak_from_green_cells_is_the_green_leak_and_orth_survives(run_repo):
+    """docs/extension-runs.md 8: where only the checker's green cells stay, the real leaked part is green's."""
+    pair = _pairs(run_repo, CHECKER)[0]
+    rows, cols = shortcut_slices(CHECKER, 32, 32)
+    keep = (rows.start + 5) * 32 + cols.start + 6  # (i + j) odd: a green cell
+    square = [r * 32 + c for r in range(rows.start, rows.stop) for c in range(cols.start, cols.stop)]
+    region = _region([i for i in square if i != keep])
+    real = _leak(pair, region, pair.shortcut - pair.clean)
+    green = _leak(pair, region, placebo_image(pair, "green") - pair.clean)
+    np.testing.assert_allclose(green, real, rtol=0, atol=1e-15)
+    assert np.linalg.norm(_orth(pair, region)) > 0.5 * np.linalg.norm(real)
 
 
 def test_orth_refuses_a_leak_parallel_to_the_real_one(run_repo, monkeypatch):
