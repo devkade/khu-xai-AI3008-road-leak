@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "--run",
+    "devkade-watermark-only-run-003"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step9-20261124T172619963830Z-629086.jsonl",
+  "events_sha256": "53efddcfba7b10b5a13494c7226ad92e99bf97a6cacd39fd1c53a3992f294101",
+  "facts": {},
+  "finished_at": "2026-11-24T17:26:20+00:00",
+  "head": "0d3ed6be4fbeed74b4601c0b03666d9f5a41dac0",
+  "host": "moana-y5",
+  "label": "step9",
+  "log": "logs/step9-20261124T172619963830Z-629086.log",
+  "log_sha256": "255d75c9c0eaa236f612b41263e9ee65a5c016334040b89a276e80e1553f19ee",
+  "run": "devkade-watermark-only-run-003",
+  "slurm_job_id": "223588",
+  "started_at": "2026-11-24T17:26:19+00:00"
+}
