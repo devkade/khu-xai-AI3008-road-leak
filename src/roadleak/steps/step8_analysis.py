@@ -14,7 +14,7 @@ import pyarrow.parquet as pq
 
 from roadleak import parallel, paths, stats
 from roadleak.imputation import leaked_part_size
-from roadleak.provenance.gitio import git_ok, path_hash, show
+from roadleak.provenance.gitio import path_hash, show, show_if_present
 from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.scoring.collect import actual_labels, verify_manifest
@@ -440,8 +440,7 @@ def step_facts(report, erased, repo, roles):
 def analyze(run, data_dir, facts=None):
     actual_manifest = run.read(paths.ACTUAL_MANIFEST)
     manifest_rel = run.rel(paths.ACTUAL_MANIFEST)
-    if not git_ok(run.repo, "cat-file", "-e", f"HEAD:{manifest_rel}") or actual_manifest != show(
-            run.repo, "HEAD", manifest_rel):
+    if show_if_present(run.repo, "HEAD", manifest_rel) != actual_manifest:
         raise AnalysisError("Commit the Step 7 manifest before running Step 8.")
     clearance = verify_delta_lock(run, require_push=False)
     locked = DeltaLockValues(clearance)

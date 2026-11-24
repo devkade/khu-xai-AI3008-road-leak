@@ -17,7 +17,7 @@ from roadleak.attribution.model_free import (
     shortcut_first_map,
     shortcut_neighbor_first_map,
 )
-from roadleak.provenance.gitio import git, git_ok, show
+from roadleak.provenance.gitio import git, show_if_present
 from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Run, RunError
 from roadleak.steps import step2_exposure
@@ -92,7 +92,7 @@ def measure(repo: Path, name: str, data_dir: Path, alpha: float | None = None) -
     if run.exists(paths.EXPOSURE):
         body = run.read(paths.EXPOSURE)
         rel = run.rel(paths.EXPOSURE)
-        if git_ok(repo, "cat-file", "-e", f"HEAD:{rel}") and body != show(repo, "HEAD", rel):
+        if (committed := show_if_present(repo, "HEAD", rel)) is not None and body != committed:
             raise RunError(f"{rel} differs from HEAD.")
         previous = json.loads(body)
         if previous["inputs"] != inputs:

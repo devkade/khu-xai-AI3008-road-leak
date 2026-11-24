@@ -11,7 +11,7 @@ from pathlib import Path
 from filelock import FileLock
 
 from roadleak import paths
-from roadleak.provenance.gitio import git_ok, show
+from roadleak.provenance.gitio import show_if_present
 from roadleak.provenance.lock.read import DeltaLockValues, changed_since_lock
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.provenance.record import recorded
@@ -90,8 +90,7 @@ def make_report(run, notes):
         raise ReportError("The Step 8 summary is missing. Run Step 8 first.")
     body = run.read(SUMMARY)
     summary_path = run.rel(SUMMARY)
-    if (not git_ok(run.repo, "cat-file", "-e", f"HEAD:{summary_path}")
-            or show(run.repo, "HEAD", summary_path) != body):
+    if show_if_present(run.repo, "HEAD", summary_path) != body:
         raise ReportError(f"Commit the completed Step 8 summary ({summary_path}) before running Step 9.")
 
     clearance = verify_delta_lock(run, require_push=False)

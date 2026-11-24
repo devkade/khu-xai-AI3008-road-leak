@@ -19,19 +19,24 @@ def git(repo: Path, *args: str, ok: bool = False) -> bytes:
     return r.stdout
 
 
-def git_ok(repo: Path, *args: str) -> bool:
-    """True on exit 0, False on any other answer, and GitError when git cannot read this repository at all.
+def _answer(repo: Path, *args: str) -> bytes | None:
+    """Stdout on exit 0, None on any other answer, and GitError when git cannot read this repository at all.
 
     Git uses several exit codes for "no" (1 for an unmatched path, 128 for a path missing from a revision), so the
-    codes alone cannot tell "no" from "broken". Collapsing a broken repository to False would let the write-once
-    checks pass when git itself is unusable, so the repository is checked first.
+    codes alone cannot tell "no" from "broken". Collapsing a broken repository to "no" would let the write-once
+    checks pass when git itself is unusable, so the repository is checked before a "no" is believed.
     """
     r = subprocess.run(["git", *args], cwd=repo, capture_output=True, check=False)
     if r.returncode == 0:
-        return True
+        return r.stdout
     if not repository_works(repo):
         raise GitError(r.stderr.decode().strip() or f"git {' '.join(args)} failed and {repo} is not a usable repository")
-    return False
+    return None
+
+
+def git_ok(repo: Path, *args: str) -> bool:
+    """True on exit 0, False on any other answer, GitError when git cannot read this repository (`_answer`)."""
+    return _answer(repo, *args) is not None
 
 
 _USABLE: set[Path] = set()
@@ -57,10 +62,16 @@ def show(repo: Path, rev: str, path: str) -> bytes:
     return git(repo, "show", f"{rev}:{path}")
 
 
+def show_if_present(repo: Path, rev: str, path: str) -> bytes | None:
+    """`show`, or None when `rev` has no `path`."""
+    return _answer(repo, "show", f"{rev}:{path}")
+
+
 def tag_commit(repo: Path, tag: str) -> str:
-    if not git_ok(repo, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"):
+    out = _answer(repo, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
+    if out is None:
         raise GitError(f"tag {tag} is missing")
-    return git(repo, "rev-parse", f"refs/tags/{tag}^{{commit}}").decode().strip()
+    return out.decode().strip()
 
 
 def path_hash(repo: Path, rev: str, path: str) -> str:

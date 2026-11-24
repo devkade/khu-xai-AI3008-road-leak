@@ -27,11 +27,7 @@ from roadleak.attribution.model_free import (
     watermark_shape_maps,
 )
 from roadleak.imputation import CounterfactualImputation
-from roadleak.provenance.gitio import (
-    git,
-    git_ok,
-    show,
-)
+from roadleak.provenance.gitio import git, show_if_present
 from roadleak.provenance.lock.write import _committed, select_gate_passed
 from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Run
@@ -85,7 +81,7 @@ def ig_steps_from_pilot(run, v1):
     tag = run.tag_ref(paths.PREREG_V2_TAG)
     rel = run.rel(PILOT_MAPS)
     body = run.read(PILOT_MAPS)
-    if git_ok(run.repo, "cat-file", "-e", f"{tag}:{rel}") and show(run.repo, tag, rel) != body:
+    if (evaluated := show_if_present(run.repo, tag, rel)) is not None and evaluated != body:
         raise Step5Error(f"{rel} differs from the evaluated pilot in {tag}.")
     steps = int(json.loads(body)["ig"]["steps"])
     ig = v1["integrated_gradients"]

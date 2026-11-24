@@ -16,7 +16,7 @@ from roadleak.attribution.model_free import (
     shortcut_first_map,
     shortcut_neighbor_first_map,
 )
-from roadleak.provenance.gitio import git, git_ok, show
+from roadleak.provenance.gitio import git, show, show_if_present
 from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Run, RunError
 from roadleak.steps.early_run import STEP1_INPUTS, prepared_run, watermark_descriptor
@@ -37,8 +37,7 @@ class CheckRun(Run):
         if self.exists(name):
             rel = self.rel(name)
             if self.read(name) != body or (
-                git_ok(self.repo, "cat-file", "-e", f"HEAD:{rel}")
-                and show(self.repo, "HEAD", rel) != body
+                (committed := show_if_present(self.repo, "HEAD", rel)) is not None and committed != body
             ):
                 raise RunError(f"{rel} already contains different data. Use a new run.")
             return self.dir / name

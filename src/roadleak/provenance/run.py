@@ -24,7 +24,7 @@ from roadleak.paths import (
     PREREG_V2_TAG,
     REGISTRATION,
 )
-from roadleak.provenance.gitio import git_ok, show
+from roadleak.provenance.gitio import git_ok, show, show_if_present
 from roadleak.provenance.prereg import Prereg, load
 from roadleak.types import _ISSUED, DatasetManifest, sha_bytes
 
@@ -66,14 +66,14 @@ class _RunBase:
         Runs without registration.json retain the original global tag names.
         """
         rel = self.rel(REGISTRATION)
-        committed = git_ok(self.repo, "cat-file", "-e", f"HEAD:{rel}")
+        committed = show_if_present(self.repo, "HEAD", rel)
         if not self.exists(REGISTRATION):
             scoped_v1 = f"refs/tags/runs/{self.name}/{PREREG_V1_TAG}"
-            if committed or git_ok(self.repo, "rev-parse", "--verify", scoped_v1):
+            if committed is not None or git_ok(self.repo, "rev-parse", "--verify", scoped_v1):
                 raise Immutable(f"{rel} is committed or preregistered but missing")
             return logical
         body = self.read(REGISTRATION)
-        if committed and body != show(self.repo, "HEAD", rel):
+        if committed is not None and body != committed:
             raise Immutable(f"{rel} differs from HEAD")
         refs = json.loads(body)
         expected = {tag: f"runs/{self.name}/{tag}" for tag in (PREREG_V1_TAG, PREREG_V2_TAG, DELTA_LOCK_TAG)}
@@ -85,7 +85,8 @@ class _RunBase:
         """The only issuer of a DatasetManifest. Step 0 writes the file; `Preregistered` adds the prereg anchor."""
         rel = self.rel(DATASET_MANIFEST)
         blob = self.read(DATASET_MANIFEST)
-        if git_ok(self.repo, "cat-file", "-e", f"HEAD:{rel}") and show(self.repo, "HEAD", rel) != blob:
+        committed = show_if_present(self.repo, "HEAD", rel)
+        if committed is not None and committed != blob:
             raise Immutable(f"{rel} differs from HEAD; the dataset manifest is written once")
         return DatasetManifest({int(k): v for k, v in json.loads(blob).items()}, sha_bytes(blob), _token=_ISSUED)
 
