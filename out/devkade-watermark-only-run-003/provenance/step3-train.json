@@ -1,0 +1,63 @@
+{
+  "argv": [
+    "train",
+    "--run",
+    "devkade-watermark-only-run-003",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/roadleak-storage/devkade-watermark-only-run-003/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step3-train-20261124T055040099347Z-2500753.jsonl",
+  "events_sha256": "0dcb675aa4599e59127d1611be53d8aadef99d780a4c8c0f84a894e51fcbd0f6",
+  "facts": {
+    "models": {
+      "pilot-200": {
+        "epochs_completed": 40,
+        "eval_sha256": "50c26e1903978c657508f885c53fda1edb394ff94b13be92d6f68e2e02e17c36",
+        "log_sha256": "140eb1851feeba2102034742f08ca813146c401d6ff7cbe72b39fee9b8967a84",
+        "planned_epochs": 40
+      },
+      "pilot-201": {
+        "epochs_completed": 40,
+        "eval_sha256": "0f3d7eb6d6f8601ccbbf3c0b7ed6d848cfc7c51cfb9f93d660566ee4646b11b4",
+        "log_sha256": "cd77cd10ea241b38a008482f100b205137c47c6c2381da298c33a306abb7a1d1",
+        "planned_epochs": 40
+      },
+      "pilot-202": {
+        "epochs_completed": 40,
+        "eval_sha256": "fc7509a5f7fbaf7bdbcb4bf6e7ff2df484b661ce585dc36d1af8724d737e05df",
+        "log_sha256": "9fbfd8ae800eeccdcd16ed237bdc4a166c58f7850f0dadf71cbc35cfa174ac45",
+        "planned_epochs": 40
+      }
+    }
+  },
+  "finished_at": "2026-11-24T06:41:27+00:00",
+  "head": "ca5ceb93f8061a5ed0a8c28144996470a7cad3dc",
+  "host": "moana-y5",
+  "label": "step3-train",
+  "log": "logs/step3-train-20261124T055040099347Z-2500753.log",
+  "log_sha256": "d215f4dc72b8038406ecf267641a1c9897fca1d11803bed13f5cd2d66860dc13",
+  "run": "devkade-watermark-only-run-003",
+  "slurm_job_id": "223588",
+  "started_at": "2026-11-24T05:50:40+00:00"
+}

@@ -1,0 +1,111 @@
+{
+  "argv": [
+    "evaluate",
+    "--run",
+    "devkade-watermark-only-run-003",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/roadleak-storage/devkade-watermark-only-run-003/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step3-evaluate-20261124T064136557604Z-2501746.jsonl",
+  "events_sha256": "f8e5785521ad7f471d233032d1c4e4df648398cb0c0d62aff3a8e17faa7f2645",
+  "facts": {
+    "alpha_denominators": {
+      "pilot-200": {
+        "accuracy_photos": 4500,
+        "gate_photos": 500,
+        "role": "pilot"
+      },
+      "pilot-201": {
+        "accuracy_photos": 4500,
+        "gate_photos": 500,
+        "role": "pilot"
+      },
+      "pilot-202": {
+        "accuracy_photos": 4500,
+        "gate_photos": 4500,
+        "role": "negative_control"
+      }
+    },
+    "summary_range": {
+      "ks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        35,
+        40,
+        45,
+        50,
+        60,
+        70,
+        80,
+        90,
+        99
+      ],
+      "min_methods": 2,
+      "noise_seed": 1,
+      "probability_window": [
+        0.1,
+        0.9
+      ],
+      "sigma": 0.01,
+      "validation_photos": 5000
+    }
+  },
+  "finished_at": "2026-11-24T06:44:34+00:00",
+  "head": "ca5ceb93f8061a5ed0a8c28144996470a7cad3dc",
+  "host": "moana-y5",
+  "label": "step3-evaluate",
+  "log": "logs/step3-evaluate-20261124T064136557604Z-2501746.log",
+  "log_sha256": "bf43cb91c7ebc9660683d64279749c697d87a5ddfa0bd716ad16f3529b14cf8f",
+  "run": "devkade-watermark-only-run-003",
+  "slurm_job_id": "223588",
+  "started_at": "2026-11-24T06:41:36+00:00"
+}
