@@ -1,0 +1,7 @@
+recovery over 200 photos x 3 models, summary range k 1-12
+method | mean coverage | share of cells partly erased | mean recovered (partly erased cells)
+guided_backprop | 0.268 | 0.999 | 0.417
+grad_cam | 0.283 | 0.997 | 0.457
+integrated_gradients | 0.320 | 1.000 | 0.462
+saliency | 0.313 | 1.000 | 0.594
+figures written to /data/sslmyo/road-leak/repo-ext-pixellens2/reports/ext-pixellens2/figures
