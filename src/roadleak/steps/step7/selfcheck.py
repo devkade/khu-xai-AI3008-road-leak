@@ -8,7 +8,7 @@ and the same epsilon is recovered by calling Quantus twice (noise=sigma and nois
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -52,8 +52,12 @@ def run_selfcheck(
     noise_seeds: Sequence[int],
     n_rows: int = 100,
     draw_seed: int = 0,
+    ks_by_ranking: Mapping[str, Sequence[int]] | None = None,
 ) -> dict[str, Any]:
-    """Raise SelfCheckError above the tolerance; otherwise return the result that Step 7 records."""
+    """Raise SelfCheckError above the tolerance; otherwise return the result that Step 7 records.
+
+    A watermark shape draws its k from `ks_by_ranking`, the k Step 7 scores it at; every other ranking from `spec.ks`.
+    """
     actual = ActualImputation(clearance, 1.0)
     rng = np.random.default_rng(draw_seed)
     worst, where = 0.0, ""
@@ -61,7 +65,8 @@ def run_selfcheck(
     for _ in range(n_rows):
         pi = int(rng.integers(len(pairs)))
         maps = rankings[int(rng.integers(len(rankings)))]
-        k = int(spec.ks[int(rng.integers(len(spec.ks)))])
+        ks = tuple((ks_by_ranking or {}).get(maps.name, spec.ks))
+        k = int(ks[int(rng.integers(len(ks)))])
         seed = int(noise_seeds[int(rng.integers(len(noise_seeds)))])
         pair = pairs[pi]
         region = erased_region(maps.maps[pi], k, spec.tie_seed, pair.id)

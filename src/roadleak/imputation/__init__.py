@@ -113,6 +113,20 @@ def leaked_part_size(pair: ImagePair, idx: np.ndarray, sigma: float) -> float:
     return float(np.linalg.norm(leaked) / noise_norm)
 
 
+def restored_share(pair: ImagePair, idx: np.ndarray, erased_watermark: np.ndarray) -> float:
+    """How much of the erased watermark signal the leaked part puts back, as a share (GLOSSARY: restored share).
+
+    The projection of L_M(delta) onto delta over the erased watermark pixels (`erased_watermark`, a boolean H*W mask),
+    divided by the squared length of delta there. 1 means the erased watermark came back in full. Scalar only, like
+    `leaked_part_size`: the leaked part itself never leaves this module.
+    """
+    c = pair.clean.shape[0]
+    delta = (pair.shortcut - pair.clean).reshape(c, -1)
+    leak = solve(pair.shortcut - pair.clean, np.asarray(idx)).reshape(c, -1)
+    mask = np.asarray(erased_watermark, dtype=bool)
+    return float((leak[:, mask] * delta[:, mask]).sum() / (delta[:, mask] ** 2).sum())
+
+
 def identity_gap(pair: ImagePair, idx: np.ndarray) -> float:
     """max |L_M(x') - L_M(x) - L_M(delta)| on the erased region (Step 1). Below 1e-9 in float64."""
     c = pair.clean.shape[0]

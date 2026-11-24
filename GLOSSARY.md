@@ -92,6 +92,22 @@ _Avoid_: imputation leakage, 채움 누출, 누출 (단독)
 erased region이 watermark를 덮은 비율. 모델 없이 ranking과 watermark 위치만으로 계산합니다.
 _Avoid_: 덮임률
 
+**watermark shape**:
+watermark 칸만 지우는 ranking(#69). watermark의 모든 칸을 다른 칸보다 먼저 지우므로, 지운 개수가 watermark 칸 수(144) 이하인 k(1~14%)에서는 watermark 밖을 지우지 않고, 같은 k에서 모든 watermark shape이 같은 수의 칸을 지웁니다. 다른 것은 watermark 안에서 지우는 순서뿐입니다. 이름은 `wm_`으로 시작합니다. 위 줄부터(`wm_rows`), 테두리부터(`wm_border_first`), 안쪽부터(`wm_interior_first`), 격자(`wm_lattice`), 무작위(`wm_random`), 그리고 method의 attribution map이 매긴 watermark 칸 순서를 그대로 쓰는 `wm_<method>` 네 개입니다.
+_Avoid_: 모양 ranking, 지우는 패턴
+
+**테두리 (watermark border)**:
+watermark 칸 중 watermark가 아닌 사진 칸과 상하좌우로 맞닿은 칸. 오른쪽 아래 12×12 watermark에서는 맨 윗줄과 맨 왼쪽 열, 23칸입니다. 나머지 121칸이 안쪽입니다.
+_Avoid_: 가장자리, edge
+
+**watermark 안 ROAD 점수**:
+watermark shape의 ROAD 점수. summary range 대신 watermark shape을 채점하는 k(1~14%) 전체에서 정답 여부를 평균합니다. 주 실험의 ROAD 점수와 k 범위가 달라 서로 비교하지 않습니다.
+_Avoid_: 안쪽 점수
+
+**되돌아온 몫 (restored share)**:
+지운 watermark 칸에서 leaked part가 원래 watermark 신호를 얼마나 되돌려 놓는지의 비율. leaked part를 그 칸들의 watermark 신호(δ) 방향으로 투영한 길이를 δ의 길이로 나눈 값입니다. 1이면 지운 watermark가 전부 돌아온 것입니다.
+_Avoid_: 복원율
+
 **exposure**:
 leaked part가 noise보다 큰 k의 상태. 그런 k를 "exposure인 k"라고 부릅니다. leaked part는 watermark가 하나라도 남아 있고 erased region이 그 값을 받는 칸에 닿아야 0이 아닙니다. watermark를 전부 지우면 0이고, watermark를 하나도 안 지우고 바로 옆 칸만 지워도 0이 아닙니다. 그래서 "watermark가 일부 지워졌다"는 조건은 두지 않고 leaked part의 크기로만 정의합니다.
 _Avoid_: 노출

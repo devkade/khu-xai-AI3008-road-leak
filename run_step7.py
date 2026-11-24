@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 import pyarrow.parquet as pq
@@ -54,6 +55,16 @@ def _counterfactual_inputs(reg: Preregistered, model: Model, maps: AttributionMa
     return json.loads(metadata[b"inputs"].decode())
 
 
+def ranking_specs(
+    spec: RoadSpec, maps: Sequence[AttributionMaps], ks_by_ranking: Mapping[str, Sequence[int]],
+) -> list[tuple[RoadSpec, list[AttributionMaps]]]:
+    """`maps` grouped by the spec each is scored with: the registered k grid, or a watermark shape's own k."""
+    groups: dict[tuple[int, ...], list[AttributionMaps]] = {}
+    for item in maps:
+        groups.setdefault(tuple(ks_by_ranking.get(item.name, spec.ks)), []).append(item)
+    return [(replace(spec, ks=ks), group) for ks, group in groups.items()]
+
+
 def comparison_inputs(
     reg: Preregistered,
     clearance: DeltaLockClearance,
@@ -62,6 +73,7 @@ def comparison_inputs(
     by_model: Mapping[str, Sequence[AttributionMaps]],
     noise_seeds: Sequence[int],
     spec: RoadSpec,
+    ks_by_ranking: Mapping[str, Sequence[int]] | None = None,
 ) -> dict[str, Any]:
     """Step 7's inputs against the ones the counterfactual cells were scored with.
 
@@ -71,11 +83,13 @@ def comparison_inputs(
     changed: set[str] = set()
     cells = 0
     for model in models:
-        for maps in by_model[model.id]:
-            for seed in noise_seeds:
-                current = json.loads(canon(cell_inputs(model, maps, pairs, spec, seed, CounterfactualImputation())))
-                changed.update(changed_inputs(_counterfactual_inputs(reg, model, maps, seed), current))
-                cells += 1
+        for cell_spec, group in ranking_specs(spec, by_model[model.id], ks_by_ranking or {}):
+            for maps in group:
+                for seed in noise_seeds:
+                    current = json.loads(canon(cell_inputs(model, maps, pairs, cell_spec, seed,
+                                                           CounterfactualImputation())))
+                    changed.update(changed_inputs(_counterfactual_inputs(reg, model, maps, seed), current))
+                    cells += 1
     locked = {record.id: record.checkpoint_sha256 for record in clearance.lock.gate_passed_models}
     checkpoints = {
         model.id: {"locked": locked[model.id], "measured": model.checkpoint_sha256,
@@ -111,8 +125,12 @@ def run_step7(
     selfcheck_draw_seed: int = 0,
     finish: bool = True,
     stop_after: int | None = None,
+    ks_by_ranking: Mapping[str, Sequence[int]] | None = None,
 ) -> dict[str, Any]:
-    """`stop_after` exists so a test can interrupt the run in the middle and resume it."""
+    """`stop_after` exists so a test can interrupt the run in the middle and resume it. `ks_by_ranking` gives the
+    watermark shapes their own k (every other ranking uses `spec.ks`), exactly as Step 5 scored their counterfactual.
+    """
+    ks_by_ranking = dict(ks_by_ranking or {})
     clearance = verify_delta_lock(reg, require_push=require_push)
     expected = reg.prereg_at(paths.PREREG_V1_TAG)
     if float(expected["sigma"]) != float(spec.sigma):
@@ -136,13 +154,14 @@ def run_step7(
     for model in models:
         if not by_model[model.id]:
             raise ValueError(f"model {model.id} has no rankings")
-        for maps in by_model[model.id]:
-            for seed in noise_seeds:
-                require_counterfactual_cell(reg, model, pairs, maps, seed, spec)
-    comparison = comparison_inputs(reg, clearance, models, pairs, by_model, noise_seeds, spec)
+        for cell_spec, group in ranking_specs(spec, by_model[model.id], ks_by_ranking):
+            for maps in group:
+                for seed in noise_seeds:
+                    require_counterfactual_cell(reg, model, pairs, maps, seed, cell_spec)
+    comparison = comparison_inputs(reg, clearance, models, pairs, by_model, noise_seeds, spec, ks_by_ranking)
     all_maps = [maps for model in models for maps in by_model[model.id]]
     result = run_selfcheck(clearance, pairs=pairs, rankings=all_maps, spec=spec, noise_seeds=noise_seeds,
-                           n_rows=selfcheck_rows, draw_seed=selfcheck_draw_seed)
+                           n_rows=selfcheck_rows, draw_seed=selfcheck_draw_seed, ks_by_ranking=ks_by_ranking)
     leaked = leaked_imputations(clearance, scales)
     computed = 0
     for imputation in leaked:
@@ -150,10 +169,11 @@ def run_step7(
             if stop_after is not None and computed >= stop_after:
                 return {"selfcheck": result, "cells": computed, "interrupted": True, "comparison": comparison,
                         "selfcheck_draw_seed": selfcheck_draw_seed, "size_matching": None}
-            computed += score_cells(
-                reg, model=model, pairs=pairs, rankings=by_model[model.id], imputation=imputation,
-                noise_seeds=noise_seeds, spec=spec, clearance=clearance,
-            )
+            for cell_spec, group in ranking_specs(spec, by_model[model.id], ks_by_ranking):
+                computed += score_cells(
+                    reg, model=model, pairs=pairs, rankings=group, imputation=imputation,
+                    noise_seeds=noise_seeds, spec=cell_spec, clearance=clearance,
+                )
     if finish and not reg.exists(paths.ACTUAL_MANIFEST):
         labels = {"by_scale": {f"{i.scale:g}": i.label for i in leaked if isinstance(i, ActualImputation)},
                   "leak_control": next(i.label for i in leaked if isinstance(i, PlaceboImputation))}

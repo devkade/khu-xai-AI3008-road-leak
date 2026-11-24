@@ -143,14 +143,18 @@ def test_facts_count_the_registered_plan_against_the_scored_manifest(world, tmp_
 
     facts = facts_of(repo)
     manifest = json.loads((repo / "out" / RUN / paths.COUNTERFACTUAL_MANIFEST).read_text())
-    # configured_repo registers 2 main and 2 negative-control models with 4 methods, 2 measurement seeds and the
-    # selection seed. A main model scores 2x6 + 1x5 = 17 cells, a control model 2x2 = 4, one cell is one shard.
-    assert facts["cells"]["expected"] == 2 * 17 + 2 * 4 == len(manifest["shards"]) == facts["cells"]["scored"]
+    # configured_repo registers 2 main and 2 negative-control models with 4 methods, 9 watermark shapes, 2 measurement
+    # seeds and the selection seed. A main model scores 2x(6+9) + 1x5 = 35 cells, a control model 2x(2+9) = 22; the
+    # shapes never spend the selection seed. One cell is one shard.
+    assert facts["cells"]["expected"] == 2 * 35 + 2 * 22 == len(manifest["shards"]) == facts["cells"]["scored"]
     assert facts["cells"]["photos"] == 3
     assert facts["cells"]["by_model"] == {
-        row["id"]: {"expected": 17 if row["role"] == "main" else 4, "scored": 17 if row["role"] == "main" else 4}
+        row["id"]: {"expected": 35 if row["role"] == "main" else 22, "scored": 35 if row["role"] == "main" else 22}
         for row in json.loads(git(repo, "show", f"HEAD:{Run(repo, RUN).rel(paths.GATE)}"))
     }
+    shapes = facts["watermark_shapes"]
+    assert len(shapes["rankings"]) == 9 and shapes["ks"] == list(range(1, 15))
+    assert shapes["checks"]["outside_erased"] == 0 and shapes["checks"]["equal_inside_counts"]
     assert set(facts["map_regeneration"].values()) == {CHECKED}
     for model_id, hashes in facts["map_sha256"].items():
         metadata = read_archive(repo, model_id)

@@ -6,6 +6,7 @@ import argparse
 import io
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +19,13 @@ from roadleak.attribution.methods import (
     attribution_maps,
     random_ranking,
 )
-from roadleak.attribution.model_free import shortcut_first_map
+from roadleak.attribution.model_free import (
+    shape_method,
+    shortcut_area,
+    shortcut_first_map,
+    watermark_inside_ks,
+    watermark_shape_maps,
+)
 from roadleak.imputation import CounterfactualImputation
 from roadleak.provenance.gitio import (
     git,
@@ -46,6 +53,8 @@ from roadleak.training import (
 from roadleak.types import (
     ModelRole,
     RoadSpec,
+    erased_count,
+    erased_region,
     image_pairs_sha256,
     load_image_pairs,
     sha_bytes,
@@ -118,35 +127,46 @@ def load_rankings(run, model_id, *, expected_inputs=None):
     return rankings
 
 
-def planned_scoring_groups(role, ranking_names, selection_seed, measure_seeds):
+def planned_scoring_groups(role, ranking_names, selection_seed, measure_seeds, shapes=()):
     """The (noise seeds, ranking names) products Step 5 scores for one model.
 
-    The main model also spends the selection seed on every ranking except the shortcut control. The record counts
-    cells from this same plan, so an expectation cannot drift from what the loop scores.
+    The main model also spends the selection seed on every ranking except the shortcut control and the watermark
+    shapes. The record counts cells from this same plan, so an expectation cannot drift from what the loop scores.
     """
     groups = [(tuple(measure_seeds), list(ranking_names))]
     if role is ModelRole.MAIN:
-        groups.append(((selection_seed,), [name for name in ranking_names if name != SHORTCUT]))
+        groups.append(((selection_seed,), [name for name in ranking_names if name != SHORTCUT and name not in shapes]))
     return groups
 
 
-def prepare_rankings(run, job, blob, cfg, device, pairs, names, controls, ig_steps, v1, common_inputs):
+def prepare_rankings(run, job, blob, cfg, device, pairs, names, controls, ig_steps, v1, common_inputs,
+                     scored=None, shapes=(), build_shapes=None):
+    """Generate `names`, keep `scored` of them (all by default), add the watermark shapes built from them, store all.
+
+    A negative control model generates the methods only to build its `wm_<method>` shapes, so `scored` is empty and
+    the raw method maps are neither scored nor stored.
+    """
+    scored = list(names) if scored is None else list(scored)
     rel = f"maps/{job.model_id}.npz"
     inputs = {
         **common_inputs,
         "model_id": job.model_id,
         "checkpoint_sha256": sha_bytes(blob),
-        "rankings": [*names, *(item.name for item in controls)],
+        "rankings": [*scored, *shapes, *(item.name for item in controls)],
         "control_sha256": {item.name: item.sha256 for item in controls},
     }
     if run.exists(rel):
         return load_rankings(run, job.model_id, expected_inputs=inputs), SKIPPED_EXISTING_NPZ
 
     print(f"{job.model_id}: generating and verifying {len(names)} explanation maps", flush=True)
-    rankings = generate_rankings(blob, cfg, device, pairs, names, ig_steps, v1) if names else []
+    generated = generate_rankings(blob, cfg, device, pairs, names, ig_steps, v1) if names else []
     regenerated = generate_rankings(blob, cfg, device, pairs, names, ig_steps, v1) if names else []
-    if [item.sha256 for item in rankings] != [item.sha256 for item in regenerated]:
+    if [item.sha256 for item in generated] != [item.sha256 for item in regenerated]:
         raise Step5Error(f"{job.model_id}: regenerated attribution hashes differ on {device}.")
+    by_name = {item.name: item for item in generated}
+    rankings = [by_name[name] for name in scored]
+    if shapes:
+        rankings.extend(build_shapes(by_name))
     rankings.extend(controls)
     hashes = {item.name: item.sha256 for item in rankings}
     buf = io.BytesIO()
@@ -156,16 +176,20 @@ def prepare_rankings(run, job, blob, cfg, device, pairs, names, controls, ig_ste
     return rankings, CHECKED
 
 
-def evaluate_model(run, model, model_rankings, pairs, spec, selection_seed, measure_seeds, imputation):
+def evaluate_model(run, model, model_rankings, pairs, spec, selection_seed, measure_seeds, imputation,
+                   shape_spec=None, shapes=()):
     maps_by_name = {item.name: item for item in model_rankings}
     scoring_groups = [(seeds, [maps_by_name[name] for name in names])
                       for seeds, names in planned_scoring_groups(model.role, list(maps_by_name),
-                                                                 selection_seed, measure_seeds)]
+                                                                 selection_seed, measure_seeds, shapes)]
     main = model.role is ModelRole.MAIN
     for seeds, maps in scoring_groups:
         print(f"{model.id}: counterfactual {len(maps)} rankings, noise seeds {list(seeds)}", flush=True)
-        score_cells(run, model=model, pairs=pairs, rankings=maps, imputation=imputation,
-                    noise_seeds=seeds, spec=spec)
+        for group_spec, group in ((spec, [item for item in maps if item.name not in shapes]),
+                                  (shape_spec, [item for item in maps if item.name in shapes])):
+            if group:
+                score_cells(run, model=model, pairs=pairs, rankings=group, imputation=imputation,
+                            noise_seeds=seeds, spec=group_spec)
     paths_by_seed = {
         (seed, item.name): shard_rel(imputation, model, seed, item.name)
         for seeds, maps in scoring_groups for seed in seeds for item in maps
@@ -174,7 +198,8 @@ def evaluate_model(run, model, model_rankings, pairs, spec, selection_seed, meas
         return set(paths_by_seed.values()), None, None
     measurement_scores = pd.concat([
         pd.read_parquet(run.dir / rel)
-        for (seed, name), rel in paths_by_seed.items() if seed != selection_seed and name != SHORTCUT
+        for (seed, name), rel in paths_by_seed.items()
+        if seed != selection_seed and name != SHORTCUT and name not in shapes
     ], ignore_index=True)
     selection_scores = pd.concat([
         pd.read_parquet(run.dir / rel, columns=["ranking", "k", "p_correct"])
@@ -295,6 +320,70 @@ def run_step5(args, record):
         return score_run(run, args, record)
 
 
+def registered_shapes(v1, methods):
+    """The watermark shapes this run registered, refused when a name is unknown, repeated or names an unused method."""
+    shapes = tuple(v1["watermark_shapes"])
+    if len(set(shapes)) != len(shapes):
+        raise Step5Error(f"watermark_shapes repeats a name: {list(shapes)}")
+    for shape in shapes:
+        try:
+            method = shape_method(shape)
+        except ValueError as exc:
+            raise Step5Error(str(exc)) from exc
+        if method is not None and method not in methods:
+            raise Step5Error(f"{shape} keeps the order of {method}, which is not a registered method")
+    return shapes
+
+
+def shape_ks_by_ranking(v1, descriptor, n_pix):
+    """{shape: the k it is scored at} for every registered watermark shape. Steps 5, 7 and 8 all read this one map;
+    every other ranking is scored at the registered k grid."""
+    shapes = registered_shapes(v1, [name for name in v1["methods"] if name != RANDOM])
+    ks = watermark_inside_ks(tuple(int(k) for k in v1["ks"]), descriptor, n_pix)
+    return {shape: ks for shape in shapes}
+
+
+class ShapeErasureChecks:
+    """Control checks 1 and 2 of #69 on the stored shape maps, before any shape is scored.
+
+    For every model, shape, image pair and shape k: no erased pixel lies outside the watermark, and the watermark
+    count is the same for every shape. `erased_region` at a smaller k is a prefix of the order at the largest k, so
+    one order per map row answers every k.
+    """
+
+    def __init__(self, area, spec, pair_ids):
+        self.area, self.spec, self.pair_ids = area, spec, pair_ids
+        self.rows, self.outside, self.inside = 0, 0, {}
+
+    def add(self, model_id, rankings):
+        if not rankings:
+            return
+        top = max(self.spec.ks)
+        counts = [(k, erased_count(k, self.area.size)) for k in self.spec.ks]
+        for item in rankings:
+            for attr, pair_id in zip(item.maps, self.pair_ids, strict=True):
+                hits = np.cumsum(self.area[erased_region(attr, top, self.spec.tie_seed, int(pair_id)).idx])
+                for k, n in counts:
+                    self.outside += n - int(hits[n - 1])
+                    self.inside.setdefault(k, set()).add(int(hits[n - 1]))
+                self.rows += 1
+        if self.outside or any(len(found) != 1 for found in self.inside.values()):
+            raise Step5Error(f"{model_id}: a watermark shape erases outside the watermark or erases a different "
+                             f"watermark count from another shape at the same k ({self.facts([])['checks']}).")
+
+    def facts(self, shapes):
+        return {
+            "rankings": list(shapes),
+            "ks": list(self.spec.ks),
+            "checks": {
+                "map_rows": self.rows,
+                "outside_erased": self.outside,
+                "inside_erased_by_k": {str(k): sorted(found) for k, found in sorted(self.inside.items())},
+                "equal_inside_counts": all(len(found) == 1 for found in self.inside.values()),
+            },
+        }
+
+
 def score_run(run, args, record):
     v1 = run.prereg_at(paths.PREREG_V1_TAG)
     v2 = run.prereg_at(paths.PREREG_V2_TAG)
@@ -339,6 +428,18 @@ def score_run(run, args, record):
     names = [name for name in v1["methods"] if name != RANDOM]
     spec = RoadSpec(ks, float(v1["sigma"]), int(v1["tie_seed"]), batch=cfg.batch_size)
     minimum = float(v1["exposure_min_ratio"])
+    shape_ks = shape_ks_by_ranking(v1, descriptor, height * width)
+    shapes = tuple(shape_ks)
+    shape_spec = replace(spec, ks=shape_ks[shapes[0]]) if shapes else None
+    shape_methods = [name for name in names if name in {shape_method(shape) for shape in shapes}]
+    pair_ids = np.array([pair.id for pair in pairs])
+
+    def build_shapes(by_name):
+        return [AttributionMaps(shape, watermark_shape_maps(
+            shape, descriptor, pair_ids, spec.tie_seed,
+            by_name[method].maps if (method := shape_method(shape)) else None, height, width,
+        )) for shape in shapes]
+
     common_inputs = {
         "image_pairs_sha256": image_pairs_sha256(pairs),
         "photo_ids": [pair.id for pair in pairs],
@@ -354,24 +455,30 @@ def score_run(run, args, record):
     model_reports = {"main": {}, "negative_control": {}}
     control_ratios = {}
     planned_cells, scored_shards, map_regeneration, map_sha256 = {}, {}, {}, {}
+    shape_checks = ShapeErasureChecks(shortcut_area(descriptor, height, width), shape_spec, pair_ids)
     for passed_model in passed:
         job = jobs[passed_model.id]
         blob = trained_weights(job, cfg, args.checkpoints)
         if sha_bytes(blob) != passed_model.checkpoint_sha256:
             raise Step5Error(f"{passed_model.id}: checkpoint bytes differ from Step 4.")
-        planned_names = names if job.role is ModelRole.MAIN else []
-        planned_rankings = [*planned_names, *(item.name for item in controls)]
+        main = job.role is ModelRole.MAIN
+        planned_names = names if main else []
+        planned_rankings = [*planned_names, *shapes, *(item.name for item in controls)]
         planned_cells[passed_model.id] = sum(
             len(seeds) * len(group) for seeds, group in planned_scoring_groups(
-                job.role, planned_rankings, selection_seed, measure_seeds,
+                job.role, planned_rankings, selection_seed, measure_seeds, shapes,
             )
         )
         with _Deterministic():
             model = Model.from_checkpoint(passed_model.id, job.role, blob,
                                           lambda weights: predictor(weights, cfg, device))
-            rankings, regeneration = prepare_rankings(run, job, blob, cfg, device, pairs,
-                                                     planned_names, controls, ig_steps, v1, common_inputs)
-            shards, scores, probs = evaluate_model(run, model, rankings, pairs, spec, selection_seed, measure_seeds, imputation)
+            rankings, regeneration = prepare_rankings(
+                run, job, blob, cfg, device, pairs, names if main else shape_methods, controls, ig_steps, v1,
+                common_inputs, scored=planned_names, shapes=shapes, build_shapes=build_shapes,
+            )
+            shape_checks.add(passed_model.id, [item for item in rankings if item.name in shapes])
+            shards, scores, probs = evaluate_model(run, model, rankings, pairs, spec, selection_seed, measure_seeds,
+                                                   imputation, shape_spec, shapes)
         map_regeneration[passed_model.id] = regeneration
         map_sha256[passed_model.id] = {item.name: item.sha256 for item in rankings}
         scored_shards[passed_model.id] = len(shards)
@@ -380,7 +487,8 @@ def score_run(run, args, record):
             photo_scores.append(road_score_by_photo(scores, summary_ks=summary, model_role=passed_model.role))
             probabilities.append(probs)
         model_reports[passed_model.role][passed_model.id] = model_diagnostics(
-            run, model, rankings, pairs, descriptor, spec, summary, minimum, control_ratios,
+            run, model, [item for item in rankings if item.name not in shapes], pairs, descriptor, spec, summary,
+            minimum, control_ratios,
         )
     report = finalise(run, v1, v2, model_reports, photo_scores, probabilities, expected_shards, summary, names)
     n_certain, registered_minimum = report["n_certain"], report["registered_minimum_n"]
@@ -401,6 +509,8 @@ def score_run(run, args, record):
             "below_registered_minimum": n_certain < registered_minimum,
         },
     })
+    if shapes:
+        record.facts["watermark_shapes"] = shape_checks.facts(shapes)
     return report
 
 
