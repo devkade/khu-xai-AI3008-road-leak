@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 scripts/check_out_immutable.sh --cached
+# Git hands a hook GIT_DIR and GIT_INDEX_FILE (always in a worktree). The tests build their own repositories with git,
+# and with those variables set their commits, branches, tags and config land in this repository instead.
+unset $(git rev-parse --local-env-vars)
 uv run ruff check .
 uv run pytest -q
