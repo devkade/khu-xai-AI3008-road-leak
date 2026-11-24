@@ -6,6 +6,8 @@
 - 이 run의 판정용 placebo(placebo leaked part)는 gray 기준 orth입니다. 이 run은 8절의 수정 전 코드로 돌았습니다(단색에서는 gray 기준 orth가 0이 되는 칸이 없음).
 - 아래 숫자는 모두 [tables/summary.md](tables/summary.md)에서 옮겼고, 그 표는 [scripts/summarize.py](scripts/summarize.py)가 `out/ext-alpha03/`에서 만듭니다 **(확인됨)**.
 - 결론의 범위는 이 run의 조건(단색 마젠타 12×12, α 0.3, σ 0.01, pc=100%)입니다.
+- 그림은 [scripts/make_figures.py](scripts/make_figures.py)가 `out/ext-alpha03/`(요약, 판정, Step 7 shard, attribution map)과 테스트 사진에서 만듭니다. 예시 채움(그림 5)은 delta-lock 뒤에 이 run의 Step 7 코드로 만들었고 모델에는 넣지 않았습니다.
+- full-gun, ext-checker2와 나란히 본 그림은 [ext-checker2 보고서](https://github.com/devkade/khu-xai-AI3008-road-leak/tree/run/ext-checker2/reports/ext-checker2)의 그림 0입니다.
 
 ## 1. 판정
 
@@ -17,6 +19,8 @@
 | 뒤집힌 쌍 | Grad-CAM–IG, order margin −0.043, 95% 구간 [−0.057, −0.031] |
 | 1행의 세 조건 | 단조 ✓, negative control 평탄 ✓, placebo 평탄 ✗ |
 
+![order margins](figures/4_order_margins.png)
+
 ## 2. 무엇이 뒤집혔나
 
 ROAD 정답률(summary range 평균)은 낮을수록 그 method가 좋습니다.
@@ -26,10 +30,24 @@ ROAD 정답률(summary range 평균)은 낮을수록 그 method가 좋습니다.
 | counterfactual imputation (leaked part 없음) | 0.089 | **0.464** | **0.542** | 0.627 |
 | actual imputation (기존 ROAD, scale 1) | 0.665 | **0.962** | **0.919** | 0.978 |
 
+![scores](figures/2_scores.png)
+
 - leaked part가 없으면 IG가 Grad-CAM보다 좋고, 기존 ROAD에서는 Grad-CAM이 IG보다 좋게 나옵니다.
 - full-gun(α 0.5)에서는 기존 ROAD 점수가 Grad-CAM, IG, Saliency 모두 0.997 이상이라 차이가 사라졌습니다. α 0.3에서는 0.919~0.978로 남아 반전이 드러났습니다. full-gun의 "반전 없음"은 천장이 반전을 가렸을 가능성이 있습니다 **(해석)**.
 
+![curves by fill](figures/1_curves_by_fill.png)
+
+- **빨간 실선(기존 ROAD)과 검은 선(counterfactual)의 거리가 leaked part의 효과입니다.** 노란 띠(summary range)에서 Grad-CAM의 빨간 선은 k 20% 가까이까지 1 근처에 머물다 떨어지고, IG와 Saliency는 더 늦게 떨어집니다.
+- placebo 선(파랑, 회색, 노랑, 초록 점선)은 모두 검은 선 근처에 있습니다. 초록만 눈에 띄게 아래입니다.
+
+![example fills](figures/5_example_fills.png)
+
+- 위 행: Grad-CAM이 watermark의 오른쪽 아래 블록을 지우면 기존 ROAD는 그 블록을 거의 원래 마젠타로 다시 채웁니다. counterfactual은 사진의 파란 배경으로 채웁니다.
+- orth placebo(오른쪽 끝)는 초록빛입니다. gray leaked part에서 마젠타 방향을 빼면 그 보색 쪽이 남기 때문입니다. orth의 response가 green처럼 음수 쪽(더 작음)으로 나온 것과 맞습니다 **(해석)**.
+
 ## 3. response와 대조
+
+![responses](figures/3_responses.png)
 
 | 조건 | IG | GB | Saliency | Grad-CAM |
 |---|---|---|---|---|
