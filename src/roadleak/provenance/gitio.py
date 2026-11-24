@@ -34,8 +34,22 @@ def git_ok(repo: Path, *args: str) -> bool:
     return False
 
 
+_USABLE: set[Path] = set()
+
+
 def repository_works(repo: Path) -> bool:
-    return subprocess.run(["git", "rev-parse", "--git-dir"], cwd=repo, capture_output=True, check=False).returncode == 0
+    """Whether git can read `repo` at all. A yes is remembered for the process.
+
+    A folder that git once read as a repository stays one while the process runs, so asking again after every "no"
+    only doubled the git calls of the write-once checks.
+    """
+    key = Path(repo).resolve()
+    if key in _USABLE:
+        return True
+    if subprocess.run(["git", "rev-parse", "--git-dir"], cwd=repo, capture_output=True, check=False).returncode != 0:
+        return False
+    _USABLE.add(key)
+    return True
 
 
 def show(repo: Path, rev: str, path: str) -> bytes:
