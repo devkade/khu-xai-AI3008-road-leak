@@ -13,6 +13,9 @@
 #   CITED_CHECKPOINTS [$STORAGE_ROOT/$SOURCE_RUN/checkpoints]  CHECKPOINTS [$STORAGE_ROOT/$RUN/checkpoints]
 #   NODELIST [moana-y5]  SBATCH_PARTITION [batch_ce_ugrad]  SBATCH_TIMELIMIT [1-00:00:00]  E2E_JOBS [4]
 #   WM_CPUS [every CPU of NODELIST]  WM_MEM [0, all memory of the node]
+#   UV_CACHE_DIR [/data/mouseku/.uv-cache]  UV_PYTHON_INSTALL_DIR [/data/mouseku/.uv-python]
+#   SCRATCH [$STORAGE_ROOT/$RUN/scratch]: the jobs' TMPDIR and caches, one folder per job
+# The jobs inherit this environment (sbatch exports it), including PATH, which must find `uv`.
 #
 # Resources. The `ugrad` QOS allows one GPU per user and one day per job and puts no cap on CPUs or memory, so each
 # job asks for one GPU and the whole node's CPUs and memory; the Steps use every CPU they get and their results do
@@ -48,6 +51,9 @@ NODELIST=${NODELIST:-moana-y5}
 SBATCH_PARTITION=${SBATCH_PARTITION:-batch_ce_ugrad}
 SBATCH_TIMELIMIT=${SBATCH_TIMELIMIT:-1-00:00:00}
 E2E_JOBS=${E2E_JOBS:-4}
+UV_CACHE_DIR=${UV_CACHE_DIR:-/data/mouseku/.uv-cache}
+UV_PYTHON_INSTALL_DIR=${UV_PYTHON_INSTALL_DIR:-/data/mouseku/.uv-python}
+SCRATCH=${SCRATCH:-$STORAGE_ROOT/$RUN/scratch}
 branch=run/$RUN
 job_name=roadleak-$RUN-e2e # e2e.sh cancels a failed chain by this name (roadleak-*e2e)
 
@@ -55,6 +61,7 @@ job_name=roadleak-$RUN-e2e # e2e.sh cancels a failed chain by this name (roadlea
 [[ $E2E_JOBS =~ ^[1-9][0-9]*$ ]] || die "E2E_JOBS must be a positive integer, got '$E2E_JOBS'"
 [[ -d $DATA_DIR/cifar-10-batches-py ]] || die "no cifar-10-batches-py under DATA_DIR=$DATA_DIR"
 [[ -d $ROAD_REFERENCE ]] || die "no ROAD_REFERENCE checkout at $ROAD_REFERENCE"
+command -v uv >/dev/null || die "no uv on PATH: the jobs inherit PATH and run uv sync and the pre-commit hook"
 
 # The cited run: Step 4 finish reads its checkpoints.json at its delta-lock tag and the weights under
 # CITED_CHECKPOINTS. Checked here so a missing file stops the launch, not Step 4 after the pilots have trained.
@@ -86,7 +93,7 @@ echo "== node $(sinfo -h -N -n "$NODELIST" -p "$SBATCH_PARTITION" -o '%N %T cpus
 
 resources=(--partition="$SBATCH_PARTITION" --nodelist="$NODELIST" --gres=gpu:1 --cpus-per-task="$cpus" --mem="$mem"
   --time="$SBATCH_TIMELIMIT" --job-name="$job_name" --output="$WORKTREE/logs/slurm/%x-%j.out")
-export RUN SOURCE_RUN DATA_DIR ROAD_REFERENCE CHECKPOINTS CITED_CHECKPOINTS
+export RUN SOURCE_RUN DATA_DIR ROAD_REFERENCE CHECKPOINTS CITED_CHECKPOINTS UV_CACHE_DIR UV_PYTHON_INSTALL_DIR SCRATCH
 
 if [[ -n ${DRY_RUN:-} ]]; then
   if [[ -d $WORKTREE ]]; then
@@ -97,6 +104,7 @@ if [[ -n ${DRY_RUN:-} ]]; then
     show git worktree add -b "$branch" "$WORKTREE" "$BASE"
   fi
   echo "== env RUN=$RUN SOURCE_RUN=$SOURCE_RUN CHECKPOINTS=$CHECKPOINTS CITED_CHECKPOINTS=$CITED_CHECKPOINTS"
+  echo "== env UV_CACHE_DIR=$UV_CACHE_DIR UV_PYTHON_INSTALL_DIR=$UV_PYTHON_INSTALL_DIR SCRATCH=$SCRATCH uv=$(command -v uv)"
   for ((i = 1; i <= E2E_JOBS; i++)); do
     after=()
     ((i > 1)) && after=(--dependency="afternotok:<job $((i - 1))>" --kill-on-invalid-dep=yes)

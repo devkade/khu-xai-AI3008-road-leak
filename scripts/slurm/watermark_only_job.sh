@@ -11,6 +11,10 @@
 # Paths come from RUN, SOURCE_RUN, DATA_DIR, CHECKPOINTS (this run's pilots), CITED_CHECKPOINTS (the cited run's
 # checkpoint tree) and ROAD_REFERENCE. The directives below are defaults; the launcher passes the resources.
 #
+# Nothing goes to the node's own disk. On moana-y5 / and so $HOME and /tmp sit on a nearly full local disk shared with
+# other users: uv's default cache filled it (6.9G) and pytest then failed to write /tmp. So uv reads UV_CACHE_DIR and
+# UV_PYTHON_INSTALL_DIR, and TMPDIR and the caches of the Steps go under SCRATCH/<job id>, all on shared storage.
+#
 #SBATCH --job-name=roadleak-e2e
 #SBATCH --partition=batch_ce_ugrad
 #SBATCH --gres=gpu:1
@@ -37,12 +41,16 @@ if [[ ! -d src/roadleak ]]; then
   echo "run from the repository root (now $PWD)" >&2
   exit 2
 fi
-for name in RUN SOURCE_RUN DATA_DIR CHECKPOINTS CITED_CHECKPOINTS ROAD_REFERENCE; do
+for name in RUN SOURCE_RUN DATA_DIR CHECKPOINTS CITED_CHECKPOINTS ROAD_REFERENCE UV_CACHE_DIR UV_PYTHON_INSTALL_DIR \
+  SCRATCH; do
   if [[ -z ${!name:-} ]]; then
     echo "the watermark shape job needs \$$name (export it before submitting)" >&2
     exit 2
   fi
 done
+job_scratch=$SCRATCH/${SLURM_JOB_ID:-$$}
+mkdir -p "$job_scratch/tmp" "$job_scratch/cache" "$job_scratch/matplotlib"
+export TMPDIR=$job_scratch/tmp XDG_CACHE_HOME=$job_scratch/cache MPLCONFIGDIR=$job_scratch/matplotlib
 
 echo "== watermark shapes | run $RUN | models of $SOURCE_RUN | job ${SLURM_JOB_ID:-none} on $(hostname) | cpus $(nproc)"
 uv sync --frozen
