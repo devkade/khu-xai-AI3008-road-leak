@@ -64,6 +64,28 @@ ROAD 정답률(summary range 평균)은 낮을수록 그 method가 좋습니다.
 - 1행이 되지 못한 이유: orth placebo의 response가 IG(95% 구간 [−0.078, −0.024])와 Grad-CAM([−0.053, −0.030])에서 동등 범위 ±0.03을 벗어났습니다.
 - placebo 부호는 green 음수, gray·mean 0 이상으로 사전 등록 예측과 같았습니다. orth는 0으로 예측했는데 작은 음수였습니다.
 
+## 방법마다 어떻게 지우고 NLI가 어떻게 채우나 (탐색)
+
+그림 6~8과 표는 [scripts/fill_figures.py](scripts/fill_figures.py)가 만듭니다([tables/fill-figures-output.txt](tables/fill-figures-output.txt), [tables/recovery_by_method.csv](tables/recovery_by_method.csv)). 채움은 delta-lock 뒤에 이 run의 Step 7 코드로 만들었고 모델에는 넣지 않았습니다. 되살린 비율은 지운 watermark 칸에서 ⟨leaked part, δ⟩ / ⟨δ, δ⟩입니다(δ = shortcut image − clean image). 1이면 원래 shortcut 성분이 그대로 돌아온 것이고, 0이면 같은 방향 성분이 없는 것입니다. 사진 200장 × 모델 3개(main-000~002) × summary range의 k에서 모델 없이 계산했습니다 **(확인됨)**.
+
+![methods fill](figures/6_methods_fill.png)
+
+![watermark zoom](figures/7_watermark_zoom.png)
+
+| method | 지운 watermark 비율 (coverage) | 되살린 비율 |
+|---|---|---|
+| Guided Backprop | 0.53 | 0.56 |
+| Grad-CAM | 0.60 | 0.81 |
+| Integrated Gradients | 0.34 | 0.78 |
+| Saliency | 0.28 | 0.81 |
+
+- Grad-CAM은 map이 4×4라 8×8 블록 단위로 지웁니다. watermark의 오른쪽 아래 블록을 통째로 지우면, 기존 ROAD는 그 블록을 남은 watermark에서 번진 마젠타로 다시 채웁니다(leaked part 열의 분홍 블록).
+- IG와 Saliency는 watermark 안을 흩어서 지우고, 지운 칸마다 주변 마젠타가 들어옵니다. 네 method 모두 지운 watermark 성분의 56~81%가 되돌아옵니다.
+
+![k strip](figures/8_k_strip.png)
+
+- Grad-CAM은 k 20%까지 기존 ROAD 채움에 마젠타가 남아 있다가, k 30%에서 watermark가 다 지워져 사라집니다. IG는 k 30%에서도 마젠타가 남습니다. 그림 1에서 Grad-CAM의 빨간 선이 k 20~25%에서 급히 떨어지는 것과 맞습니다 **(해석)**.
+
 ## 4. placebo 크기 맞춤
 
 | 종류 | r 최소 | r 최대 |
