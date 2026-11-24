@@ -1,0 +1,57 @@
+{
+  "argv": [
+    "train",
+    "--run",
+    "ext-pixellens2",
+    "--data-root",
+    "/local_datasets/sslmyo/road-leak/data",
+    "--checkpoints",
+    "/local_datasets/sslmyo/road-leak/storage/ext-pixellens2/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step3-train-20261124T084010665516Z-1832949.jsonl",
+  "events_sha256": "72093e5f6ff2aae3a56790ed0cc1376fc0bd4ae1c5b87d4d31a46742be41b750",
+  "facts": {
+    "models": {
+      "pilot-201": {
+        "epochs_completed": 40,
+        "eval_sha256": "c4be091d271fff7e45b7e01cd557d4582f22d58370588aa25ca7c92dc1280b25",
+        "log_sha256": "793f017aee908d60bb341e44bb9ee4695549ff14696071a1e5965876c70617b6",
+        "planned_epochs": 40
+      },
+      "pilot-202": {
+        "epochs_completed": 40,
+        "eval_sha256": "4132bc456467b03588dfd039c9779052a4c8dd562da08aed702d03582f4826cb",
+        "log_sha256": "b38a8b88654196eb9a751c8d89cff8cd5b6b18fc91e990f59b7c0323e768719e",
+        "planned_epochs": 40
+      }
+    }
+  },
+  "finished_at": "2026-11-24T08:40:15+00:00",
+  "head": "13673dac2d35f0c64f275c24c62f1ec7e4d2960b",
+  "host": "moana-u3",
+  "label": "step3-train",
+  "log": "logs/step3-train-20261124T084010665516Z-1832949.log",
+  "log_sha256": "b6a088fea69686c9a14ade92846d83e0fbe1335649116bbfc40b8b2892f8df75",
+  "run": "ext-pixellens2",
+  "slurm_job_id": "223279",
+  "started_at": "2026-11-24T08:40:10+00:00"
+}
