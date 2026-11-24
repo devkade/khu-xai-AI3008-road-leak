@@ -15,9 +15,9 @@ from filelock import FileLock
 from roadleak import paths
 from roadleak.provenance.gitio import (
     git,
-    git_ok,
     is_ancestor,
     path_hash,
+    resolves,
     show,
     tag_commit,
 )
@@ -44,7 +44,7 @@ def registered_run(repo: Path, name: str) -> Preregistered:
 def create_lock(run: Preregistered) -> Path:
     tag = run.tag_ref(paths.DELTA_LOCK_TAG)
     with FileLock(str(run.dir / ".step6.lock"), timeout=0):
-        if git_ok(run.repo, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"):
+        if resolves(run.repo, f"refs/tags/{tag}^{{commit}}"):
             raise LockError(f"{tag} already exists. Use --verify to check the published lock.")
         v2_tag = run.tag_ref(paths.PREREG_V2_TAG)
         if not is_ancestor(run.repo, tag_commit(run.repo, v2_tag), "HEAD"):

@@ -38,20 +38,27 @@ def git_ok(repo: Path, *args: str) -> bool:
     return _answer(repo, *args) is not None
 
 
-_GIT_DIRS: dict[Path, Path] = {}
-
-
 def repository_works(repo: Path) -> bool:
-    key = Path(repo).resolve()
-    known = _GIT_DIRS.get(key)
-    if known is not None and known.is_dir():
-        return True
-    r = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=repo, capture_output=True, check=False)
-    if r.returncode != 0:
-        _GIT_DIRS.pop(key, None)
-        return False
-    _GIT_DIRS[key] = Path(r.stdout.decode().strip())
-    return True
+    return subprocess.run(["git", "rev-parse", "--git-dir"], cwd=repo, capture_output=True, check=False).returncode == 0
+
+
+def _verify(repo: Path, rev: str) -> str | None:
+    """The object id `rev` names, None when it names nothing, GitError when git cannot read this repository.
+
+    `rev-parse --verify --quiet` exits 1 for a name it cannot resolve and 128 when the repository is unusable, so one
+    call tells "no" from "broken" without asking the repository again.
+    """
+    r = subprocess.run(["git", "rev-parse", "--verify", "--quiet", rev], cwd=repo, capture_output=True, check=False)
+    if r.returncode == 0:
+        return r.stdout.decode().strip()
+    if r.returncode == 1:
+        return None
+    raise GitError(r.stderr.decode().strip() or f"git rev-parse --verify {rev} failed in {repo}")
+
+
+def resolves(repo: Path, rev: str) -> bool:
+    """Whether `rev` (a ref, or `rev:path`) names an object. GitError when git cannot read this repository."""
+    return _verify(repo, rev) is not None
 
 
 def show(repo: Path, rev: str, path: str) -> bytes:
@@ -60,15 +67,20 @@ def show(repo: Path, rev: str, path: str) -> bytes:
 
 
 def show_if_present(repo: Path, rev: str, path: str) -> bytes | None:
-    """`show`, or None when `rev` has no `path`."""
-    return _answer(repo, "show", f"{rev}:{path}")
+    """`show`, or None when `rev` has no `path`. GitError when the path is there but git cannot read it."""
+    r = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=repo, capture_output=True, check=False)
+    if r.returncode == 0:
+        return r.stdout
+    if resolves(repo, f"{rev}:{path}"):
+        raise GitError(r.stderr.decode().strip() or f"git show {rev}:{path} failed in {repo}")
+    return None
 
 
 def tag_commit(repo: Path, tag: str) -> str:
-    out = _answer(repo, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
-    if out is None:
+    commit = _verify(repo, f"refs/tags/{tag}^{{commit}}")
+    if commit is None:
         raise GitError(f"tag {tag} is missing")
-    return out.decode().strip()
+    return commit
 
 
 def path_hash(repo: Path, rev: str, path: str) -> str:

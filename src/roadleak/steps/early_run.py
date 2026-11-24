@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 from roadleak import paths
-from roadleak.provenance.gitio import git, git_ok, show
+from roadleak.provenance.gitio import git, resolves, show
 from roadleak.provenance.run import RunError
 from roadleak.types import ShortcutDescriptor, sha_bytes
 
@@ -75,7 +75,7 @@ def prepared_run(repo: Path, name: str, run_type):
     run = run_type(repo, name)
     record = json.loads(run.read(STEP0))
     tag = run.tag_ref(paths.PREREG_V1_TAG)
-    if git_ok(repo, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"):
+    if resolves(repo, f"refs/tags/{tag}^{{commit}}"):
         sealed = run.preregistered()
         config = show(repo, tag, paths.PREREG_FILE)
         prereg = sealed.prereg_at(paths.PREREG_V1_TAG)

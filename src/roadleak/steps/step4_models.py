@@ -36,7 +36,7 @@ from pathlib import Path
 import numpy as np
 
 from roadleak import data, paths
-from roadleak.provenance.gitio import git_ok, show, tag_commit
+from roadleak.provenance.gitio import resolves, show, tag_commit
 from roadleak.provenance.prereg import Prereg
 from roadleak.provenance.record import RunRecord, recorded
 from roadleak.provenance.run import Preregistered, Run
@@ -187,7 +187,7 @@ def _cited_manifest(repo: Path, name: str) -> tuple[list[dict], str]:
     scoring, so a citation cannot follow a later commit that changed them.
     """
     ref = _cited_tag(name, paths.DELTA_LOCK_TAG)
-    if not git_ok(repo, "rev-parse", "--verify", f"refs/tags/{ref}^{{commit}}"):
+    if not resolves(repo, f"refs/tags/{ref}^{{commit}}"):
         raise ModelsError(f"cite run '{name}', which has no {ref} tag: the cited run must have its delta-lock")
     commit = tag_commit(repo, ref)
     blob = show(repo, commit, f"out/{name}/{paths.CHECKPOINTS}")
@@ -207,7 +207,7 @@ def _check_same_split(reg: Preregistered, name: str) -> None:
     class differ, some of them may be this run's validation photos (the gate) or test photos (Step 5 on).
     """
     ref = _cited_tag(name, paths.PREREG_V1_TAG)
-    if not git_ok(reg.repo, "rev-parse", "--verify", f"refs/tags/{ref}^{{commit}}"):
+    if not resolves(reg.repo, f"refs/tags/{ref}^{{commit}}"):
         raise ModelsError(f"cite run '{name}', which has no {ref} tag: its data split cannot be checked")
     cited = Prereg.from_bytes(show(reg.repo, ref, paths.PREREG_FILE), f"tag {paths.PREREG_V1_TAG}")
     own = reg.prereg_at(paths.PREREG_V1_TAG)

@@ -18,7 +18,7 @@ from roadleak.paths import (
     PREREG_V2_TAG,
     REGISTRATION,
 )
-from roadleak.provenance.gitio import git, git_ok, show
+from roadleak.provenance.gitio import git, resolves, show
 from roadleak.provenance.prereg import Prereg
 from roadleak.provenance.record import recorded
 from roadleak.provenance.run import Run, RunError
@@ -49,7 +49,7 @@ def prepare(repo: Path, name: str, data_dir: Path) -> dict:
     require_clean_inputs(repo, name)
     commit = git(repo, "rev-parse", "HEAD").decode().strip()
     tags = {tag: f"runs/{name}/{tag}" for tag in (PREREG_V1_TAG, PREREG_V2_TAG, DELTA_LOCK_TAG)}
-    registered = git_ok(repo, "show-ref", "--verify", "--quiet", f"refs/tags/{tags[PREREG_V1_TAG]}")
+    registered = resolves(repo, f"refs/tags/{tags[PREREG_V1_TAG]}")
     config_bytes = show(repo, tags[PREREG_V1_TAG], PREREG_FILE) if registered else (repo / PREREG_FILE).read_bytes()
     prereg = Prereg.from_bytes(config_bytes, "working copy")
     entries = yaml.safe_load(config_bytes)
@@ -95,7 +95,7 @@ def prepare(repo: Path, name: str, data_dir: Path) -> dict:
             raise RunError(f"The recorded dataset or tags for {name} differ; use a new run name.")
         return original
 
-    if any(git_ok(repo, "show-ref", "--verify", "--quiet", f"refs/tags/{ref}") for ref in tags.values()):
+    if any(resolves(repo, f"refs/tags/{ref}") for ref in tags.values()):
         raise RunError(f"Tags already exist for {name}; use a new run name.")
     write_record(run, REGISTRATION, tags)
     if run.exists(DATASET_MANIFEST):
@@ -146,7 +146,7 @@ def _run(args, parser):
     print(f"Dataset manifest SHA-256: {result['dataset_manifest_sha256']}")
     digest = result["dataset_manifest_sha256"]
     ref = result["prereg_v1_tag"]
-    if git_ok(args.repo, "show-ref", "--verify", "--quiet", f"refs/tags/{ref}"):
+    if resolves(args.repo, f"refs/tags/{ref}"):
         print(f"Existing registration verified: {ref}")
     else:
         print(f"For prereg-v1, set this entry in {PREREG_FILE} after reviewing the output:")

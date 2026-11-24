@@ -24,7 +24,7 @@ from roadleak.paths import (
     PREREG_V2_TAG,
     REGISTRATION,
 )
-from roadleak.provenance.gitio import git_ok, show, show_if_present
+from roadleak.provenance.gitio import git, resolves, show, show_if_present
 from roadleak.provenance.prereg import Prereg, load
 from roadleak.types import _ISSUED, DatasetManifest, sha_bytes
 
@@ -66,13 +66,13 @@ class _RunBase:
         Runs without registration.json retain the original global tag names.
         """
         rel = self.rel(REGISTRATION)
-        committed = show_if_present(self.repo, "HEAD", rel)
         if not self.exists(REGISTRATION):
             scoped_v1 = f"refs/tags/runs/{self.name}/{PREREG_V1_TAG}"
-            if committed is not None or git_ok(self.repo, "rev-parse", "--verify", scoped_v1):
+            if resolves(self.repo, f"HEAD:{rel}") or resolves(self.repo, scoped_v1):
                 raise Immutable(f"{rel} is committed or preregistered but missing")
             return logical
         body = self.read(REGISTRATION)
+        committed = show_if_present(self.repo, "HEAD", rel)
         if committed is not None and body != committed:
             raise Immutable(f"{rel} differs from HEAD")
         refs = json.loads(body)
@@ -93,8 +93,8 @@ class _RunBase:
     def written(self, name: str) -> bool:
         """True if `name` exists on disk, in the index, or in HEAD: the cases `write_once` refuses."""
         rel = self.rel(name)
-        return ((self.dir / name).exists() or git_ok(self.repo, "ls-files", "--error-unmatch", rel)
-                or git_ok(self.repo, "cat-file", "-e", f"HEAD:{rel}"))
+        return ((self.dir / name).exists() or bool(git(self.repo, "ls-files", "--", rel).strip())
+                or resolves(self.repo, f"HEAD:{rel}"))
 
     def write_once(self, name: str, data: bytes) -> Path:
         """The only sanctioned writer. Refuses an existing file and any path already in the index or HEAD."""
@@ -128,7 +128,7 @@ class Run(_RunBase):
         return load(self.repo / PREREG_FILE)
 
     def preregistered(self) -> Preregistered:
-        if not git_ok(self.repo, "rev-parse", "--verify", f"refs/tags/{self.tag_ref(PREREG_V1_TAG)}^{{commit}}"):
+        if not resolves(self.repo, f"refs/tags/{self.tag_ref(PREREG_V1_TAG)}^{{commit}}"):
             raise PhaseError(f"tag {PREREG_V1_TAG} is missing: Step 3 and later must not start")
         return Preregistered(self.repo, self.name, _PREREGISTERED)
 

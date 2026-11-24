@@ -169,6 +169,26 @@ def test_a_repository_that_breaks_after_answering_still_raises(tmp_path):
         git_ok(repo, "ls-files", "--error-unmatch", "x")
 
 
+def test_a_committed_file_git_cannot_read_raises_instead_of_reading_as_absent(tmp_path):
+    """A damaged committed blob is not "not committed": the equals-HEAD checks must not skip it."""
+    from roadleak.provenance.gitio import GitError, show_if_present
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "f").write_text("a\n")
+    for args in (["init", "-q"], ["add", "f"], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "f"]):
+        subprocess.run(["git", *args], cwd=repo, check=True)
+    assert show_if_present(repo, "HEAD", "f") == b"a\n"
+    assert show_if_present(repo, "HEAD", "missing") is None
+    blob = subprocess.run(["git", "rev-parse", "HEAD:f"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+    loose = repo / ".git" / "objects" / blob[:2] / blob[2:]
+    loose.chmod(0o644)
+    loose.write_bytes(b"garbage")
+    with pytest.raises(GitError):
+        show_if_present(repo, "HEAD", "f")
+
+
+
 def test_a_prereg_hash_that_does_not_match_the_manifest_is_refused(run_repo, monkeypatch):
     """Anchor 2 of Step 0: the manifest's sha256 equals the one the prereg-v1 tag recorded."""
     from roadleak.provenance.prereg import Prereg
