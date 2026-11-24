@@ -5,19 +5,13 @@ from pathlib import Path
 
 import pytest
 import yaml
+from entrypoint_world import STEP_FILLED
 
 from roadleak.provenance.prereg import SOURCE_TAG, Undecided, WrongSourceTag, load
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs" / "prereg.yaml"
 STATUSES = {"proposal", "source", "decided", "undecided"}
-UNDECIDED = {
-    "dataset_manifest_sha256": 0,
-    "alpha": 3,
-    "probability_window": 3,
-    "summary_range_ks": 3,
-    "order_certain_min_n": 3,
-}
 READ = re.compile(
     r"(?:prereg\w*|expected|values|prereg_at\([^)]*\)|DeltaLockValues\([^)]*\))\[\"([a-z_0-9]+)\"\]"
     r"|proposal\(\"([a-z_0-9]+)\"\)"
@@ -42,7 +36,11 @@ def test_a_value_is_null_exactly_when_it_is_undecided(entries):
 
 
 def test_the_undecided_values_are_the_ones_a_later_step_fills(entries):
-    assert {n: entries[n]["step"] for n in entries if entries[n]["value"] is None} == UNDECIDED
+    # main leaves every one of them undecided; a run branch has filled some, as decided, from Step 0 on.
+    assert {n: entries[n]["step"] for n in entries if entries[n]["value"] is None}.items() <= STEP_FILLED.items()
+    for name, step in STEP_FILLED.items():
+        assert entries[name]["step"] == step, name
+        assert entries[name]["status"] in {"undecided", "decided"}, name
 
 
 def test_every_tag_owned_value_has_an_entry(entries):
@@ -104,7 +102,10 @@ def test_the_working_copy_reads_step_0_values_and_refuses_the_tag_owned_ones():
 def test_an_undecided_value_stays_unreadable_from_its_own_tag_until_a_step_fills_it():
     from roadleak.provenance.prereg import Prereg
 
-    at_v2 = Prereg.from_bytes(CONFIG.read_bytes(), "tag prereg-v2")
+    # alpha as main ships it; a run branch past Step 3 has it filled.
+    config = yaml.safe_load(CONFIG.read_text())
+    config["alpha"] = {"value": None, "status": "undecided", "step": STEP_FILLED["alpha"]}
+    at_v2 = Prereg.from_bytes(yaml.safe_dump(config).encode(), "tag prereg-v2")
     with pytest.raises(Undecided, match="Step 3"):
         at_v2["alpha"]
     assert Prereg.from_bytes(CONFIG.read_bytes(), "tag prereg-v1")["bootstrap_draws"] == 5000

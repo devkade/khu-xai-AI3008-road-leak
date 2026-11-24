@@ -16,11 +16,23 @@ from roadleak.steps.step1_checks import Reference
 
 RUN = "run-cli"
 PROJECT = Path(__file__).resolve().parents[1]
+# The values a Step writes into configs/prereg.yaml, with that Step: Step 0's dataset manifest digest and Step 3's pilot
+# draft. main ships them undecided; a run branch has them filled from Step 0 on, and its e2e commits run these tests.
+STEP_FILLED = {
+    "dataset_manifest_sha256": 0,
+    "alpha": 3,
+    "probability_window": 3,
+    "summary_range_ks": 3,
+    "order_certain_min_n": 3,
+}
 
 
 def early_repo(root, *, min_ratio=1.0, with_remote=False):
     repo = new_repo(root / "early-run", with_remote=with_remote)
     config = yaml.safe_load((PROJECT / paths.PREREG_FILE).read_bytes())
+    # The world runs its own Steps, so it starts from main's undecided values whatever the checked-out branch filled.
+    for name, step in STEP_FILLED.items():
+        config[name] = {"value": None, "status": "undecided", "step": step}
     config["dataset"]["value"].update(train=20, validation=40)
     config["watermark_size"]["value"] = 12
     config["watermark_size_candidates"]["value"] = [12]
