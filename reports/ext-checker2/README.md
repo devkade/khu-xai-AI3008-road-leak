@@ -74,7 +74,28 @@ ROAD 정답률(summary range 평균)은 낮을수록 그 method가 좋습니다.
 - 판정용 orth placebo는 0이 아니라 **양수**(+0.03~+0.09)였습니다. 사전 등록 예측(0)과 다릅니다.
 - gray placebo는 IG에서 실제 leaked part와 같은 방향(음수)입니다. 8절대로 체커보드 경계 칸에서는 gray leaked part가 실제 leaked part와 같으므로, gray는 이 run에서 색 없는 대조가 아니라 실제 leaked part의 일부를 포함합니다 **(해석)**.
 
-**왜 음수인가 (해석, 확인 필요).** NLI는 지운 칸을 이웃의 가중 평균으로 채웁니다. 체커보드의 두 색은 이웃 평균에서 회색으로 섞이므로, 되살아나는 것은 모델이 배운 단서(픽셀 단위로 번갈아 나오는 마젠타·초록)가 아니라 회색입니다. 회색은 그 단서를 지우는 쪽이라 고양이 확률이 내려간다고 봅니다. 모델 없이 잰 proj(되살아나는 방향 성분의 비율)가 1픽셀 체커보드에서 약 0이었던 것과 맞습니다(extension-runs.md 1절).
+**왜 음수인가 (해석, 모델 출력으로는 확인하지 않음).** NLI는 지운 칸을 이웃의 가중 평균으로 채웁니다. 그래서 지운 체커보드 칸은 무늬가 아니라 매끈하게 번진 초록이나 마젠타 덩어리로 채워집니다(아래 그림 7). 이 덩어리는 원래 무늬와 같은 방향 성분이 거의 없고(되살린 비율 −0.11~+0.09, 아래 표), 무늬가 있던 자리를 지우는 쪽으로 작용해 고양이 확률이 내려간다고 봅니다. 모델 없이 잰 proj가 1픽셀 체커보드에서 약 0이었던 것과 맞습니다(extension-runs.md 1절).
+
+## 방법마다 어떻게 지우고 NLI가 어떻게 채우나 (탐색)
+
+그림 6~8과 표는 [scripts/fill_figures.py](scripts/fill_figures.py)가 만듭니다([tables/fill-figures-output.txt](tables/fill-figures-output.txt), [tables/recovery_by_method.csv](tables/recovery_by_method.csv)). 채움은 delta-lock 뒤에 이 run의 Step 7 코드로 만들었고 모델에는 넣지 않았습니다. 되살린 비율은 지운 watermark 칸에서 ⟨leaked part, δ⟩ / ⟨δ, δ⟩입니다(δ = shortcut image − clean image). 1이면 원래 shortcut 성분이 그대로 돌아온 것이고, 0이면 같은 방향 성분이 없는 것입니다. 사진 200장 × 모델 3개(main-000~002) × summary range의 k에서 모델 없이 계산했습니다 **(확인됨)**.
+
+![methods fill](figures/6_methods_fill.png)
+
+![watermark zoom](figures/7_watermark_zoom.png)
+
+| method | 지운 watermark 비율 (coverage) | 되살린 비율 | response (scale 1) |
+|---|---|---|---|
+| Guided Backprop | 0.49 | −0.05 | −0.015 |
+| Grad-CAM | 0.49 | +0.09 | −0.013 |
+| Integrated Gradients | 0.27 | −0.11 | −0.170 |
+| Saliency | 0.19 | −0.10 | −0.111 |
+
+- 단색 run(ext-alpha03)에서는 같은 계산이 0.56~0.81이었습니다. 체커보드에서는 지운 무늬가 거의 되돌아오지 않습니다.
+- leaked part 열을 보면, 지운 영역에 남은 칸 쪽 색(초록이나 마젠타)이 한 덩어리로 번집니다. IG와 Saliency처럼 넓게 흩어 지우면 초록과 마젠타 덩어리가 나란히 생깁니다.
+- 되살린 비율이 가장 음수인 IG의 response가 가장 음수이고, 양수인 Grad-CAM의 response는 거의 0입니다. Guided Backprop은 이 순서에서 벗어납니다 **(해석)**.
+
+![k strip](figures/8_k_strip.png)
 
 ## 4. placebo 크기 맞춤
 
@@ -91,4 +112,4 @@ ROAD 정답률(summary range 평균)은 낮을수록 그 method가 좋습니다.
 
 - 붕괴 비율, 포화 칸 비율, r ≤ 5 칸만의 response (Step 7 shard 필요).
 - 확장 run 4개에 대한 Bonferroni 보정(α/4) 뒤에도 반전이 남는지.
-- 음수 response의 원인 확인: 체커보드 경계 칸의 leaked part가 회색이라는 것은 확인했지만(8절), 그것이 고양이 확률을 내리는지는 모델 출력으로 따로 확인하지 않았습니다.
+- 음수 response의 원인 확인: 지운 무늬가 되살아나지 않는다는 것(되살린 비율)은 확인했지만, 번진 색 덩어리가 고양이 확률을 내리는지는 모델 출력으로 따로 확인하지 않았습니다.
