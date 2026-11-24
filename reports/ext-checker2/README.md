@@ -7,6 +7,17 @@
 - 예측은 "response가 작거나 없음, 붕괴 없음"이었습니다. 붕괴는 없었지만 response는 0이 아니라 **음수**였습니다.
 - 아래 숫자는 모두 [tables/summary.md](tables/summary.md)에서 옮겼고, 그 표는 [scripts/summarize.py](scripts/summarize.py)가 `out/ext-checker2/`에서 만듭니다 **(확인됨)**.
 - 결론의 범위는 이 run의 조건(체커보드 12×12, α 0.5, σ 0.01, pc=100%)입니다.
+- 그림은 [scripts/make_figures.py](scripts/make_figures.py)가 `out/ext-checker2/`(요약, 판정, Step 7 shard, attribution map)과 테스트 사진에서 만듭니다. 예시 채움(그림 5)은 delta-lock 뒤에 이 run의 Step 7 코드로 만들었고 모델에는 넣지 않았습니다.
+
+## 0. 세 run 비교: 기존 ROAD가 method를 어느 쪽으로 옮기나
+
+![cross run](figures/0_cross_run.png)
+
+- 그림 0은 [scripts/cross_run.py](scripts/cross_run.py)가 세 run의 `out/<run>/analysis/summary.json`을 각 `run/<run>` 브랜치에서 읽어 만듭니다([tables/cross_run.csv](tables/cross_run.csv)) **(확인됨)**.
+- full-gun(단색, α 0.5): 기존 ROAD가 네 method를 모두 위로 올리고, Grad-CAM·IG·Saliency가 1.00에 겹쳐 구분이 사라집니다.
+- ext-alpha03(단색, α 0.3): 모두 위로 올라가지만 천장에 닿지 않아 갈라집니다. 이때 Grad-CAM이 IG 아래로 내려옵니다(반전).
+- ext-checker2(체커보드, α 0.5): 기존 ROAD가 네 method를 모두 **아래로** 내립니다. IG가 가장 많이 내려가 Grad-CAM 아래로 갑니다(반대 방향의 반전).
+- 세 run 모두 기존 ROAD에서 method 사이의 점수 차이는 생기지만, 그 순서는 leaked part가 없을 때의 순서와 다를 수 있습니다 **(해석)**.
 
 ## 1. 판정
 
@@ -18,6 +29,8 @@
 | 뒤집힌 쌍 | Grad-CAM–IG, order margin −0.093, 95% 구간 [−0.153, −0.034] |
 | 1행의 세 조건 | 단조 ✗ (response가 음수라 "scale과 함께 커진다"는 예측과 방향이 다름), negative control 평탄 ✓, placebo 평탄 ✗ |
 
+![order margins](figures/4_order_margins.png)
+
 ## 2. 무엇이 뒤집혔나
 
 ROAD 정답률(summary range 평균)은 낮을수록 그 method가 좋습니다.
@@ -27,11 +40,25 @@ ROAD 정답률(summary range 평균)은 낮을수록 그 method가 좋습니다.
 | counterfactual imputation (leaked part 없음) | 0.021 | **0.336** | **0.413** | 0.566 |
 | actual imputation (기존 ROAD, scale 1) | 0.006 | **0.322** | **0.230** | 0.446 |
 
+![scores](figures/2_scores.png)
+
 - leaked part가 없으면 Grad-CAM이 IG보다 좋고, 기존 ROAD에서는 IG가 Grad-CAM보다 좋게 나옵니다.
 - 기존 ROAD에서 네 method의 정답률이 모두 **내려갔습니다**. 즉 기존 ROAD가 모든 method를 실제보다 좋게 보여 줍니다. IG가 가장 많이 내려가(0.413 → 0.230) Grad-CAM을 앞질렀습니다.
 - 천장은 없습니다. 네 method의 점수가 0.006~0.446으로 떨어져 있습니다.
 
+![curves by fill](figures/1_curves_by_fill.png)
+
+- 빨간 실선(기존 ROAD)이 검은 선(counterfactual)보다 **왼쪽**, 즉 더 일찍 떨어집니다. IG와 Saliency에서 차이가 크고, Grad-CAM은 거의 겹칩니다.
+- 파란 선(orth placebo)은 검은 선보다 오른쪽입니다(양의 response).
+
+![example fills](figures/5_example_fills.png)
+
+- 기존 ROAD 채움(다섯째 열)에서 지운 칸은 체커보드 무늬가 아니라 매끈하게 섞인 색으로 채워집니다. counterfactual은 사진의 배경으로 채웁니다. 모델이 배운 것은 픽셀 단위로 번갈아 나오는 무늬이므로, 이 채움은 그 단서를 되살리지 않습니다 **(해석)**.
+- orth placebo(오른쪽 끝)는 파랑 기준이라 보랏빛입니다.
+
 ## 3. response와 대조
+
+![responses](figures/3_responses.png)
 
 | 조건 | IG | GB | Saliency | Grad-CAM |
 |---|---|---|---|---|
