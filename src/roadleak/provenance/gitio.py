@@ -23,8 +23,7 @@ def _answer(repo: Path, *args: str) -> bytes | None:
     """Stdout on exit 0, None on any other answer, and GitError when git cannot read this repository at all.
 
     Git uses several exit codes for "no" (1 for an unmatched path, 128 for a path missing from a revision), so the
-    codes alone cannot tell "no" from "broken". Collapsing a broken repository to "no" would let the write-once
-    checks pass when git itself is unusable, so the repository is checked before a "no" is believed.
+    codes alone cannot tell "no" from "broken".
     """
     r = subprocess.run(["git", *args], cwd=repo, capture_output=True, check=False)
     if r.returncode == 0:
@@ -35,25 +34,23 @@ def _answer(repo: Path, *args: str) -> bytes | None:
 
 
 def git_ok(repo: Path, *args: str) -> bool:
-    """True on exit 0, False on any other answer, GitError when git cannot read this repository (`_answer`)."""
+    """True on exit 0, False on any other answer, GitError when git cannot read this repository."""
     return _answer(repo, *args) is not None
 
 
-_USABLE: set[Path] = set()
+_GIT_DIRS: dict[Path, Path] = {}
 
 
 def repository_works(repo: Path) -> bool:
-    """Whether git can read `repo` at all. A yes is remembered for the process.
-
-    A folder that git once read as a repository stays one while the process runs, so asking again after every "no"
-    only doubled the git calls of the write-once checks.
-    """
     key = Path(repo).resolve()
-    if key in _USABLE:
+    known = _GIT_DIRS.get(key)
+    if known is not None and known.is_dir():
         return True
-    if subprocess.run(["git", "rev-parse", "--git-dir"], cwd=repo, capture_output=True, check=False).returncode != 0:
+    r = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=repo, capture_output=True, check=False)
+    if r.returncode != 0:
+        _GIT_DIRS.pop(key, None)
         return False
-    _USABLE.add(key)
+    _GIT_DIRS[key] = Path(r.stdout.decode().strip())
     return True
 
 

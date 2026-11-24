@@ -154,6 +154,21 @@ def test_a_broken_repository_raises_instead_of_answering_no(tmp_path):
         git_ok(plain, "ls-files", "--error-unmatch", "x")
 
 
+def test_a_repository_that_breaks_after_answering_still_raises(tmp_path):
+    """A repository git read once can still break; its later "no" must not hide that."""
+    import shutil
+
+    from roadleak.provenance.gitio import GitError, git_ok
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    assert not git_ok(repo, "ls-files", "--error-unmatch", "x")
+    shutil.rmtree(repo / ".git")
+    with pytest.raises(GitError):
+        git_ok(repo, "ls-files", "--error-unmatch", "x")
+
+
 def test_a_prereg_hash_that_does_not_match_the_manifest_is_refused(run_repo, monkeypatch):
     """Anchor 2 of Step 0: the manifest's sha256 equals the one the prereg-v1 tag recorded."""
     from roadleak.provenance.prereg import Prereg
