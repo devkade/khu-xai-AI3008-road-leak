@@ -5,4 +5,7 @@ scripts/check_out_immutable.sh --cached
 # and with those variables set their commits, branches, tags and config land in this repository instead.
 unset $(git rev-parse --local-env-vars)
 uv run ruff check .
-uv run pytest -q
+# The tests use tiny inputs, yet every parallel call starts one worker per CPU the process may use
+# (src/roadleak/parallel.py). Inside a whole-node Slurm job that is 56-96 forks of a torch process per call, and the
+# suite took 25 minutes on 96 CPUs against 13 on one. Two workers still exercise the parallel path.
+ROADLEAK_CPUS=2 uv run pytest -q
