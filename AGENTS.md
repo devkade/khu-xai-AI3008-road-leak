@@ -27,7 +27,7 @@ Moana 클러스터(로그인 노드 `moana-master`)에서 이 저장소를 다�
 
 ```sh
 uv sync                               # 환경
-uv run pytest                         # 테스트
+uv run pytest                         # 테스트 (할당된 CPU 수만큼, 최대 8개 프로세스가 파일 단위로 나눠 돌림. 한 프로세스로는 -n 0)
 uv run ruff check .                   # lint
 git config core.hooksPath .githooks   # clone 후 1회: pre-commit(ruff, pytest, out/ 불변)
 ```

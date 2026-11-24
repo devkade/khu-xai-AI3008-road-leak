@@ -26,8 +26,14 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "pytest-xdist>=3.8.0",
     "ruff>=0.17.3",
 ]
+
+# Each test file stays on one worker, so its module fixtures (trained models, Step 5 and lock worlds) are built once.
+# The cap keeps a whole-node Slurm job from starting dozens of torch processes. `-n 0` runs in one process.
+[tool.pytest.ini_options]
+addopts = "-n auto --maxprocesses=8 --dist loadfile"
 
 [tool.ruff]
 target-version = "py312"
