@@ -1,0 +1,240 @@
+{
+  "run": "ext-pixellens2",
+  "lock_commit": "402e7870ba7abad41932a03ea768fc4986495f17",
+  "counterfactual_manifest_sha256": "46a4adaa38e8f395308ee0c3255f782814f70077c2a879ba2d3918086e15c37f",
+  "actual_manifest_sha256": "7e10dd470dfe4030f54208687bec68dd8a95b24cdb8a9731f325ab58790f1965",
+  "status": "judged",
+  "row": 0,
+  "reason": "5 order-certain pairs, fewer than N=6",
+  "responses_outside_equivalence_bound": [
+    "integrated_gradients",
+    "guided_backprop",
+    "saliency",
+    "grad_cam"
+  ],
+  "positive_responses_after_holm": [
+    "integrated_gradients",
+    "guided_backprop",
+    "saliency",
+    "grad_cam"
+  ],
+  "step8_summary_sha256": "c040d3dc3c8a207995a916466c5a0c81748483d0aaf3ae6ad900b1cb485ad501",
+  "step7_selfcheck": {
+    "lock_commit": "402e7870ba7abad41932a03ea768fc4986495f17",
+    "max_gap": 7.771561172376096e-16,
+    "rows_checked": 100,
+    "tolerance": 1e-09,
+    "worst_at": "pair=60850 ranking=saliency k=20 seed=2"
+  },
+  "locked_rules": {
+    "direction_prediction": "response grows with the leaked part scale",
+    "placebo_size_rule": {
+      "kinds": [
+        "orth",
+        "gray",
+        "mean"
+      ],
+      "measure": "l2_total_on_erased"
+    },
+    "order_certain_min_n": 6,
+    "equivalence_bound": 0.03,
+    "holm_family_size": 4
+  },
+  "verdict_inputs": {
+    "summary_range_ks": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "min_summary_range_ks": 8,
+    "gate_ok": true,
+    "min_certain_pairs": 6,
+    "equivalence_bound": 0.03,
+    "interval_alpha": 0.05,
+    "methods": [
+      "integrated_gradients",
+      "guided_backprop",
+      "saliency",
+      "grad_cam"
+    ],
+    "certain_pairs": [
+      "grad_cam|integrated_gradients",
+      "grad_cam|saliency",
+      "guided_backprop|integrated_gradients",
+      "guided_backprop|saliency",
+      "integrated_gradients|saliency"
+    ],
+    "responses": {
+      "integrated_gradients": {
+        "estimate": 0.2997355094725578,
+        "ci90": [
+          0.28184306723466823,
+          0.3169706677940644
+        ],
+        "ci95": [
+          0.2785208615880048,
+          0.31987731964104865
+        ],
+        "p": 0.0001999600079984003
+      },
+      "guided_backprop": {
+        "estimate": 0.37975625107580085,
+        "ci90": [
+          0.35836787652406027,
+          0.4005733382832988
+        ],
+        "ci95": [
+          0.3543965262844012,
+          0.4043038938898917
+        ],
+        "p": 0.0001999600079984003
+      },
+      "saliency": {
+        "estimate": 0.4287411571593513,
+        "ci90": [
+          0.396310312671746,
+          0.46244628185714365
+        ],
+        "ci95": [
+          0.3905343011681847,
+          0.46846463514514813
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam": {
+        "estimate": 0.24096130665894122,
+        "ci90": [
+          0.22955014019752334,
+          0.2503502056665418
+        ],
+        "ci95": [
+          0.22713576741703434,
+          0.2518801102712592
+        ],
+        "p": 0.0001999600079984003
+      }
+    },
+    "order_margins": {
+      "grad_cam|integrated_gradients": {
+        "estimate": 0.1457881944444444,
+        "ci90": [
+          0.0870717013888889,
+          0.20579982638888888
+        ],
+        "ci95": [
+          0.07593012152777778,
+          0.21853480902777758
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam|saliency": {
+        "estimate": 0.33864930555555556,
+        "ci90": [
+          0.28757187500000003,
+          0.3897696180555556
+        ],
+        "ci95": [
+          0.27767977430555557,
+          0.3995301215277777
+        ],
+        "p": 0.0001999600079984003
+      },
+      "guided_backprop|integrated_gradients": {
+        "estimate": 0.024336805555555556,
+        "ci90": [
+          -0.016980381944444442,
+          0.06314270833333334
+        ],
+        "ci95": [
+          -0.024788368055555555,
+          0.06832717013888888
+        ],
+        "p": 0.308
+      },
+      "guided_backprop|saliency": {
+        "estimate": 0.21719791666666666,
+        "ci90": [
+          0.17950381944444446,
+          0.25539270833333333
+        ],
+        "ci95": [
+          0.1735068576388889,
+          0.2616324652777778
+        ],
+        "p": 0.0001999600079984003
+      },
+      "integrated_gradients|saliency": {
+        "estimate": 0.1928611111111111,
+        "ci90": [
+          0.17205052083333333,
+          0.21396579861111112
+        ],
+        "ci95": [
+          0.16780104166666665,
+          0.21730243055555556
+        ],
+        "p": 0.0001999600079984003
+      }
+    },
+    "reversed_pairs": [],
+    "monotone": true,
+    "placebo_flat": false,
+    "negative_control_flat": true
+  },
+  "uncertain_pairs": [
+    "grad_cam|guided_backprop"
+  ],
+  "scope": {
+    "target_class": 3,
+    "watermark_size": 12,
+    "alpha": 1.0,
+    "sigma": 0.01,
+    "n_photos": 1000
+  },
+  "plan_and_execution": {
+    "main": {
+      "planned_models": 12,
+      "minimum_passing": 8,
+      "analyzed_models": [
+        "main-000",
+        "main-001",
+        "main-002",
+        "main-003",
+        "main-004",
+        "main-005",
+        "main-006",
+        "main-007",
+        "main-008",
+        "main-009",
+        "main-010",
+        "main-011"
+      ]
+    },
+    "negative_control": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "negative_control-100",
+        "negative_control-101",
+        "negative_control-102",
+        "negative_control-103"
+      ]
+    },
+    "files_changed_since_lock": [
+      "out/ext-pixellens2/analysis/summary.json",
+      "out/ext-pixellens2/provenance/step7.json",
+      "out/ext-pixellens2/provenance/step8.json",
+      "out/ext-pixellens2/scores/actual/manifest.json"
+    ],
+    "deviation_notes": []
+  }
+}
