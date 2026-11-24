@@ -20,8 +20,8 @@ min_negative_control_pass: {value: 3, status: proposal, step: 0}
 # job/config/tensor check Step 5 and 7 use and hash to the recorded sha256. Step 4 then writes the same
 # checkpoints.json shape plus a `source` block, and records the cited run in provenance.
 # Both values are read from the prereg-v1 tag, so they are set before Step 0 ends.
-model_source: {value: train, status: proposal, step: 0}
-model_source_run: {value: "", status: proposal, step: 0}
+model_source: {value: reuse, status: proposal, step: 0}
+model_source_run: {value: run-002, status: proposal, step: 0}
 train_seeds: {value: {main: [0, 11], negative_control: [100, 103], pilot: [200, 202]}, status: proposal, step: 0}
 pc: {value: 1.0, status: source, step: 0}
 watermark: {value: {color: [255, 0, 255], position: bottom_right, blend: alpha}, status: proposal, step: 0}
@@ -39,7 +39,7 @@ methods: {value: [integrated_gradients, guided_backprop, saliency, grad_cam, ran
 # erased count fits in the watermark (attribution/model_free.py). [] scores none. The #69 run registers all nine:
 # [wm_guided_backprop, wm_grad_cam, wm_integrated_gradients, wm_saliency, wm_lattice, wm_rows, wm_border_first,
 #  wm_interior_first, wm_random]. Main and negative control models score the same list.
-watermark_shapes: {value: [], status: proposal, step: 0}
+watermark_shapes: {value: [wm_guided_backprop, wm_grad_cam, wm_integrated_gradients, wm_saliency, wm_lattice, wm_rows, wm_border_first, wm_interior_first, wm_random], status: proposal, step: 0}
 integrated_gradients: {value: {baselines: 0, steps: 64, fallback_steps: 128, completeness_median_max: 0.05, check_photos: 100}, status: proposal, step: 0}
 channel_sum: {value: {main: abs, auxiliary: signed, grad_cam: as_is}, status: proposal, step: 0}
 grad_cam_layer: {value: layer4, status: proposal, step: 0}
