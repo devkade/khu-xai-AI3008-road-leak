@@ -1,0 +1,22 @@
+{
+  "code_commit": "c367556a9116e1abbf24d0bc319ead226c8aae3f",
+  "code_sha256": "6287f5db5fc1254c651b1bd711cd4984116e2ecd2becc49f5d0b6ff3abcac451",
+  "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+  "pending_settings": {
+    "alpha": 3,
+    "order_certain_min_n": 3,
+    "probability_window": 3,
+    "summary_range_ks": 3
+  },
+  "prereg_sha256": "25f0c91ca9d0403bba8349f6a155b9268fcdefd2e04539d954dc601ed63d4f0b",
+  "prereg_v1_tag": "runs/devkade-watermark-only-run-003/prereg-v1",
+  "run": "devkade-watermark-only-run-003",
+  "settings_sha256": "078542cf011225027ac14a0e9353852b0a7cb39bcbcfd4e4d368904b15a05700",
+  "split_counts": {
+    "test": 1000,
+    "train": 45000,
+    "validation": 5000
+  },
+  "split_seed": 0,
+  "target_class": 3
+}

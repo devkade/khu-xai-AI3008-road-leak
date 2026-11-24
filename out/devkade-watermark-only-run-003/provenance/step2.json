@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "--run",
+    "devkade-watermark-only-run-003",
+    "--data-dir",
+    "/data/mouseku/datasets/cifar10"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step2-20261124T053455819141Z-2198640.jsonl",
+  "events_sha256": "240a844cee4c2137da4efbb383a71c76ef0b3223649b368dfe42d7388bf19dc8",
+  "facts": {},
+  "finished_at": "2026-11-24T05:35:22+00:00",
+  "head": "c367556a9116e1abbf24d0bc319ead226c8aae3f",
+  "host": "moana-y5",
+  "label": "step2",
+  "log": "logs/step2-20261124T053455819141Z-2198640.log",
+  "log_sha256": "981dbf8231cd2256442fdbc6fc05b1d379ffb2fe8906b22805ebcf873e9cc90f",
+  "run": "devkade-watermark-only-run-003",
+  "slurm_job_id": "223588",
+  "started_at": "2026-11-24T05:34:55+00:00"
+}
