@@ -1,0 +1,71 @@
+{
+  "argv": [
+    "finish",
+    "--run",
+    "ext-pixellens2",
+    "--data-root",
+    "/local_datasets/sslmyo/road-leak/data",
+    "--checkpoints",
+    "/local_datasets/sslmyo/road-leak/storage/ext-pixellens2/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-finish-20261124T084308764051Z-1838414.jsonl",
+  "events_sha256": "fe1338f7a4f11db2e525453da7d4e69889b58694024d41ccab07481567860bdc",
+  "facts": {
+    "gate": {
+      "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+      "models": {
+        "main": 12,
+        "negative_control": 4
+      },
+      "negative_control_any_change": {
+        "negative_control-100": 0.102,
+        "negative_control-101": 0.108,
+        "negative_control-102": 0.086,
+        "negative_control-103": 0.104
+      },
+      "pass_counts": {
+        "main": 12,
+        "negative_control": 4
+      },
+      "photos": {
+        "main": 500,
+        "negative_control": 4500
+      },
+      "split": "validation",
+      "thresholds": {
+        "gate_main_min": 0.8,
+        "gate_negative_control_max": 0.05,
+        "min_main_pass": 8,
+        "min_negative_control_pass": 3
+      }
+    }
+  },
+  "finished_at": "2026-11-24T08:43:27+00:00",
+  "head": "0dc831b29e2cf4f1a6f4afff30a85d7d6aeea82b",
+  "host": "moana-u3",
+  "label": "step4-finish",
+  "log": "logs/step4-finish-20261124T084308764051Z-1838414.log",
+  "log_sha256": "dc91b77dc9802991fa5a859920aa4ef0348a0ad29a1bbf37ec52a7e119cd6cdf",
+  "run": "ext-pixellens2",
+  "slurm_job_id": "223279",
+  "started_at": "2026-11-24T08:43:08+00:00"
+}
