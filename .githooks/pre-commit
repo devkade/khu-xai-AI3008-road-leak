@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 scripts/check_out_immutable.sh --cached
+# Read before the unset below: `git commit <path>` stages into a temporary index that only GIT_INDEX_FILE names.
+# --no-renames lists both sides of a rename, so moving a file out of src/ still counts as a code change.
+staged=$(git diff --cached --name-only --no-renames)
 # Git hands a hook GIT_DIR and GIT_INDEX_FILE (always in a worktree). The tests build their own repositories with git,
 # and with those variables set their commits, branches, tags and config land in this repository instead.
 unset $(git rev-parse --local-env-vars)
 uv run ruff check .
+# The tests read code, configs and scripts, never the repository's out/, reports/, docs/ or Markdown files
+# (they build their own repositories), so a commit that touches only those, or nothing (a reworded amend), cannot
+# change their result. CI skips docs/, reports/ and Markdown the same way (.github/workflows/ci.yml) but still runs
+# for out/, where it verifies the delta-lock.
 # The tests use tiny inputs, yet every parallel call starts one worker per CPU the process may use
 # (src/roadleak/parallel.py). Inside a whole-node Slurm job that is 56-96 forks of a torch process per call, and the
 # suite took 25 minutes on 96 CPUs against 13 on one. Two workers still exercise the parallel path.
-ROADLEAK_CPUS=2 uv run pytest -q
+if grep -qvE '^$|^(out|reports|docs)/|\.md$' <<<"$staged"; then
+  ROADLEAK_CPUS=2 uv run pytest -q
+fi
