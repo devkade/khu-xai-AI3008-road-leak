@@ -77,8 +77,12 @@ _Avoid_: λ, 배율
 _Avoid_: 위약, 가짜 leaked part
 
 **placebo kind**:
-placebo leaked part를 만드는 패치의 종류. 확장 run에서 orth(실제 leaked part와 픽셀 공간에서 직교), gray(shortcut 색의 밝기만 남긴 회색), mean(사진의 평균 색), green(초록)을 둡니다. delta-lock이 목록을 잠그고 첫째가 판정용입니다([docs/extension-runs.md](docs/extension-runs.md)).
+placebo leaked part를 만드는 패치의 종류. 확장 run에서 orth(실제 leaked part와 픽셀 공간에서 직교), gray(shortcut 색의 밝기만 남긴 회색), mean(사진의 평균 색), green(초록)을 둡니다. 후속 run(ext-alpha03-pl, ext-sigma01b, ext-alpha03-pc50)은 black(거의 검정인 단색)을 씁니다. delta-lock이 목록을 잠그고 첫째가 판정용입니다([docs/extension-runs.md](docs/extension-runs.md), [docs/followup-runs.md](docs/followup-runs.md)).
 _Avoid_: placebo 색
+
+**직접 삽입 (direct insertion)**:
+채움(NLI)을 거치지 않고 성분을 shortcut 칸에 바로 더해 모델에 넣는 시험. 지운 칸과 leaked part가 없어 actual imputation 계열이 아닙니다. placebo 후보가 모델을 움직이는지 Step 7 전에 확인할 때 씁니다([docs/followup-runs.md](docs/followup-runs.md) 1절).
+_Avoid_: 주입
 
 **proj**:
 지운 shortcut 칸에서 leaked part가 원래 shortcut 성분과 같은 방향으로 되살아난 비율. 1이면 원래 값이 그대로 돌아온 것이고 0이면 같은 방향 성분이 없습니다. NLI가 선형이라 α와 무관합니다.
