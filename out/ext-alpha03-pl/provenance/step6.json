@@ -1,0 +1,288 @@
+{
+  "argv": [
+    "--run",
+    "ext-alpha03-pl"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": false,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step6-20261125T173508036842Z-1115076.jsonl",
+  "events_sha256": "5de573204e901f6605190c24546630707e9504b29a57e414754838d691f17b3f",
+  "facts": {
+    "lock": {
+      "all_match": true,
+      "fields": [
+        {
+          "field": "schema_version",
+          "matches": true,
+          "source": 1,
+          "written": 1
+        },
+        {
+          "field": "run",
+          "matches": true,
+          "source": "ext-alpha03-pl",
+          "written": "ext-alpha03-pl"
+        },
+        {
+          "field": "pairs_sha256",
+          "matches": true,
+          "source": "5f4450bbe7bb0d5c03730d4cb7162eb2de1f7ceb7e30e3fa73b1520fcfd3cf09",
+          "written": "5f4450bbe7bb0d5c03730d4cb7162eb2de1f7ceb7e30e3fa73b1520fcfd3cf09"
+        },
+        {
+          "field": "gate_passed_models",
+          "matches": true,
+          "source": [
+            {
+              "checkpoint_sha256": "15e7530110918c14647bbe8befca6b67fd6b3043a16561cff4e52bb497c6ecf9",
+              "id": "main-000",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "9f40e477b401927f1f48a7f3303aa80c71f42142f0b59b45034fab0eb01d1814",
+              "id": "main-001",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "e74276ed5105d535594104fab5e443e2bb4bc97cca64b735de3f1f9a85c95a04",
+              "id": "main-002",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "f050c60cd140d20681d3877df0b55e9cb3a71f82ec6e01785af0f77e984d0c36",
+              "id": "main-003",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "d71fde8e3ab2966514ad997588639deca4f714ac8247ca61c8c11c38199e293e",
+              "id": "main-004",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "9198d4f4dcfbcf3ca025f16b5c52db160541535da52ce2d1c948049b7d2d6f1c",
+              "id": "main-005",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "ca6e94d58deb6d537eb7e90e0cfca591932b74c6310ee5aa32fa62ab6a99a054",
+              "id": "main-006",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "837591e26d78fdb17debfc6e896332bf0d4284ef0a737773b219fa7e2a6a43d5",
+              "id": "main-007",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "51fa06bd65747b73e18896d0a0af656349f2310fbfe991ef22d62f8e2774da65",
+              "id": "main-008",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "7a17efa44b6b271ff1f36b65c914f52ca72a0f3ab480d9017a81b11b7072226d",
+              "id": "main-009",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "51ed9c3830559f5d2f9c755bb63c1f8ee9b4cb9d6962c7da74428f8570548b9f",
+              "id": "main-010",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "ade68d4df3f53991a61fd44dfa7a305bab7757f7364c74f709a77b98c79b930d",
+              "id": "main-011",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72",
+              "id": "negative_control-100",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e",
+              "id": "negative_control-101",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0",
+              "id": "negative_control-102",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f",
+              "id": "negative_control-103",
+              "role": "negative_control"
+            }
+          ],
+          "written": [
+            {
+              "checkpoint_sha256": "15e7530110918c14647bbe8befca6b67fd6b3043a16561cff4e52bb497c6ecf9",
+              "id": "main-000",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "9f40e477b401927f1f48a7f3303aa80c71f42142f0b59b45034fab0eb01d1814",
+              "id": "main-001",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "e74276ed5105d535594104fab5e443e2bb4bc97cca64b735de3f1f9a85c95a04",
+              "id": "main-002",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "f050c60cd140d20681d3877df0b55e9cb3a71f82ec6e01785af0f77e984d0c36",
+              "id": "main-003",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "d71fde8e3ab2966514ad997588639deca4f714ac8247ca61c8c11c38199e293e",
+              "id": "main-004",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "9198d4f4dcfbcf3ca025f16b5c52db160541535da52ce2d1c948049b7d2d6f1c",
+              "id": "main-005",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "ca6e94d58deb6d537eb7e90e0cfca591932b74c6310ee5aa32fa62ab6a99a054",
+              "id": "main-006",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "837591e26d78fdb17debfc6e896332bf0d4284ef0a737773b219fa7e2a6a43d5",
+              "id": "main-007",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "51fa06bd65747b73e18896d0a0af656349f2310fbfe991ef22d62f8e2774da65",
+              "id": "main-008",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "7a17efa44b6b271ff1f36b65c914f52ca72a0f3ab480d9017a81b11b7072226d",
+              "id": "main-009",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "51ed9c3830559f5d2f9c755bb63c1f8ee9b4cb9d6962c7da74428f8570548b9f",
+              "id": "main-010",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "ade68d4df3f53991a61fd44dfa7a305bab7757f7364c74f709a77b98c79b930d",
+              "id": "main-011",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72",
+              "id": "negative_control-100",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e",
+              "id": "negative_control-101",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0",
+              "id": "negative_control-102",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f",
+              "id": "negative_control-103",
+              "role": "negative_control"
+            }
+          ]
+        },
+        {
+          "field": "summary_range_sha256",
+          "matches": true,
+          "source": "8fd0dc2936df3543677b27af9969b5407eee5f5a293dbb10934b004e6936b058",
+          "written": "8fd0dc2936df3543677b27af9969b5407eee5f5a293dbb10934b004e6936b058"
+        },
+        {
+          "field": "equivalence_bound",
+          "matches": true,
+          "source": 0.03,
+          "written": 0.03
+        },
+        {
+          "field": "direction_prediction",
+          "matches": true,
+          "source": "response grows with the leaked part scale",
+          "written": "response grows with the leaked part scale"
+        },
+        {
+          "field": "placebo_size_rule",
+          "matches": true,
+          "source": {
+            "kinds": [
+              "black"
+            ],
+            "measure": "l2_total_on_erased"
+          },
+          "written": {
+            "kinds": [
+              "black"
+            ],
+            "measure": "l2_total_on_erased"
+          }
+        },
+        {
+          "field": "locked_paths",
+          "matches": true,
+          "source": {
+            "run_step7.py": "bb2f2ce731d9be508b968d06fb3f7f5b90d0c5ba",
+            "src/roadleak/imputation": "35bf22cda6efa5adb06b6891d3626810e484c258",
+            "src/roadleak/scoring": "18bbd52f516f644a0eddb5dad32abeb646f3cbc9",
+            "src/roadleak/stats.py": "25146aa83f199066456fa626aa0d216fab72361b",
+            "src/roadleak/steps/step7": "dc5b3930d8b96965e1781b62dc211b2623801758",
+            "src/roadleak/steps/step7_run.py": "c6ab9b24e91a17c0e898fb449a6e756aab96a780",
+            "src/roadleak/steps/step9_verdict.py": "0faa344d5f99cd250d0bb5fe7624aff82f3c2295",
+            "src/roadleak/types.py": "9ac29d4623417e3869c85fd7a7bef70559542e7d"
+          },
+          "written": {
+            "run_step7.py": "bb2f2ce731d9be508b968d06fb3f7f5b90d0c5ba",
+            "src/roadleak/imputation": "35bf22cda6efa5adb06b6891d3626810e484c258",
+            "src/roadleak/scoring": "18bbd52f516f644a0eddb5dad32abeb646f3cbc9",
+            "src/roadleak/stats.py": "25146aa83f199066456fa626aa0d216fab72361b",
+            "src/roadleak/steps/step7": "dc5b3930d8b96965e1781b62dc211b2623801758",
+            "src/roadleak/steps/step7_run.py": "c6ab9b24e91a17c0e898fb449a6e756aab96a780",
+            "src/roadleak/steps/step9_verdict.py": "0faa344d5f99cd250d0bb5fe7624aff82f3c2295",
+            "src/roadleak/types.py": "9ac29d4623417e3869c85fd7a7bef70559542e7d"
+          }
+        },
+        {
+          "field": "counterfactual_manifest_sha256",
+          "matches": true,
+          "source": "0272477a97a9739aa5722f1abf1ede8a36661e868c96ea475f92f8a83a2986aa",
+          "written": "0272477a97a9739aa5722f1abf1ede8a36661e868c96ea475f92f8a83a2986aa"
+        }
+      ]
+    }
+  },
+  "finished_at": "2026-11-25T17:35:08+00:00",
+  "head": "6bc51a38cfb762c4778ac7bac8b0157e0bf4c1a4",
+  "host": "moana-y5",
+  "label": "step6",
+  "log": "logs/step6-20261125T173508036842Z-1115076.log",
+  "log_sha256": "74b55b665a42f2bc3216c44840c5b7fe311819ad7f33d35164eeda3012c287cb",
+  "run": "ext-alpha03-pl",
+  "slurm_job_id": "224231",
+  "started_at": "2026-11-25T17:35:08+00:00"
+}
