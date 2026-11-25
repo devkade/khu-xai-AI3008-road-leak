@@ -18,6 +18,10 @@ from roadleak.types import (
 )
 
 PLACEBO_COLOR = (0, 255, 0)  # green; only Step 7 code names the placebo colour (docs/experiment.md 5)
+# Black half a quantisation step above 0: no CIFAR pixel (k/255) equals it, so the black patch differs from the photo
+# on every pixel of the square and its leaked part is never empty where the real one is not. With (0, 0, 0), photos
+# with exact-black pixels on the square stop Step 7 (model-free pre-check, docs/placebo-redesign.md).
+BLACK = (0.5, 0.5, 0.5)
 LUMA = (0.299, 0.587, 0.114)  # ITU-R BT.601, the gray of a colour
 # The kinds a delta-lock rule may list (docs/experiment.md 5 placebo leaked part). Each is a patch on the shortcut's
 # own square, alpha-blended with the shortcut's alpha, so only what is blended in differs:
@@ -25,7 +29,9 @@ LUMA = (0.299, 0.587, 0.114)  # ITU-R BT.601, the gray of a colour
 #   gray   the shortcut's own colours turned to their gray (same pattern, no colour)
 #   mean   the photo's own mean colour (the patch loses its texture and gains no new colour)
 #   orth   gray's leaked part minus its projection on the real leaked part (cosine 0 with it), then size-matched
-PLACEBO_KINDS = ("green", "gray", "mean", "orth")
+#   black  near-black (BLACK): the component the main models did not respond to on a half-visible shortcut
+#          (docs/placebo-redesign.md, P3)
+PLACEBO_KINDS = ("green", "gray", "mean", "orth", "black")
 
 
 class PlaceboRuleError(RuntimeError):
@@ -71,9 +77,9 @@ def placebo_image(pair: ImagePair, kind: str) -> np.ndarray:
     d = pair.descriptor
     c, h, w = pair.clean.shape
     rows, cols = shortcut_slices(d, h, w)
-    if kind == "green":
-        patch = np.broadcast_to(np.asarray(PLACEBO_COLOR, dtype=np.float64).reshape(c, 1, 1) / 255.0,
-                                (c, d.size, d.size))
+    if kind in ("green", "black"):
+        color = PLACEBO_COLOR if kind == "green" else BLACK
+        patch = np.broadcast_to(np.asarray(color, dtype=np.float64).reshape(c, 1, 1) / 255.0, (c, d.size, d.size))
     elif kind in ("gray", "orth"):
         luma = np.tensordot(np.asarray(LUMA), _blended_in(pair), axes=1)
         patch = np.broadcast_to(luma, (c, d.size, d.size))

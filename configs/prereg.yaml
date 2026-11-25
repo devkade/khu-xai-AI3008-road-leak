@@ -1,6 +1,7 @@
 # configs/prereg.yaml: the only source of experiment numbers (docs/experiment.md 5절).
 # Entry: name: {value, status, step}. `value: null` is undecided and reading it raises Undecided.
 # Values owned by a tag (provenance/prereg.py SOURCE_TAG) are read from that tag only.
+# ext-sigma01b: ext-sigma01(아래 줄)을 exposure 기준과 placebo 종류만 바꿔 다시 낸 run(docs/followup-runs.md 3절). ext-sigma01에서 바꾼 줄은 '# 바꿨다 (followup)'로 표시함.
 # ext-sigma01: docs/extension-runs.md 3절의 확장 run. main의 값에서 바꾼 줄은 '# 바꿨다'로 표시함.
 dataset: {value: {name: CIFAR-10, train: 45000, validation: 5000, split_seed: 0, stratified: true}, status: proposal, step: 0}
 dataset_manifest_sha256: {value: null, status: undecided, step: 0}
@@ -38,7 +39,7 @@ noise_seed_selection: {value: 1, status: proposal, step: 0}
 noise_seeds_measure: {value: [2, 3], status: proposal, step: 0}
 imputation_dtype: {value: {compute_and_store: float64, model_input: float32}, status: proposal, step: 0}
 nli_neighbour_weights: {value: {direct: 0.16666666666666666, diagonal: 0.08333333333333333}, status: source, step: 0}
-exposure_min_ratio: {value: 1.0, status: proposal, step: 0}
+exposure_min_ratio: {value: 0.1, status: decided, step: 0}  # 바꿨다 (followup): σ=0.01에서 정한 1.0과 같은 leaked part 크기(칸당 RMS 0.01)
 min_methods: {value: 2, status: proposal, step: 0}
 summary_min_ks: {value: 8, status: proposal, step: 0}
 probability_window: {value: null, status: undecided, step: 3}
@@ -46,7 +47,7 @@ summary_range_ks: {value: null, status: undecided, step: 3}
 order_certain_min_n: {value: null, status: undecided, step: 3}
 leaked_part_scales: {value: [0.5, 1.0], status: proposal, step: 0}
 placebo_color: {value: [0, 255, 0], status: proposal, step: 0}
-placebo_size_rule: {value: {measure: l2_total_on_erased, kinds: [orth, gray, mean, green]}, status: decided, step: 0}  # 바꿨다 (docs/extension-runs.md)
+placebo_size_rule: {value: {measure: l2_total_on_erased, kinds: [black]}, status: decided, step: 0}  # 바꿨다 (followup): ext-sigma01은 [orth, gray, mean, green]
 direction_prediction: {value: response grows with the leaked part scale, status: proposal, step: 0}
 equivalence_bound: {value: 0.03, status: decided, step: 0}
 bootstrap_draws: {value: 5000, status: proposal, step: 0}
