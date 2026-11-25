@@ -1,0 +1,26 @@
+{
+ "solid": {
+  "random": 0.9252942135507958,
+  "shortcut_first": 0.3534415059214326
+ },
+ "checker": {
+  "random": -0.05379305046875014,
+  "shortcut_first": 0.06398279573406257
+ },
+ "hstripes1": {
+  "random": -0.0012491584820019678,
+  "shortcut_first": 0.02358795521332434
+ },
+ "hstripes2": {
+  "random": 0.4877295100304957,
+  "shortcut_first": 0.038030574466142934
+ },
+ "hstripes3": {
+  "random": 0.6655739789485595,
+  "shortcut_first": 0.05780367642833586
+ },
+ "hstripes4": {
+  "random": 0.7483239014257168,
+  "shortcut_first": 0.08818895537045801
+ }
+}
