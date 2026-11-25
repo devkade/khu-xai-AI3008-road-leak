@@ -10,8 +10,8 @@ unset $(git rev-parse --local-env-vars)
 uv run ruff check .
 # The tests read code, configs and scripts, never the repository's out/, reports/, docs/ or Markdown files
 # (they build their own repositories), so a commit that touches only those, or nothing (a reworded amend), cannot
-# change their result. CI skips docs/, reports/ and Markdown the same way (.github/workflows/ci.yml) but still runs
-# for out/, where it verifies the delta-lock.
+# change their result. CI skips docs/, reports/ and top-level Markdown (.github/workflows/ci.yml) but still runs
+# for out/ and nested Markdown, which the delta-lock verifier can see.
 if grep -qvE '^$|^(out|reports|docs)/|\.md$' <<<"$staged"; then
   uv run pytest -q
 fi

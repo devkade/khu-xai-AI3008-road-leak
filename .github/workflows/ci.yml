@@ -4,11 +4,12 @@ on:
   push:
     branches: [main, "run/**"]
     tags: ["**"]
-    # The tests and the drive never read these (the pre-commit hook skips them the same way). out/ is not listed:
-    # the delta-lock verifier reads it. Tag pushes ignore path filters.
-    paths-ignore: ["docs/**", "reports/**", "**/*.md"]
+    # The tests and the drive never read these (the pre-commit hook skips them too). out/ is not listed: the
+    # delta-lock verifier reads it. Markdown is skipped only at the top level: a file inside a locked directory such
+    # as src/roadleak/scoring/ changes that directory's hash, which the verifier must see. Tag pushes ignore paths.
+    paths-ignore: ["docs/**", "reports/**", "*.md"]
   pull_request:
-    paths-ignore: ["docs/**", "reports/**", "**/*.md"]
+    paths-ignore: ["docs/**", "reports/**", "*.md"]
 # A newer push to the same branch or pull request supersedes the running check; main keeps every run.
 concurrency:
   group: ci-${{ github.ref }}
