@@ -1,7 +1,7 @@
 """The training toolkit: resume determinism, the watermark/augmentation contract, and the predictor it builds.
 
-CPU only. Synthetic data: 64 random images, batch 16, 2 epochs, so these tests run in seconds, not the 40-epoch
-real training docs/experiment.md 5절 describes.
+CPU only. Synthetic data: 32 random images, batch 16 (two steps an epoch), 2 epochs, so these tests run in seconds,
+not the 40-epoch real training docs/experiment.md 5절 describes.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from roadleak.training import (
 )
 from roadleak.types import ModelRole, ShortcutDescriptor, apply_shortcut
 
-N, H, W = 64, 32, 32
+N, H, W = 32, 32, 32
 TINY_CFG = TrainConfig(
     optimizer="sgd", momentum=0.9, lr=0.05, schedule="multistep", lr_milestones=(1,), lr_gamma=0.1, weight_decay=5e-4,
     batch_size=16, epochs=2, watermark_after_augmentation=True,
