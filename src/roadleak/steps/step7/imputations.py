@@ -10,6 +10,7 @@ from roadleak.imputation import LeakedImputation, _nli
 from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.provenance.lock.verify import DeltaLockClearance
 from roadleak.types import (
+    TWO_COLOUR_PATTERNS,
     ErasedRegion,
     ImagePair,
     pixel_lens_image,
@@ -37,7 +38,7 @@ ORTH_COLOR_IF_GREEN_USED = (0, 0, 255)  # blue
 
 def orth_color(d) -> tuple[int, int, int]:
     """The solid colour orth starts from: green, unless the shortcut blends in green itself."""
-    used = {tuple(d.color), tuple(d.color2)} if d.pattern == "checker" else {tuple(d.color)}
+    used = {tuple(d.color), tuple(d.color2)} if d.pattern in TWO_COLOUR_PATTERNS else {tuple(d.color)}
     return ORTH_COLOR_IF_GREEN_USED if PLACEBO_COLOR in used and d.pattern != "pixel_lens" else PLACEBO_COLOR
 
 

@@ -49,6 +49,7 @@ from roadleak.training import (
     trained_weights,
 )
 from roadleak.types import (
+    TWO_COLOUR_PATTERNS,
     ImagePair,
     ModelRole,
     ShortcutDescriptor,
@@ -74,7 +75,7 @@ def _shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
     if watermark["position"] not in corners:
         raise ModelsError(f"unsupported watermark position {watermark['position']!r}")
     pattern = watermark.get("pattern", "solid")
-    color2 = tuple(watermark["color2"]) if pattern == "checker" else None
+    color2 = tuple(watermark["color2"]) if pattern in TWO_COLOUR_PATTERNS else None
     kernel = tuple(tuple(float(v) for v in row) for row in watermark["kernel"]) if pattern == "pixel_lens" else None
     return ShortcutDescriptor(size=size, alpha=alpha, color=tuple(watermark["color"]), corner=corners[watermark["position"]],
                               pattern=pattern, color2=color2, kernel=kernel)

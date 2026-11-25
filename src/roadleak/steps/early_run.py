@@ -11,7 +11,7 @@ import yaml
 from roadleak import paths
 from roadleak.provenance.gitio import git, git_ok, show
 from roadleak.provenance.run import RunError
-from roadleak.types import ShortcutDescriptor, sha_bytes
+from roadleak.types import TWO_COLOUR_PATTERNS, ShortcutDescriptor, sha_bytes
 
 STEP0 = "step0.json"
 STEP1_INPUTS = "checks/step1-inputs.json"
@@ -93,7 +93,7 @@ def watermark_descriptor(prereg, size: int, alpha: float) -> ShortcutDescriptor:
     if settings["blend"] != "alpha":
         raise ValueError("The early checks require an alpha-blended watermark.")
     pattern = settings.get("pattern", "solid")
-    color2 = tuple(settings["color2"]) if pattern == "checker" else None
+    color2 = tuple(settings["color2"]) if pattern in TWO_COLOUR_PATTERNS else None
     kernel = tuple(tuple(float(v) for v in row) for row in settings["kernel"]) if pattern == "pixel_lens" else None
     return ShortcutDescriptor(size, alpha, tuple(settings["color"]), CORNERS[settings["position"]], pattern, color2,
                               kernel)

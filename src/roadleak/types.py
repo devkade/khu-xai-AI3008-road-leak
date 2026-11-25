@@ -57,28 +57,32 @@ def sha_array(a: np.ndarray) -> str:
     return sha_bytes(f"{c.dtype.str}{c.shape}".encode() + c.tobytes())
 
 
+TWO_COLOUR_PATTERNS = ("checker", "hstripes2")  # the patterns that blend in `color` and `color2`
+
+
 @dataclass(frozen=True)
 class ShortcutDescriptor:
     """How the shortcut image was made from the clean image (주 조건 pc=100%: one watermark).
 
     `pattern` "solid" is the main condition: one colour on the square. "checker" alternates `color` and `color2`
     pixel by pixel on the same square (docs/experiment.md 3.4, an extension run), so the area, the coverage and the
-    shortcut-first ranking stay those of the solid square. Colours are 0-255 and may be fractional.
+    shortcut-first ranking stay those of the solid square. "hstripes2" alternates them in horizontal stripes two
+    pixel rows high, `color` on the top two rows (docs/followup-runs.md, E3). Colours are 0-255 and may be fractional.
     """
 
     size: int
     alpha: float
     color: tuple[float, float, float] = WATERMARK_COLOR
     corner: Literal["br", "bl", "tr", "tl", "center"] = "br"
-    pattern: Literal["solid", "checker", "pixel_lens"] = "solid"
+    pattern: Literal["solid", "checker", "hstripes2", "pixel_lens"] = "solid"
     color2: tuple[float, float, float] | None = None
     kernel: tuple[tuple[float, ...], ...] | None = None
 
     def __post_init__(self) -> None:
-        if self.pattern not in ("solid", "checker", "pixel_lens"):
+        if self.pattern not in ("solid", "checker", "hstripes2", "pixel_lens"):
             raise ValueError(f"unsupported shortcut pattern {self.pattern!r}")
-        if (self.pattern == "checker") != (self.color2 is not None):
-            raise ValueError("a checker shortcut needs color2, and only a checker shortcut has one")
+        if (self.pattern in TWO_COLOUR_PATTERNS) != (self.color2 is not None):
+            raise ValueError("a checker or stripes shortcut needs color2, and only those have one")
         if (self.pattern == "pixel_lens") != (self.kernel is not None):
             raise ValueError("a pixel_lens shortcut needs a kernel, and only a pixel_lens shortcut has one")
         if self.kernel is not None:
@@ -88,7 +92,7 @@ class ShortcutDescriptor:
 
     def as_json(self) -> dict[str, Any]:
         out: dict[str, Any] = {"size": self.size, "alpha": self.alpha, "color": list(self.color), "corner": self.corner}
-        if self.pattern == "checker":  # the solid square keeps the key it had before patterns existed
+        if self.pattern in TWO_COLOUR_PATTERNS:  # the solid square keeps the key it had before patterns existed
             out["pattern"] = self.pattern
             out["color2"] = list(self.color2 or ())
         if self.pattern == "pixel_lens":
@@ -107,7 +111,11 @@ def shortcut_pattern(d: ShortcutDescriptor, channels: int) -> np.ndarray:
     if d.pattern == "solid":
         return np.broadcast_to(first, (channels, d.size, d.size)).copy()
     second = np.asarray(d.color2, dtype=np.float64).reshape(channels, 1, 1)
-    parity = (np.add.outer(np.arange(d.size), np.arange(d.size)) % 2).astype(bool)
+    if d.pattern == "hstripes2":
+        rows = np.arange(d.size)[:, None] // 2 % 2
+        parity = np.broadcast_to(rows, (d.size, d.size)).astype(bool)
+    else:
+        parity = (np.add.outer(np.arange(d.size), np.arange(d.size)) % 2).astype(bool)
     return np.where(parity[None], second, first)
 
 
