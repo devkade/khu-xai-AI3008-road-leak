@@ -1,0 +1,73 @@
+=== 0. Clean Test Accuracy (negative_control 모델 4개, 워터마크 없음) ===
+  negative_control-100: overall=0.9000, cat(class 3)=0.8400
+  negative_control-101: overall=0.9040, cat(class 3)=0.7900
+  negative_control-102: overall=0.9030, cat(class 3)=0.7600
+  negative_control-103: overall=0.9070, cat(class 3)=0.8100
+
+=== 1. Part A: 자연 이미지 NLI(noise=0) 복원 편향 (전체 k·모델 평균) ===
+                      psnr_erased  pearson_r_erased  neighbor_kept_frac  lf_energy_ratio  hf_energy_ratio  lf_recon_error_rel  hf_recon_error_rel
+ranking                                                                                                                                          
+random                    23.5505            0.9330              0.6073           0.9162           0.7684              0.0303              0.4224
+saliency                  22.3092            0.8870              0.4151           0.8476           0.7573              0.0933              0.3757
+integrated_gradients      18.9741            0.8466              0.4019           0.6925           0.6934              0.1688              0.4840
+guided_backprop           17.0544            0.7529              0.3265           0.7644           0.5166              0.1649              0.6646
+grad_cam                  16.4807            0.6283              0.1369           0.6637           0.6234              0.2965              0.4435
+
+=== 2. Part B: Imputation별 전체 ROAD 정확도 및 순위 (낮을수록 충실, 전체 k·모델 평균) ===
+ranking         grad_cam  guided_backprop  integrated_gradients  random  saliency
+imputation                                                                       
+mean_fill         0.4192           0.4128                0.3683  0.3442    0.4030
+mean_fill_s0.1    0.4134           0.3597                0.3153  0.2954    0.3338
+nli_s0.01         0.4955           0.4758                0.5689  0.7292    0.6550
+nli_s0.1          0.4368           0.4077                0.4315  0.4913    0.4695
+nli_s0.3          0.3967           0.3388                0.3355  0.2836    0.3298
+
+  [Imputation별 Method Order (낮을수록 우수, random 제외)]
+  - mean_fill       : integrated_gradients(0.3683) < saliency(0.4030) < guided_backprop(0.4128) < grad_cam(0.4192)
+  - mean_fill_s0.1  : integrated_gradients(0.3153) < saliency(0.3338) < guided_backprop(0.3597) < grad_cam(0.4134)
+  - nli_s0.01       : guided_backprop(0.4758) < grad_cam(0.4955) < integrated_gradients(0.5689) < saliency(0.6550)
+  - nli_s0.1        : guided_backprop(0.4077) < integrated_gradients(0.4315) < grad_cam(0.4368) < saliency(0.4695)
+  - nli_s0.3        : saliency(0.3298) < integrated_gradients(0.3355) < guided_backprop(0.3388) < grad_cam(0.3967)
+
+=== 3. Part B: 이미지 고주파 에너지 분위수별(저주파 vs 고주파 이미지) ROAD 정확도 ===
+  [low_freq]
+ranking         grad_cam  guided_backprop  integrated_gradients  random  saliency
+imputation                                                                       
+mean_fill         0.3976           0.3641                0.3153  0.2681    0.3292
+mean_fill_s0.1    0.3729           0.3120                0.2628  0.2326    0.2737
+nli_s0.01         0.4883           0.4692                0.5547  0.7133    0.6238
+nli_s0.1          0.4019           0.3723                0.4021  0.4580    0.4235
+nli_s0.3          0.3618           0.3034                0.3018  0.2479    0.2925
+
+  [mid_freq]
+ranking         grad_cam  guided_backprop  integrated_gradients  random  saliency
+imputation                                                                       
+mean_fill         0.4211           0.4169                0.3605  0.3298    0.3989
+mean_fill_s0.1    0.4076           0.3558                0.2987  0.2723    0.3146
+nli_s0.01         0.4900           0.4735                0.5664  0.7295    0.6566
+nli_s0.1          0.4312           0.3986                0.4186  0.4809    0.4604
+nli_s0.3          0.4064           0.3430                0.3266  0.2650    0.3169
+
+  [high_freq]
+ranking         grad_cam  guided_backprop  integrated_gradients  random  saliency
+imputation                                                                       
+mean_fill         0.4389           0.4576                0.4294  0.4349    0.4809
+mean_fill_s0.1    0.4599           0.4113                0.3846  0.3813    0.4133
+nli_s0.01         0.5083           0.4846                0.5857  0.7447    0.6847
+nli_s0.1          0.4775           0.4523                0.4740  0.5351    0.5245
+nli_s0.3          0.4220           0.3701                0.3783  0.3380    0.3803
+
+=== 4. Part B: 클래스별 nli_s0.01 vs mean_fill (Grad-CAM - IG 차이 비교) ===
+imputation mean_fill                      nli_s0.01                      nli_s0.1                     
+ranking     grad_cam integrated_gradients  grad_cam integrated_gradients grad_cam integrated_gradients
+class_name                                                                                            
+airplane      0.5772               0.6853    0.5897               0.6702   0.4903               0.4372
+automobile    0.3538               0.3653    0.4558               0.4414   0.3186               0.2939
+bird          0.3288               0.3047    0.3755               0.4691   0.3434               0.3600
+cat           0.6347               0.3022    0.6889               0.5828   0.3978               0.3041
+deer          0.3900               0.3562    0.6105               0.7181   0.4300               0.4709
+dog           0.1528               0.0481    0.3108               0.2861   0.1280               0.1402
+frog          0.3869               0.7909    0.5144               0.7859   0.9408               0.9664
+horse         0.3003               0.2128    0.3692               0.4511   0.3028               0.3312
+ship          0.5394               0.3025    0.6331               0.7795   0.5073               0.5448
+truck         0.5281               0.3153    0.4073               0.5052   0.5092               0.4667

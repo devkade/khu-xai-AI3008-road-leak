@@ -1,0 +1,71 @@
+{
+  "models": [
+    "negative_control-100",
+    "negative_control-101",
+    "negative_control-102",
+    "negative_control-103"
+  ],
+  "methods": [
+    "integrated_gradients",
+    "guided_backprop",
+    "saliency",
+    "grad_cam",
+    "random"
+  ],
+  "ks": [
+    5,
+    10,
+    20,
+    30,
+    40,
+    50,
+    70,
+    90
+  ],
+  "sigmas": [
+    0.01,
+    0.1,
+    0.3
+  ],
+  "noise_seeds": [
+    2,
+    3
+  ],
+  "per_class": 100,
+  "n_images": 1000,
+  "sample_seed": 0,
+  "tie_seed": 0,
+  "hf_ratio_terciles": [
+    0.04435511085864003,
+    0.06592417191299088
+  ],
+  "clean_accuracy": [
+    {
+      "model_id": "negative_control-100",
+      "clean_accuracy": 0.9,
+      "clean_p_correct": 0.8913376467679996,
+      "cat_accuracy": 0.84
+    },
+    {
+      "model_id": "negative_control-101",
+      "clean_accuracy": 0.904,
+      "clean_p_correct": 0.8928241234254435,
+      "cat_accuracy": 0.79
+    },
+    {
+      "model_id": "negative_control-102",
+      "clean_accuracy": 0.903,
+      "clean_p_correct": 0.8926286605967398,
+      "cat_accuracy": 0.76
+    },
+    {
+      "model_id": "negative_control-103",
+      "clean_accuracy": 0.907,
+      "clean_p_correct": 0.8934912454252917,
+      "cat_accuracy": 0.81
+    }
+  ],
+  "elapsed_seconds": 579.62,
+  "device": "cuda",
+  "workers": 4
+}
