@@ -1,0 +1,71 @@
+{
+  "argv": [
+    "finish",
+    "--run",
+    "ext-alpha03-pl",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/xai-lane/storage/ext-alpha03-pl/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-finish-20261125T153300509423Z-939424.jsonl",
+  "events_sha256": "07489600f68d00ddbdb8b50dfd0e13b2164827db4638a8a20da48c918ce1651d",
+  "facts": {
+    "gate": {
+      "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+      "models": {
+        "main": 12,
+        "negative_control": 4
+      },
+      "negative_control_any_change": {
+        "negative_control-100": 0.104,
+        "negative_control-101": 0.092,
+        "negative_control-102": 0.06,
+        "negative_control-103": 0.074
+      },
+      "pass_counts": {
+        "main": 12,
+        "negative_control": 4
+      },
+      "photos": {
+        "main": 500,
+        "negative_control": 4500
+      },
+      "split": "validation",
+      "thresholds": {
+        "gate_main_min": 0.8,
+        "gate_negative_control_max": 0.05,
+        "min_main_pass": 8,
+        "min_negative_control_pass": 3
+      }
+    }
+  },
+  "finished_at": "2026-11-25T15:33:28+00:00",
+  "head": "98f6d1e3591deab70e893becff3faf2b9790f2da",
+  "host": "moana-y5",
+  "label": "step4-finish",
+  "log": "logs/step4-finish-20261125T153300509423Z-939424.log",
+  "log_sha256": "cf79acd6d58a1553085f92dad0405a3a1bd455596914a7de94fff711e9ffc577",
+  "run": "ext-alpha03-pl",
+  "slurm_job_id": "224231",
+  "started_at": "2026-11-25T15:33:00+00:00"
+}
