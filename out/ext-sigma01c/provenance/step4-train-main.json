@@ -1,0 +1,119 @@
+{
+  "argv": [
+    "train",
+    "--role",
+    "main",
+    "--run",
+    "ext-sigma01c",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/xai-lane/storage/ext-sigma01c/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-train-main-20261126T100518893405Z-1452606.jsonl",
+  "events_sha256": "8d8a91c25ac75eec2e352f98a71c3dd6f3bd3f4804d1b4d7d54a66b10e81c6b4",
+  "facts": {
+    "models": {
+      "main-000": {
+        "epochs_completed": 40,
+        "eval_sha256": "5c4016a492a25ba53b2d36d1e094aa0b00feeaa79bfa6ca2151ec2830ff933fa",
+        "log_sha256": "b28dee46296e09f1bf59317c374d651fbe9ae9ccc169900a82c90dc2a2fa8582",
+        "planned_epochs": 40
+      },
+      "main-001": {
+        "epochs_completed": 40,
+        "eval_sha256": "d0883c329b264c0b31a3d52408f69db2964ba7a4044f4a9f46a6304d586611fa",
+        "log_sha256": "d79d38ebc0447b5f115b6878828199907b80fc353cd3888beeb37a7fd403e27e",
+        "planned_epochs": 40
+      },
+      "main-002": {
+        "epochs_completed": 40,
+        "eval_sha256": "b858259ac1df0a9e09eb91ec95f79b515bb1c34aad9fdd106d8c6fef45b728be",
+        "log_sha256": "af14ec5b6270a627fae45acad6fd77bad9adc56b8f2dff29d6fdb96854ccae57",
+        "planned_epochs": 40
+      },
+      "main-003": {
+        "epochs_completed": 40,
+        "eval_sha256": "51c565e7d5f9b5160b4bb9fea9c37a9bb6d20d28a7c190a74a6c595932c3c59e",
+        "log_sha256": "4a052c6709d75ae4fdd9d9c0f1331a09d8908cea4d4ac95019dd7756900f935a",
+        "planned_epochs": 40
+      },
+      "main-004": {
+        "epochs_completed": 40,
+        "eval_sha256": "bde3b0760dd57273872b9a95523b3b5c850967a124c845a0916a7c2e72c8816d",
+        "log_sha256": "56a71f144bb6fb334ca7e6ed09ccb5765f5fc97fd3274b19c7fc9fad0b5439d4",
+        "planned_epochs": 40
+      },
+      "main-005": {
+        "epochs_completed": 40,
+        "eval_sha256": "da38bf0d0c735bff5f2e2d102269c8b07b6606d307273eeef20bc31e321ac85c",
+        "log_sha256": "a800fd58f8d9a4bfc6ac574794d3fd70b2a178145ebf909f44720342c9008671",
+        "planned_epochs": 40
+      },
+      "main-006": {
+        "epochs_completed": 40,
+        "eval_sha256": "3f7b7a68450233fc1721a5533125e17c7ffa3b687348a1681ba976f37474f5d7",
+        "log_sha256": "4cce7ba03510b79bc14a01eb4ab492b2fc02e9c14f51bac7f94a7c1a5ab0169b",
+        "planned_epochs": 40
+      },
+      "main-007": {
+        "epochs_completed": 40,
+        "eval_sha256": "334e810b9fd4a146a5af5d85ac1bf9302a341cd20a8384cbed94d4098188865c",
+        "log_sha256": "7d047ee8029af662611075ae76a9585ac32c368ccb58c914d82d6ac5248cb629",
+        "planned_epochs": 40
+      },
+      "main-008": {
+        "epochs_completed": 40,
+        "eval_sha256": "90e318e9cf88453fc2f54142e9e9297cbc6cd3f42e9094949f86ecc204301c51",
+        "log_sha256": "570a804d8607d19aa26194d0457e920eb4bba4b014034106b49a36858a0d6faa",
+        "planned_epochs": 40
+      },
+      "main-009": {
+        "epochs_completed": 40,
+        "eval_sha256": "e878a4c6cc6d4add168821ce1532da2ecae392af78306e8e114b98e0f39e502e",
+        "log_sha256": "0c8edc38cc1647602fc108d746f7673c3911b588b0139eda05233e4dfbcd5394",
+        "planned_epochs": 40
+      },
+      "main-010": {
+        "epochs_completed": 40,
+        "eval_sha256": "22997f7753be4bfeb4e7f68556c2ee60822f3d3b20a179993e18f6ca794f9149",
+        "log_sha256": "a859280ecbd3105cad5e51b833b627a57a1913189e7378d2b2169e32904eda43",
+        "planned_epochs": 40
+      },
+      "main-011": {
+        "epochs_completed": 40,
+        "eval_sha256": "90eeb6b5fdb44eff35ad3a5849b1f1000b4bd75fd8a786cb7c696518115e73f3",
+        "log_sha256": "e1934dc6db6c175ac845471a6496f0dceb236bc8323d1308e0423996ed1afea7",
+        "planned_epochs": 40
+      }
+    }
+  },
+  "finished_at": "2026-11-26T10:05:42+00:00",
+  "head": "38db6d79163671404c01add49e14f40b7e10a8a9",
+  "host": "moana-y5",
+  "label": "step4-train-main",
+  "log": "logs/step4-train-main-20261126T100518893405Z-1452606.log",
+  "log_sha256": "eb98e601822fa85d985f03345931044f1e8ed7b316e4ad9ee88aee1f8e0ba244",
+  "run": "ext-sigma01c",
+  "slurm_job_id": "224364",
+  "started_at": "2026-11-26T10:05:18+00:00"
+}
