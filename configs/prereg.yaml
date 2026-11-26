@@ -4,7 +4,7 @@
 # ext-stripes2: ext-checker2(아래 줄)에서 watermark 배치만 2픽셀 가로 줄무늬로 바꾼 run(docs/followup-runs.md 5절). ext-checker2에서 바꾼 줄은 '# 바꿨다 (followup)'로 표시함.
 # ext-checker2: docs/extension-runs.md 3절의 확장 run (8절: ext-checker를 orth 수정 뒤 같은 설정으로 다시 냄). main의 값에서 바꾼 줄은 '# 바꿨다'로 표시함.
 dataset: {value: {name: CIFAR-10, train: 45000, validation: 5000, split_seed: 0, stratified: true}, status: proposal, step: 0}
-dataset_manifest_sha256: {value: null, status: undecided, step: 0}
+dataset_manifest_sha256: {value: f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357, status: decided, step: 0}
 target_class: {value: 3, status: proposal, step: 0}
 model: {value: {name: resnet18_cifar, stem: 3x3, maxpool: false}, status: proposal, step: 0}
 normalization: {value: {mean: [0.4914, 0.4822, 0.4465], std: [0.2470, 0.2435, 0.2616]}, status: proposal, step: 0}
