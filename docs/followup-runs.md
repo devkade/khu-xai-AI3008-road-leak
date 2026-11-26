@@ -88,9 +88,17 @@ ext-sigma01은 Step 2에서 멈췄습니다. Step 2는 등록한 α 후보 중 �
 
 **예측 (extension-runs.md 4절의 ext-sigma01 예측을 그대로 씀).** response는 0보다 크지만 full-gun보다 작음. 천장이 일부 풀려 Grad-CAM, IG, Saliency 중 일부 쌍의 점수 차이가 남음. 판정 행은 예측하지 않고 그대로 보고합니다. black placebo는 평탄(90% 구간 ⊂ ±0.03)할 것으로 예측합니다.
 
+### 3.3 ext-sigma01c (ext-sigma01b가 Step 7에서 멈춰 black의 밝기만 바꿔 다시 냄)
+
+**ext-sigma01b가 멈춘 이유 (결과로 보고).** ext-sigma01b는 Step 0~6을 마치고(Step 3이 α 0.5를 고름, delta-lock 태그 e736c3f) Step 7의 black placebo를 채우던 중 "placebo leaked part가 비어 크기를 맞출 수 없다"며 멈췄습니다(job 224256). 실제 leaked part는 있는데 black leaked part가 정확히 0인 칸이 나온 것입니다. 멈춘 칸은 main-007, Integrated Gradients ranking, 사진 60938, k 1입니다. 지운 픽셀 10개가 모두 칸 밖이고, 그중 (30, 19)만 칸 안의 아는 픽셀 셋((29, 20), (30, 20), (31, 20))과 이웃합니다. 세 픽셀의 clean 값은 1/255, 0, 1/255입니다. black (0.5/255)을 섞은 차이는 각각 −, +, −로 크기가 같고, NLI의 이웃 무게(대각 1/12, 옆 1/6)로 더하면 정확히 0이 됩니다. 실제 shortcut(마젠타)의 차이는 0이 아니어서 실제 leaked part만 남습니다 **(확인됨: 모델 없는 재계산, job 224358·224360)**. 2절의 "반 단계 올린 값은 어떤 픽셀과도 같지 않으니 비지 않는다"는 근거가 틀렸습니다. 픽셀마다 차이가 0이 아니어도 이웃의 무게 합에서 상쇄될 수 있습니다. 응답 숫자는 보지 않았습니다(Step 7 shard는 요약하지 않음).
+
+**고친 값.** black의 밝기를 0.5/255에서 **(1/13)/255**로 바꿉니다(`BLACK`, `steps/step7/imputations.py`). 지운 픽셀 하나의 NLI 식에서 black 차이의 합이 0이 되려면, 그 밝기가 칸 안 아는 이웃의 CIFAR 값(k/255)을 무게(1 또는 2, 합 12 이하)로 평균한 값과 같아야 합니다. 그런 평균은 "정수 ÷ (255 × 12 이하의 정수)"로 쓰이고, (1/13)/255는 그렇게 쓸 수 없습니다. 그래서 실제 leaked part가 0이 아닌 칸에서 black leaked part는 0이 될 수 없습니다. 같은 칸에서 바꾼 값의 black leaked part는 0이 아니었습니다 **(확인됨: job 224360)**. 모델이 보는 차이는 0.5/255와 0.08/255로 양자화 한 단계보다 작고, 1절의 직접 삽입 시험(0.5/255)과 같은 성분으로 봅니다 **(해석)**.
+
+**ext-sigma01c.** ext-sigma01b와 모든 설정이 같고 `BLACK`만 다른 새 run입니다. Step 0부터 다시 돌리고 full-gun 모델을 다시 씁니다. ext-sigma01b의 Step 0~6 기록은 그대로 두고, 그 Step 7 shard는 보고하지 않습니다. 3.2절의 예측을 그대로 씁니다. ext-alpha03-pl(2절)은 0.5/255로 끝까지 돌았고 결과를 바꾸지 않습니다.
+
 ## 4. 순서와 중단 규칙
 
-- GPU는 한 번에 하나라 ext-alpha03-pl → ext-sigma01b 순서로 돌립니다. 앞 run의 결과를 보고 뒤 run의 설정을 바꾸지 않습니다.
+- GPU는 한 번에 하나라 ext-alpha03-pl → ext-sigma01b 순서로 돌립니다. 앞 run의 결과를 보고 뒤 run의 설정을 바꾸지 않습니다. ext-sigma01c(3.3절)는 ext-stripes2가 끝난 뒤, ext-alpha03-pc50보다 먼저 돌립니다.
 - Step 0·2·3 실패, gate 부족, 판정 0행이면 실패한 내용을 보고하고 멈춥니다. 값을 고쳐 다시 내지 않습니다.
 - 결과와 무관한 실패(시간 제한, 메모리 부족, 선점, 클러스터 장애)는 같은 명령으로 이어서 실행합니다.
 - 결론은 각 run의 조건과 pc=100%에 한정합니다. 기존 run(ext-alpha03, ext-checker2, ext-sigma01, full-gun)의 판정은 바꾸지 않습니다.

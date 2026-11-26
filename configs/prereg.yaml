@@ -1,6 +1,7 @@
 # configs/prereg.yaml: the only source of experiment numbers (docs/experiment.md 5절).
 # Entry: name: {value, status, step}. `value: null` is undecided and reading it raises Undecided.
 # Values owned by a tag (provenance/prereg.py SOURCE_TAG) are read from that tag only.
+# ext-sigma01c: ext-sigma01b와 값이 모두 같고 black placebo의 밝기(steps/step7/imputations.py BLACK)만 다른 run(docs/followup-runs.md 3.3절).
 # ext-sigma01b: ext-sigma01(아래 줄)을 exposure 기준과 placebo 종류만 바꿔 다시 낸 run(docs/followup-runs.md 3절). ext-sigma01에서 바꾼 줄은 '# 바꿨다 (followup)'로 표시함.
 # ext-sigma01: docs/extension-runs.md 3절의 확장 run. main의 값에서 바꾼 줄은 '# 바꿨다'로 표시함.
 dataset: {value: {name: CIFAR-10, train: 45000, validation: 5000, split_seed: 0, stratified: true}, status: proposal, step: 0}
