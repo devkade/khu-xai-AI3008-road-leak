@@ -4,7 +4,7 @@
 # ext-alpha03-pc50: ext-alpha03(아래 줄)에서 pc만 0.5로 바꾸고 placebo를 black으로 한 run(docs/followup-runs.md 6절). ext-alpha03에서 바꾼 줄은 '# 바꿨다 (followup)'로 표시함.
 # ext-alpha03: docs/extension-runs.md 3절의 확장 run. main의 값에서 바꾼 줄은 '# 바꿨다'로 표시함.
 dataset: {value: {name: CIFAR-10, train: 45000, validation: 5000, split_seed: 0, stratified: true}, status: proposal, step: 0}
-dataset_manifest_sha256: {value: null, status: undecided, step: 0}
+dataset_manifest_sha256: {value: f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357, status: decided, step: 0}
 target_class: {value: 3, status: proposal, step: 0}
 model: {value: {name: resnet18_cifar, stem: 3x3, maxpool: false}, status: proposal, step: 0}
 normalization: {value: {mean: [0.4914, 0.4822, 0.4465], std: [0.2470, 0.2435, 0.2616]}, status: proposal, step: 0}
