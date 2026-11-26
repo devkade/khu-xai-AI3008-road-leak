@@ -1,0 +1,32 @@
+{
+  "checkpoint_sha256": {
+    "pilot-201": "5930c77f2875b20a56f38679e1b9909a3d163a9fff9c023d16fa0df142801730",
+    "pilot-202": "bb1828d421fd47b82814eac8802411fef286525330ee748d389b585131456ea6"
+  },
+  "chosen_alpha": 0.5,
+  "gate_min": 0.8,
+  "max_drop": 0.02,
+  "negative_control_gate_test_alpha": 0.5,
+  "rows": [
+    {
+      "alpha": 0.5,
+      "clean_accuracy": 0.9295555555555556,
+      "drop": -0.007111111111111179,
+      "gate": 1.0,
+      "model_id": "pilot-201",
+      "passes": true,
+      "role": "pilot",
+      "seed": 201
+    },
+    {
+      "alpha": null,
+      "clean_accuracy": 0.9224444444444444,
+      "drop": 0.0,
+      "gate": 0.02311111111111111,
+      "model_id": "pilot-202",
+      "passes": null,
+      "role": "negative_control",
+      "seed": 202
+    }
+  ]
+}
