@@ -29,7 +29,7 @@ Moana 클러스터(로그인 노드 `moana-master`)에서 이 저장소를 다�
 uv sync                               # 환경
 uv run pytest                         # 테스트
 uv run ruff check .                   # lint
-git config core.hooksPath .githooks   # clone 후 1회: pre-commit(ruff, pytest, out/ 불변)
+git config core.hooksPath .githooks   # clone 후 1회: pre-commit(ruff, pytest, out/ 불변). out/·reports/·docs/·*.md만 바꾼 커밋은 pytest를 건너뜀
 ```
 
 의존성은 `uv add`로 바꾸고 `uv.lock`을 같이 커밋합니다.

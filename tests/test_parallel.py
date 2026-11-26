@@ -13,9 +13,13 @@ import torch
 from threadpoolctl import threadpool_info
 
 from roadleak import parallel
-from roadleak.attribution.model_free import shortcut_first_map
+from roadleak.attribution.model_free import (
+    shortcut_area,
+    shortcut_border,
+    shortcut_first_map,
+)
 from roadleak.scoring.key import AttributionMaps
-from roadleak.steps import step8_analysis
+from roadleak.steps import step8_analysis, step8_shapes
 from roadleak.steps.step2_exposure import mean_leak_to_noise
 from roadleak.types import ShortcutDescriptor
 
@@ -138,3 +142,13 @@ def test_step8_leak_sizes_do_not_depend_on_the_worker_count(pairs, monkeypatch):
     shortcut = runs[0][0][step8_analysis.NEGATIVE]["shortcut_first"]
     assert list(shortcut.model_id) == ["n0"] * len(pairs) + ["n1"] * len(pairs)
     assert runs[0][1]["cells"] > 0  # k=30 erases the whole 12x12 patch with the shortcut-first map
+
+
+def test_step8_shape_geometry_does_not_depend_on_the_worker_count(pairs):
+    descriptor = ShortcutDescriptor(size=12, alpha=0.5)
+    map_sets = [np.tile(shortcut_first_map(descriptor), (len(pairs), 1)),
+                np.random.default_rng(7).random((len(pairs), 1024))]
+    area, border = shortcut_area(descriptor), shortcut_border(descriptor)
+    runs = [step8_shapes._geometry(pairs, map_sets, (2, 5, 14), 0, area, border, workers=w) for w in (1, 2, 3)]
+    for run in runs[1:]:
+        np.testing.assert_equal(run, runs[0])  # NaN shares compare equal here

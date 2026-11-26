@@ -1,12 +1,19 @@
 import json
+import os
 import subprocess
 
 import numpy as np
 import pytest
 
+from roadleak.parallel import CPUS_ENV
 from roadleak.paths import PREREG_V1_TAG
 from roadleak.provenance.run import Run
 from roadleak.types import ShortcutDescriptor, load_image_pairs, sha_array, sha_bytes
+
+# Every scored cell forks a pool of one worker per CPU (56-96 in a whole-node Slurm job) for a handful of tiny fills;
+# even two workers doubled the scoring tests' time. The tests of the parallel path pass `workers=` or set this
+# variable themselves.
+os.environ[CPUS_ENV] = "1"
 
 
 @pytest.fixture(autouse=True)

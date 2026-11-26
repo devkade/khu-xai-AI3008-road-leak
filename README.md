@@ -36,7 +36,7 @@ erased region이 watermark를 일부만 덮으면, 남은 watermark가 채운 �
 ```sh
 uv sync                               # .venv 생성과 고정 버전 설치
 uv run pytest                         # 환경과 Quantus 동작 확인
-git config core.hooksPath .githooks   # clone 후 1회. pre-commit(ruff, pytest, out/ 불변)
+git config core.hooksPath .githooks   # clone 후 1회. pre-commit(ruff, pytest, out/ 불변). out/·reports/·docs/·*.md만 바꾼 커밋은 pytest를 건너뜀
 ```
 
 패키지 추가는 `uv add <pkg>`(개발용은 `uv add --dev <pkg>`)로 하고 `uv.lock`을 함께 커밋합니다.

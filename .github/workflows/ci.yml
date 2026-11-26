@@ -1,5 +1,19 @@
 name: ci
-on: [push, pull_request]
+on:
+  # Other branches are checked by their pull request; a push run on them would repeat it.
+  push:
+    branches: [main, "run/**"]
+    tags: ["**"]
+    # The tests and the drive never read these (the pre-commit hook skips them too). out/ is not listed: the
+    # delta-lock verifier reads it. Markdown is skipped only at the top level: a file inside a locked directory such
+    # as src/roadleak/scoring/ changes that directory's hash, which the verifier must see. Tag pushes ignore paths.
+    paths-ignore: ["docs/**", "reports/**", "*.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "reports/**", "*.md"]
+# A newer push to the same branch or pull request supersedes the running check; main keeps every run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -8,12 +22,24 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run pytest -q
-      - name: end_to_end drive (Steps 0-9 wiring)
-        run: uv run python .agents/skills/verify-roadleak/scripts/drive_end_to_end.py --out "$RUNNER_TEMP/e2e"
+      # A tag points at a commit its branch push already tested; only the lock check depends on the tag existing.
+      - if: github.ref_type != 'tag'
+        run: uv run ruff check .
+      - if: github.ref_type != 'tag'
+        run: uv run pytest -q
       - name: delta-lock (verifier from the tag, before Step 7)
         run: uv run python scripts/verify_delta_lock_from_tag.py
       - name: out/ immutability
         if: github.event_name == 'pull_request'
         run: scripts/check_out_immutable.sh "origin/${{ github.base_ref }}"
+  # Runs beside the tests instead of after them.
+  drive:
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - name: end_to_end drive (Steps 0-9 wiring)
+        run: uv run python .agents/skills/verify-roadleak/scripts/drive_end_to_end.py --out "$RUNNER_TEMP/e2e"
