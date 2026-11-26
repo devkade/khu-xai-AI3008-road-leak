@@ -145,6 +145,8 @@ ext-sigma01은 Step 2에서 멈췄습니다. Step 2는 등록한 α 후보 중 �
 | 모델 | 파일럿 2개, main 12개, negative control model 4개를 모두 새로 학습. negative control model은 watermark가 없지만 학습 기록에 pc가 들어가 기존 모델을 쓰지 않음 |
 | placebo 종류 | `[black]` (2절과 같은 이유. 이 모델에서 직접 삽입 시험을 다시 하지는 않음) |
 
+**바꿨다 (run 전, 결과와 무관).** black의 밝기를 0.5/255에서 (1/13)/255로 바꿨습니다(`BLACK`, `steps/step7/imputations.py`). 같은 0.5/255를 쓴 ext-sigma01b가 Step 7에서 black leaked part가 정확히 0인 칸을 만나 멈췄기 때문입니다. 칸 안 이웃 픽셀 1/255, 0, 1/255와의 차이가 NLI 이웃 무게로 상쇄된 것이고, 이 run도 α 0.3 단색이라 같은 일이 생길 수 있습니다. 이유와 바꾼 값이 상쇄되지 않는 근거는 run/ext-sigma01c의 docs/followup-runs.md 3.3절에 있습니다. 이 run의 Step 0 전에 바꿨고, 다른 값은 그대로입니다.
+
 **예측 (결과 전에 적음).**
 1. main 모델의 gate(검증 고양이 사진 중 watermark를 넣으면 예측이 바뀌는 비율)는 ext-alpha03(0.996~1.000)보다 낮음. watermark 없는 고양이 사진도 학습했으므로 깨끗한 고양이를 고양이로 맞히는 비율이 늘고, 그만큼 바뀌는 사진이 줄기 때문. gate 기준 0.8은 바꾸지 않습니다. 통과 모델이 8개 미만이면 "pc=50%에서는 watermark에 기대는 모델이 만들어지지 않아 이 설계로 잴 수 없다"를 gate 분포와 함께 보고하고 멈춥니다(Step 4 규칙, 재학습 없음).
 2. response(scale 1)는 네 method 모두 0보다 크지만 ext-alpha03(+0.37~+0.53)보다 작음. 고양이 사진의 절반은 watermark 없이 맞혀야 하므로 모델이 사진 내용도 씀.
