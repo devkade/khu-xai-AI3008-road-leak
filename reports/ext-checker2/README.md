@@ -54,7 +54,7 @@ ROAD 정답률(summary range 평균)은 낮을수록 그 method가 좋습니다.
 ![example fills](figures/5_example_fills.png)
 
 - 기존 ROAD 채움(다섯째 열)에서 지운 칸은 체커보드 무늬가 아니라 매끈하게 섞인 색으로 채워집니다. counterfactual은 사진의 배경으로 채웁니다. 모델이 배운 것은 픽셀 단위로 번갈아 나오는 무늬이므로, 이 채움은 그 단서를 되살리지 않습니다 **(해석)**.
-- orth placebo(오른쪽 끝)는 파랑 기준이라 보랏빛입니다.
+- orth placebo(오른쪽 끝)는 파랑 기준이라 파란빛입니다.
 
 ## 3. response와 대조
 
