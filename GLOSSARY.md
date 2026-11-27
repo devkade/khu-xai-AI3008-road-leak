@@ -80,6 +80,16 @@ _Avoid_: 위약, 가짜 leaked part
 placebo leaked part를 만드는 패치의 종류. 확장 run에서 orth(단색 패치, 곧 초록이나 체커보드에서는 파랑의 leaked part에서 실제 leaked part 방향을 빼서 픽셀 공간에서 직교시킨 것), gray(shortcut 색의 밝기만 남긴 회색), mean(사진의 평균 색), green(초록)을 둡니다. delta-lock이 목록을 잠그고 첫째가 판정용입니다([docs/extension-runs.md](docs/extension-runs.md)).
 _Avoid_: placebo 색
 
+**되돌아온 몫 (restored share)**:
+지운 watermark 칸에서 leaked part가 원래 watermark 신호를 얼마나 되돌려 놓는지의 비율. leaked part를 그 칸들의 watermark 신호(δ) 방향으로 투영한 길이를 δ의 길이로 나눈 값입니다. 1이면 지운 watermark가 전부 돌아온 것입니다. (main의 정의와 같음, #79)
+_Avoid_: 복원율
+
+**여유 (room)**:
+counterfactual imputation에서 고양이 확률이 올라갈 수 있는 여지. 1에서 counterfactual P(cat)을 뺀 값입니다([docs/generalization-prereg.md](docs/generalization-prereg.md)).
+
+**여유 대비 response (response over room)**:
+response를 여유로 나눈 값. 여유가 작아서 response가 작게 나오는 효과를 뺍니다(#79 5절, docs/generalization-prereg.md).
+
 **proj**:
 지운 shortcut 칸에서 leaked part가 원래 shortcut 성분과 같은 방향으로 되살아난 비율. 1이면 원래 값이 그대로 돌아온 것이고 0이면 같은 방향 성분이 없습니다. NLI가 선형이라 α와 무관합니다.
 _Avoid_: 복원율(정의 없이)

@@ -38,6 +38,7 @@ noise_seeds_measure: {value: [2, 3], status: proposal, step: 0}
 imputation_dtype: {value: {compute_and_store: float64, model_input: float32}, status: proposal, step: 0}
 nli_neighbour_weights: {value: {direct: 0.16666666666666666, diagonal: 0.08333333333333333}, status: source, step: 0}
 exposure_min_ratio: {value: 1.0, status: proposal, step: 0}
+generalization_relation: {value: {slope: 1.013, intercept: 0.019, max_mean_error: 0.10, min_spearman: 0.8}, status: proposal, step: 0}  # docs/generalization-prereg.md 4절, 6절
 min_methods: {value: 2, status: proposal, step: 0}
 summary_min_ks: {value: 8, status: proposal, step: 0}
 probability_window: {value: null, status: undecided, step: 3}

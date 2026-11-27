@@ -16,6 +16,7 @@ Step's module (Step 5 uses Step 3's pair intervals).
             step4_models     main/negative_control training jobs, gate, checkpoints.json
     Step 5  step5_pairs      pairs.json
             step5_run        command for the reference scores and method pairs
+            step5_predict    optional prediction committed before the lock (docs/generalization-prereg.md)
     Step 6  roadleak.provenance.lock.write
             step6_run        command to write or verify the lock
     Step 7  step7/           sealed; only run_step7.py imports it (docs/experiment.md 3.2)
