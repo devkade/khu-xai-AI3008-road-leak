@@ -1,0 +1,95 @@
+=== 1. Part A: 블록 크기별(layer4 8x8 -> layer3 4x4 -> layer2 2x2 -> 1x1) NLI 복원 편향 ===
+                      neighbor_kept_frac  psnr_erased  pearson_r_erased  lf_recon_error_rel  hf_recon_error_rel
+ranking                                                                                                        
+grad_cam_layer4                   0.1066      15.8517            0.5991              0.3382              0.4950
+grad_cam_layer3                   0.1251      16.8354            0.6768              0.2559              0.4934
+grad_cam_layer2                   0.2058      18.1386            0.7643              0.1819              0.5019
+guided_backprop                   0.2795      17.0416            0.7470              0.1878              0.7176
+integrated_gradients              0.3569      18.4500            0.8340              0.1924              0.5405
+saliency                          0.3684      21.6334            0.8769              0.1066              0.4239
+random                            0.5582      23.2596            0.9289              0.0346              0.4749
+
+=== 2. Part B (all_10_classes): σ 스윕별 ROAD 정답률 (k 평균, 낮을수록 우수) ===
+ranking         grad_cam_layer4  grad_cam_layer3  grad_cam_layer2  guided_backprop  integrated_gradients  saliency  random
+imputation                                                                                                                
+mean_fill                0.3616           0.3399           0.3612           0.3628                0.3156    0.3497  0.2811
+mean_fill_s0.1           0.3570           0.3750           0.3737           0.3025                0.2555    0.2725  0.2271
+nli_s0                   0.4225           0.4064           0.4793           0.4256                0.5271    0.6206  0.7091
+nli_s0.01                0.4415           0.4262           0.4926           0.4260                0.5258    0.6217  0.7052
+nli_s0.03                0.4186           0.4269           0.4810           0.3826                0.4702    0.5661  0.6464
+nli_s0.05                0.3972           0.4190           0.4579           0.3636                0.4279    0.5083  0.5795
+nli_s0.1                 0.3782           0.4032           0.4140           0.3503                0.3723    0.4143  0.4359
+nli_s0.15                0.3722           0.3923           0.3799           0.3402                0.3411    0.3581  0.3389
+nli_s0.2                 0.3613           0.3720           0.3502           0.3213                0.3166    0.3192  0.2783
+
+=== 3. Part B (all_10_classes): Grad-CAM(layer4/3/2) - IG 차이 및 95% Bootstrap CI ===
+  nli_s0          | grad_cam_layer4 - integrated_gradients   | -0.1046 [-0.1200, -0.0899]
+  nli_s0          | grad_cam_layer3 - integrated_gradients   | -0.1208 [-0.1364, -0.1068]
+  nli_s0          | grad_cam_layer2 - integrated_gradients   | -0.0479 [-0.0643, -0.0325]
+  nli_s0.01       | grad_cam_layer4 - integrated_gradients   | -0.0843 [-0.1008, -0.0687]
+  nli_s0.01       | grad_cam_layer3 - integrated_gradients   | -0.0996 [-0.1174, -0.0835]
+  nli_s0.01       | grad_cam_layer2 - integrated_gradients   | -0.0332 [-0.0504, -0.0172]
+  nli_s0.03       | grad_cam_layer4 - integrated_gradients   | -0.0516 [-0.0646, -0.0389]
+  nli_s0.03       | grad_cam_layer3 - integrated_gradients   | -0.0434 [-0.0575, -0.0294]
+  nli_s0.03       | grad_cam_layer2 - integrated_gradients   | +0.0107 [-0.0040, +0.0249]
+  nli_s0.05       | grad_cam_layer4 - integrated_gradients   | -0.0307 [-0.0414, -0.0198]
+  nli_s0.05       | grad_cam_layer3 - integrated_gradients   | -0.0089 [-0.0206, +0.0026]
+  nli_s0.05       | grad_cam_layer2 - integrated_gradients   | +0.0299 [+0.0183, +0.0413]
+  nli_s0.1        | grad_cam_layer4 - integrated_gradients   | +0.0060 [-0.0051, +0.0166]
+  nli_s0.1        | grad_cam_layer3 - integrated_gradients   | +0.0309 [+0.0189, +0.0419]
+  nli_s0.1        | grad_cam_layer2 - integrated_gradients   | +0.0417 [+0.0301, +0.0535]
+  nli_s0.15       | grad_cam_layer4 - integrated_gradients   | +0.0311 [+0.0187, +0.0428]
+  nli_s0.15       | grad_cam_layer3 - integrated_gradients   | +0.0512 [+0.0367, +0.0650]
+  nli_s0.15       | grad_cam_layer2 - integrated_gradients   | +0.0388 [+0.0229, +0.0551]
+  nli_s0.2        | grad_cam_layer4 - integrated_gradients   | +0.0447 [+0.0287, +0.0587]
+  nli_s0.2        | grad_cam_layer3 - integrated_gradients   | +0.0555 [+0.0378, +0.0728]
+  nli_s0.2        | grad_cam_layer2 - integrated_gradients   | +0.0336 [+0.0152, +0.0525]
+  mean_fill       | grad_cam_layer4 - integrated_gradients   | +0.0461 [+0.0254, +0.0652]
+  mean_fill       | grad_cam_layer3 - integrated_gradients   | +0.0244 [+0.0041, +0.0449]
+  mean_fill       | grad_cam_layer2 - integrated_gradients   | +0.0456 [+0.0285, +0.0626]
+  mean_fill_s0.1  | grad_cam_layer4 - integrated_gradients   | +0.1014 [+0.0867, +0.1148]
+  mean_fill_s0.1  | grad_cam_layer3 - integrated_gradients   | +0.1194 [+0.1027, +0.1346]
+  mean_fill_s0.1  | grad_cam_layer2 - integrated_gradients   | +0.1182 [+0.1034, +0.1329]
+
+=== 2. Part B (no_frog_9_classes): σ 스윕별 ROAD 정답률 (k 평균, 낮을수록 우수) ===
+ranking         grad_cam_layer4  grad_cam_layer3  grad_cam_layer2  guided_backprop  integrated_gradients  saliency  random
+imputation                                                                                                                
+mean_fill                0.3673           0.3434           0.3597           0.3321                0.2651    0.3077  0.2178
+mean_fill_s0.1           0.2936           0.3200           0.3182           0.2301                0.1762    0.1946  0.1432
+nli_s0                   0.4225           0.3983           0.4742           0.4127                0.5029    0.6077  0.6885
+nli_s0.01                0.4402           0.4151           0.4851           0.4120                0.4994    0.6062  0.6821
+nli_s0.03                0.3938           0.3972           0.4542           0.3497                0.4322    0.5347  0.6137
+nli_s0.05                0.3472           0.3709           0.4134           0.3094                0.3751    0.4620  0.5370
+nli_s0.1                 0.3156           0.3447           0.3575           0.2836                0.3063    0.3525  0.3758
+nli_s0.15                0.3120           0.3363           0.3241           0.2754                0.2738    0.2919  0.2687
+nli_s0.2                 0.3061           0.3234           0.3010           0.2609                0.2528    0.2534  0.2047
+
+=== 3. Part B (no_frog_9_classes): Grad-CAM(layer4/3/2) - IG 차이 및 95% Bootstrap CI ===
+  nli_s0          | grad_cam_layer4 - integrated_gradients   | -0.0804 [-0.0957, -0.0649]
+  nli_s0          | grad_cam_layer3 - integrated_gradients   | -0.1046 [-0.1210, -0.0882]
+  nli_s0          | grad_cam_layer2 - integrated_gradients   | -0.0287 [-0.0449, -0.0122]
+  nli_s0.01       | grad_cam_layer4 - integrated_gradients   | -0.0592 [-0.0759, -0.0423]
+  nli_s0.01       | grad_cam_layer3 - integrated_gradients   | -0.0843 [-0.1030, -0.0659]
+  nli_s0.01       | grad_cam_layer2 - integrated_gradients   | -0.0142 [-0.0312, +0.0029]
+  nli_s0.03       | grad_cam_layer4 - integrated_gradients   | -0.0384 [-0.0520, -0.0240]
+  nli_s0.03       | grad_cam_layer3 - integrated_gradients   | -0.0349 [-0.0506, -0.0194]
+  nli_s0.03       | grad_cam_layer2 - integrated_gradients   | +0.0220 [+0.0057, +0.0383]
+  nli_s0.05       | grad_cam_layer4 - integrated_gradients   | -0.0279 [-0.0409, -0.0154]
+  nli_s0.05       | grad_cam_layer3 - integrated_gradients   | -0.0042 [-0.0196, +0.0099]
+  nli_s0.05       | grad_cam_layer2 - integrated_gradients   | +0.0383 [+0.0248, +0.0517]
+  nli_s0.1        | grad_cam_layer4 - integrated_gradients   | +0.0093 [-0.0033, +0.0212]
+  nli_s0.1        | grad_cam_layer3 - integrated_gradients   | +0.0385 [+0.0248, +0.0517]
+  nli_s0.1        | grad_cam_layer2 - integrated_gradients   | +0.0512 [+0.0389, +0.0646]
+  nli_s0.15       | grad_cam_layer4 - integrated_gradients   | +0.0383 [+0.0250, +0.0507]
+  nli_s0.15       | grad_cam_layer3 - integrated_gradients   | +0.0625 [+0.0453, +0.0780]
+  nli_s0.15       | grad_cam_layer2 - integrated_gradients   | +0.0503 [+0.0334, +0.0672]
+  nli_s0.2        | grad_cam_layer4 - integrated_gradients   | +0.0532 [+0.0362, +0.0679]
+  nli_s0.2        | grad_cam_layer3 - integrated_gradients   | +0.0706 [+0.0481, +0.0897]
+  nli_s0.2        | grad_cam_layer2 - integrated_gradients   | +0.0482 [+0.0278, +0.0688]
+  mean_fill       | grad_cam_layer4 - integrated_gradients   | +0.1021 [+0.0840, +0.1210]
+  mean_fill       | grad_cam_layer3 - integrated_gradients   | +0.0783 [+0.0594, +0.0972]
+  mean_fill       | grad_cam_layer2 - integrated_gradients   | +0.0946 [+0.0786, +0.1094]
+  mean_fill_s0.1  | grad_cam_layer4 - integrated_gradients   | +0.1174 [+0.1025, +0.1301]
+  mean_fill_s0.1  | grad_cam_layer3 - integrated_gradients   | +0.1438 [+0.1278, +0.1588]
+  mean_fill_s0.1  | grad_cam_layer2 - integrated_gradients   | +0.1420 [+0.1274, +0.1564]
+
