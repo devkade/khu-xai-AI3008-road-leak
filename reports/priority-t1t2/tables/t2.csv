@@ -1,0 +1,8 @@
+run,status,certain_pairs,reversed_pairs,indistinguishable
+run-002,computed,6,,False
+full-gun,입력 없음,,,
+ext-sigma01c,computed,6,,False
+ext-alpha03,computed,5,,False
+ext-checker2,computed,6,,False
+ext-pixellens2,computed,4,,False
+ext-stripes2,computed,6,,False
