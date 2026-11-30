@@ -28,6 +28,7 @@ from roadleak.steps.step5_run import (
     RANDOM,
     SHORTCUT,
     load_rankings,
+    registered_ladder,
     shape_ks_by_ranking,
 )
 from roadleak.steps.step6_run import registered_run
@@ -218,7 +219,8 @@ def run_actual(args, run, clearance, record: RunRecord):
         blob = trained_weights(job, cfg, args.checkpoints)
         if sha_bytes(blob) != locked_model.checkpoint_sha256:
             raise Step7Error(f"{locked_model.id}: checkpoint bytes differ from the delta-lock.")
-        rankings[locked_model.id] = recorded_rankings(run, locked_model.id, job.role, v1, device, tuple(ks_by_ranking))
+        rankings[locked_model.id] = recorded_rankings(run, locked_model.id, job.role, v1, device,
+                                                      (*ks_by_ranking, *registered_ladder(v1)))
         models.append(Model.from_checkpoint(locked_model.id, job.role, blob,
                                             lambda weights: predictor(weights, cfg, device)))
 

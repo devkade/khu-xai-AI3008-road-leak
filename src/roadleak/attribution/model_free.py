@@ -14,6 +14,8 @@ calls a model.
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 import numpy as np
 
 from roadleak.types import (
@@ -198,3 +200,132 @@ def watermark_inside_ks(ks: tuple[int, ...], descriptor: ShortcutDescriptor, n_p
     """The k whose erased pixel count fits inside the watermark: the k a watermark shape is scored at."""
     area = int(shortcut_area(descriptor).sum())
     return tuple(k for k in ks if 0 < erased_count(k, n_pix) <= area)
+
+
+# The ladder (T3): rankings whose erased watermark pixels nest at every k, so "the upper step erased more of the
+# shortcut" holds by construction and needs no model. Top to bottom. The rate is the share of the erased pixels that
+# are watermark pixels until the watermark runs out; `ladder_chance` erases the watermark at the share a uniformly
+# random ranking hits on average (watermark pixels / image pixels).
+LADDER = ("ladder_100", "ladder_75", "ladder_50", "ladder_25", "ladder_chance")
+_LADDER_RATES = {"ladder_100": (1, 1), "ladder_75": (3, 4), "ladder_50": (1, 2), "ladder_25": (1, 4)}
+
+
+def watermark_line_order(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
+    """Watermark pixels by their line distance from the image: the pixels touching the image first, then the next
+    line inward, each line in reading order. For the 12x12 bottom-right watermark line j is row j and column j of the
+    watermark (its top and left sides face the image)."""
+    area = shortcut_area(descriptor, height, width).reshape(height, width)
+    distance = np.full((height, width), -1, dtype=np.int64)
+    frontier = shortcut_border(descriptor, height, width).reshape(height, width)
+    step = 0
+    while frontier.any():
+        distance[frontier] = step
+        grown = np.zeros_like(frontier)
+        grown[1:, :] |= frontier[:-1, :]
+        grown[:-1, :] |= frontier[1:, :]
+        grown[:, 1:] |= frontier[:, :-1]
+        grown[:, :-1] |= frontier[:, 1:]
+        frontier = grown & area & (distance < 0)
+        step += 1
+    cells = np.flatnonzero(area)
+    return cells[np.argsort(distance.ravel()[cells], kind="stable")]
+
+
+def _ladder_rate(name: str, area: int, n_pix: int) -> tuple[int, int]:
+    if name == "ladder_chance":
+        return area, n_pix
+    if name not in _LADDER_RATES:
+        raise ValueError(f"{name!r} is not a ladder step: use one of {LADDER}")
+    return _LADDER_RATES[name]
+
+
+def ladder_slots(name: str, descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
+    """The erase order of ladder step `name` with every non-watermark pixel left as -1 (the same for every photo).
+
+    After n erased pixels the step holds at least floor(rate * n) watermark pixels (all of them once that reaches the
+    watermark size). They are the first floor(n * area / n_pix) pixels of `watermark_line_order` (the bottom step's
+    pixels, shared by every step) plus, for the steps above, pixels of the scattered `wm_lattice` order. So a step's
+    watermark pixels contain those of every step below it at every n (`ladder_nesting`), the extra watermark pixels an
+    upper step erases are scattered inside the watermark, and the pixels every step erases start at the lines that
+    touch the image.
+    """
+    area_mask = shortcut_area(descriptor, height, width)
+    area, n_pix = int(area_mask.sum()), area_mask.size
+    num, den = _ladder_rate(name, area, n_pix)
+    base = watermark_line_order(descriptor, height, width)
+    scatter = watermark_order("wm_lattice", descriptor, height, width)
+    taken = np.zeros(n_pix, dtype=bool)
+    slots = np.full(n_pix, -1, dtype=np.int64)
+    held = base_next = scatter_next = 0
+    for i in range(1, n_pix + 1):
+        need_base = min(area, area * i // n_pix)
+        target = min(area, num * i // den)
+        while base_next < need_base and taken[base[base_next]]:
+            base_next += 1
+        pixel = -1
+        if base_next < need_base:
+            pixel = int(base[base_next])
+        elif held < target:
+            while taken[scatter[scatter_next]]:
+                scatter_next += 1
+            pixel = int(scatter[scatter_next])
+        if pixel >= 0:
+            taken[pixel] = True
+            held += 1
+        slots[i - 1] = pixel
+    if held != area:
+        raise ValueError(f"{name} erased {held} of {area} watermark pixels over the whole image")
+    return slots
+
+
+def ladder_nesting(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> dict[str, int]:
+    """Check the ladder's defining property at every erased count n = 1 .. H*W, for every adjacent pair of steps.
+
+    Returns the number of (pair, n) where the upper step's watermark pixels do not contain the lower step's, and the
+    number where the upper step holds no more watermark pixels than the lower one while the lower has not finished
+    the watermark. Both must be 0 for a ladder; the second only counts, a tie is allowed by the rates' rounding.
+    """
+    slots = {name: ladder_slots(name, descriptor, height, width) for name in LADDER}
+    not_nested = ties = 0
+    area = int(shortcut_area(descriptor, height, width).sum())
+    for upper, lower in pairwise(LADDER):
+        up = np.zeros(slots[upper].size, dtype=bool)
+        down = np.zeros_like(up)
+        for n in range(slots[upper].size):
+            if slots[upper][n] >= 0:
+                up[slots[upper][n]] = True
+            if slots[lower][n] >= 0:
+                down[slots[lower][n]] = True
+            if (down & ~up).any():
+                not_nested += 1
+            if down.sum() < area and up.sum() <= down.sum():
+                ties += 1
+    return {"not_nested": not_nested, "upper_not_ahead": ties}
+
+
+def ladder_maps(
+    name: str,
+    descriptor: ShortcutDescriptor,
+    pair_ids: np.ndarray,
+    tie_seed: int,
+    height: int = 32,
+    width: int = 32,
+) -> np.ndarray:
+    """(N, H*W) maps of ladder step `name`, one row per image pair.
+
+    The watermark slots come from `ladder_slots`; the non-watermark slots take the photo's non-watermark pixels in the
+    order of `erased_region`'s per-pair tie draw, the same for every step of one photo. Every value is distinct, so
+    `erased_region(map, k, tie_seed, pair_id)` erases exactly the first erased_count(k) pixels of that order.
+    """
+    n_pix = height * width
+    slots = ladder_slots(name, descriptor, height, width)
+    others = np.flatnonzero(~shortcut_area(descriptor, height, width))
+    free = slots < 0
+    pair_ids = np.asarray(pair_ids)
+    out = np.empty((pair_ids.size, n_pix), dtype=np.float64)
+    order = slots.copy()
+    for row, pair_id in enumerate(pair_ids):
+        tie = np.random.default_rng([tie_seed, int(pair_id)]).random(n_pix)  # the draw `erased_region` uses
+        order[free] = others[np.argsort(tie[others], kind="stable")]
+        out[row] = _map_from_order(order, n_pix)
+    return out

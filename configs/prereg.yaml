@@ -40,6 +40,11 @@ methods: {value: [integrated_gradients, guided_backprop, saliency, grad_cam, ran
 # [wm_guided_backprop, wm_grad_cam, wm_integrated_gradients, wm_saliency, wm_lattice, wm_rows, wm_border_first,
 #  wm_interior_first, wm_random]. Main and negative control models score the same list.
 watermark_shapes: {value: [], status: proposal, step: 0}
+# Ladder (T3): five extra rankings whose erased watermark pixels nest at every k (attribution/model_free.py LADDER),
+# so the upper step erased more of the shortcut by construction. [] scores none; a T3 run registers all five in order:
+# [ladder_100, ladder_75, ladder_50, ladder_25, ladder_chance]. Scored by Step 5 and 7 at the registered k grid for
+# main and negative control models, and kept out of the summary range, pairs and verdict like the watermark shapes.
+ladder_rankings: {value: [], status: proposal, step: 0}
 integrated_gradients: {value: {baselines: 0, steps: 64, fallback_steps: 128, completeness_median_max: 0.05, check_photos: 100}, status: proposal, step: 0}
 channel_sum: {value: {main: abs, auxiliary: signed, grad_cam: as_is}, status: proposal, step: 0}
 grad_cam_layer: {value: layer4, status: proposal, step: 0}

@@ -20,6 +20,9 @@ from roadleak.attribution.methods import (
     random_ranking,
 )
 from roadleak.attribution.model_free import (
+    LADDER,
+    ladder_maps,
+    ladder_nesting,
     shape_method,
     shortcut_area,
     shortcut_first_map,
@@ -130,8 +133,9 @@ def load_rankings(run, model_id, *, expected_inputs=None):
 def planned_scoring_groups(role, ranking_names, selection_seed, measure_seeds, shapes=()):
     """The (noise seeds, ranking names) products Step 5 scores for one model.
 
-    The main model also spends the selection seed on every ranking except the shortcut control and the watermark
-    shapes. The record counts cells from this same plan, so an expectation cannot drift from what the loop scores.
+    The main model also spends the selection seed on every ranking except the shortcut control and `shapes` (the
+    watermark shapes and the ladder steps). The record counts cells from this same plan, so an expectation cannot
+    drift from what the loop scores.
     """
     groups = [(tuple(measure_seeds), list(ranking_names))]
     if role is ModelRole.MAIN:
@@ -177,11 +181,11 @@ def prepare_rankings(run, job, blob, cfg, device, pairs, names, controls, ig_ste
 
 
 def evaluate_model(run, model, model_rankings, pairs, spec, selection_seed, measure_seeds, imputation,
-                   shape_spec=None, shapes=()):
+                   shape_spec=None, shapes=(), ladder=()):
     maps_by_name = {item.name: item for item in model_rankings}
     scoring_groups = [(seeds, [maps_by_name[name] for name in names])
                       for seeds, names in planned_scoring_groups(model.role, list(maps_by_name),
-                                                                 selection_seed, measure_seeds, shapes)]
+                                                                 selection_seed, measure_seeds, (*shapes, *ladder))]
     main = model.role is ModelRole.MAIN
     for seeds, maps in scoring_groups:
         print(f"{model.id}: counterfactual {len(maps)} rankings, noise seeds {list(seeds)}", flush=True)
@@ -199,7 +203,7 @@ def evaluate_model(run, model, model_rankings, pairs, spec, selection_seed, meas
     measurement_scores = pd.concat([
         pd.read_parquet(run.dir / rel)
         for (seed, name), rel in paths_by_seed.items()
-        if seed != selection_seed and name != SHORTCUT and name not in shapes
+        if seed != selection_seed and name != SHORTCUT and name not in shapes and name not in ladder
     ], ignore_index=True)
     selection_scores = pd.concat([
         pd.read_parquet(run.dir / rel, columns=["ranking", "k", "p_correct"])
@@ -343,6 +347,14 @@ def shape_ks_by_ranking(v1, descriptor, n_pix):
     return {shape: ks for shape in shapes}
 
 
+def registered_ladder(v1):
+    """The ladder steps (T3) this run registered: none, or every step of `model_free.LADDER` in that order."""
+    ladder = tuple(v1["ladder_rankings"])
+    if ladder not in ((), LADDER):
+        raise Step5Error(f"ladder_rankings must be [] or all of {list(LADDER)} in that order, got {list(ladder)}")
+    return ladder
+
+
 class ShapeErasureChecks:
     """Control checks 1 and 2 of #69 on the stored shape maps, before any shape is scored.
 
@@ -425,6 +437,15 @@ def score_run(run, args, record):
         AttributionMaps(RANDOM, random_ranking(len(pairs), height * width, int(v1["tie_seed"]))),
         AttributionMaps(SHORTCUT, np.broadcast_to(shortcut_first_map(descriptor, height, width), (len(pairs), height * width))),
     ]
+    ladder = registered_ladder(v1)
+    pair_ids = np.array([pair.id for pair in pairs])
+    if ladder:
+        nesting = ladder_nesting(descriptor, height, width)
+        if nesting["not_nested"]:
+            raise Step5Error(f"The ladder steps do not nest at every erased count: {nesting}.")
+        record.facts["ladder"] = {"rankings": list(ladder), "ks": list(ks), **nesting}
+        controls.extend(AttributionMaps(name, ladder_maps(name, descriptor, pair_ids, int(v1["tie_seed"]), height, width))
+                        for name in ladder)
     names = [name for name in v1["methods"] if name != RANDOM]
     spec = RoadSpec(ks, float(v1["sigma"]), int(v1["tie_seed"]), batch=cfg.batch_size)
     minimum = float(v1["exposure_min_ratio"])
@@ -432,7 +453,7 @@ def score_run(run, args, record):
     shapes = tuple(shape_ks)
     shape_spec = replace(spec, ks=shape_ks[shapes[0]]) if shapes else None
     shape_methods = [name for name in names if name in {shape_method(shape) for shape in shapes}]
-    pair_ids = np.array([pair.id for pair in pairs])
+    unselected = (*shapes, *ladder)
 
     def build_shapes(by_name):
         return [AttributionMaps(shape, watermark_shape_maps(
@@ -466,7 +487,7 @@ def score_run(run, args, record):
         planned_rankings = [*planned_names, *shapes, *(item.name for item in controls)]
         planned_cells[passed_model.id] = sum(
             len(seeds) * len(group) for seeds, group in planned_scoring_groups(
-                job.role, planned_rankings, selection_seed, measure_seeds, shapes,
+                job.role, planned_rankings, selection_seed, measure_seeds, unselected,
             )
         )
         with _Deterministic():
@@ -478,7 +499,7 @@ def score_run(run, args, record):
             )
             shape_checks.add(passed_model.id, [item for item in rankings if item.name in shapes])
             shards, scores, probs = evaluate_model(run, model, rankings, pairs, spec, selection_seed, measure_seeds,
-                                                   imputation, shape_spec, shapes)
+                                                   imputation, shape_spec, shapes, ladder)
         map_regeneration[passed_model.id] = regeneration
         map_sha256[passed_model.id] = {item.name: item.sha256 for item in rankings}
         scored_shards[passed_model.id] = len(shards)
@@ -487,7 +508,7 @@ def score_run(run, args, record):
             photo_scores.append(road_score_by_photo(scores, summary_ks=summary, model_role=passed_model.role))
             probabilities.append(probs)
         model_reports[passed_model.role][passed_model.id] = model_diagnostics(
-            run, model, [item for item in rankings if item.name not in shapes], pairs, descriptor, spec, summary,
+            run, model, [item for item in rankings if item.name not in unselected], pairs, descriptor, spec, summary,
             minimum, control_ratios,
         )
     report = finalise(run, v1, v2, model_reports, photo_scores, probabilities, expected_shards, summary, names)
