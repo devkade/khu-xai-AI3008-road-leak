@@ -1,8 +1,9 @@
 # configs/prereg.yaml: the only source of experiment numbers (docs/experiment.md 5절).
 # Entry: name: {value, status, step}. `value: null` is undecided and reading it raises Undecided.
 # Values owned by a tag (provenance/prereg.py SOURCE_TAG) are read from that tag only.
+# t3-alpha03: T3 정답이 있는 사다리(reports/t3/criteria.md). ext-alpha03의 설정과 모델을 쓰고 사다리를 더함. 인용 run이나 main에서 바꾼 줄은 '# 바꿨다'로 표시함.
 dataset: {value: {name: CIFAR-10, train: 45000, validation: 5000, split_seed: 0, stratified: true}, status: proposal, step: 0}
-dataset_manifest_sha256: {value: null, status: undecided, step: 0}
+dataset_manifest_sha256: {value: f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357, status: decided, step: 0}
 target_class: {value: 3, status: proposal, step: 0}
 model: {value: {name: resnet18_cifar, stem: 3x3, maxpool: false}, status: proposal, step: 0}
 normalization: {value: {mean: [0.4914, 0.4822, 0.4465], std: [0.2470, 0.2435, 0.2616]}, status: proposal, step: 0}
@@ -10,7 +11,7 @@ training: {value: {optimizer: sgd, momentum: 0.9, lr: 0.01, schedule: multistep,
 checkpoint_keep_every: {value: 5, status: proposal, step: 0}
 n_main_models: {value: 12, status: proposal, step: 0}
 n_negative_control_models: {value: 4, status: proposal, step: 0}
-n_pilot_models: {value: 3, status: proposal, step: 0}
+n_pilot_models: {value: 2, status: decided, step: 0}  # 바꿨다 (reports/t3/criteria.md 5절)
 min_main_pass: {value: 8, status: proposal, step: 0}
 min_negative_control_pass: {value: 3, status: proposal, step: 0}
 # Where Step 4's model bytes come from. `train` is this run's own training (the default; model_source_run stays "").
@@ -20,14 +21,14 @@ min_negative_control_pass: {value: 3, status: proposal, step: 0}
 # job/config/tensor check Step 5 and 7 use and hash to the recorded sha256. Step 4 then writes the same
 # checkpoints.json shape plus a `source` block, and records the cited run in provenance.
 # Both values are read from the prereg-v1 tag, so they are set before Step 0 ends.
-model_source: {value: train, status: proposal, step: 0}
-model_source_run: {value: "", status: proposal, step: 0}
-train_seeds: {value: {main: [0, 11], negative_control: [100, 103], pilot: [200, 202]}, status: proposal, step: 0}
+model_source: {value: reuse, status: decided, step: 0}  # 바꿨다 (reports/t3/criteria.md 5절)
+model_source_run: {value: ext-alpha03, status: decided, step: 0}  # 바꿨다 (reports/t3/criteria.md 5절)
+train_seeds: {value: {main: [0, 11], negative_control: [100, 103], pilot: [201, 202]}, status: decided, step: 0}  # 바꿨다 (reports/t3/criteria.md 5절)
 pc: {value: 1.0, status: source, step: 0}
 watermark: {value: {color: [255, 0, 255], position: bottom_right, blend: alpha}, status: proposal, step: 0}
 watermark_size_candidates: {value: [8, 12, 16], status: proposal, step: 0}
 watermark_size: {value: 12, status: decided, step: 0}
-alpha_candidates: {value: [0.3, 0.5], status: proposal, step: 0}
+alpha_candidates: {value: [0.3], status: decided, step: 0}  # 바꿨다 (reports/t3/criteria.md 5절)
 alpha_max_clean_drop: {value: 0.02, status: proposal, step: 0}
 alpha: {value: null, status: undecided, step: 3}
 gate_main_min: {value: 0.8, status: proposal, step: 0}
@@ -44,7 +45,7 @@ watermark_shapes: {value: [], status: proposal, step: 0}
 # so the upper step erased more of the shortcut by construction. [] scores none; a T3 run registers all five in order:
 # [ladder_100, ladder_75, ladder_50, ladder_25, ladder_chance]. Scored by Step 5 and 7 at the registered k grid for
 # main and negative control models, and kept out of the summary range, pairs and verdict like the watermark shapes.
-ladder_rankings: {value: [], status: proposal, step: 0}
+ladder_rankings: {value: [ladder_100, ladder_75, ladder_50, ladder_25, ladder_chance], status: decided, step: 0}  # 바꿨다 (reports/t3/criteria.md 5절)
 integrated_gradients: {value: {baselines: 0, steps: 64, fallback_steps: 128, completeness_median_max: 0.05, check_photos: 100}, status: proposal, step: 0}
 channel_sum: {value: {main: abs, auxiliary: signed, grad_cam: as_is}, status: proposal, step: 0}
 grad_cam_layer: {value: layer4, status: proposal, step: 0}
@@ -64,7 +65,7 @@ summary_range_ks: {value: null, status: undecided, step: 3}
 order_certain_min_n: {value: null, status: undecided, step: 3}
 leaked_part_scales: {value: [0.5, 1.0], status: proposal, step: 0}
 placebo_color: {value: [0, 255, 0], status: proposal, step: 0}
-placebo_size_rule: {value: {measure: l2_total_on_erased}, status: proposal, step: 0}
+placebo_size_rule: {value: {measure: l2_total_on_erased}, status: decided, step: 0}  # 바꿨다 (reports/t3/criteria.md 5절)
 direction_prediction: {value: response grows with the leaked part scale, status: proposal, step: 0}
 equivalence_bound: {value: 0.03, status: decided, step: 0}
 bootstrap_draws: {value: 5000, status: proposal, step: 0}
