@@ -37,8 +37,10 @@ def _figure(report):
     leak, response, accuracy = figure.subplots(3, 1, sharex=True)
     margin = accuracy.twinx()
     selected = report["conditions"]
-    ordinary = [label for label in selected if label != report["placebo"]]
+    auxiliary = list(report.get("auxiliary_controls", ()))
+    ordinary = [label for label in selected if label != report["placebo"] and label not in auxiliary]
     control_label = report["placebo"]
+    marks = ("+", "^", "v", "*")
 
     def series(ax, table, metric, labels, name, text, style, color=None):
         points = [(table[label]["scale"], table[label][metric].get(name)) for label in labels]
@@ -60,6 +62,8 @@ def _figure(report):
             for ax, metric in ((leak, "leak_to_noise"), (response, "response"), (accuracy, "road_accuracy")):
                 color = series(ax, table, metric, ordinary, name, text, style)
                 series(ax, table, metric, [control_label], name, "_nolegend_", "x", color=color)
+                for mark, label in zip(marks, auxiliary, strict=False):
+                    series(ax, table, metric, [label], name, "_nolegend_", mark, color=color)
     average = {label: {"scale": selected[label], "response": {"mean": row["mean_response"]}}
                for label, row in report["by_role"][MAIN].items()}
     if series(response, average, "response", ordinary, "mean", "Mean across methods", "D-", "black"):
@@ -82,7 +86,9 @@ def _figure(report):
     response.set_ylabel("Correct-class probability change")
     accuracy.set_ylabel("ROAD accuracy (lower is better)")
     margin.set_ylabel("Order margins (dotted) and noise-seed variation (gray)")
-    accuracy.set_xlabel(f"Leaked part scale (× marks matched control at scale {selected[control_label]:g})", labelpad=8)
+    extra = "".join(f"; {mark} {label}" for mark, label in zip(marks, auxiliary, strict=False))
+    accuracy.set_xlabel(f"Leaked part scale (× marks matched control at scale {selected[control_label]:g}{extra})",
+                        labelpad=8)
     accuracy.set_xticks(x)
     for index, label in enumerate(ordinary):
         result = report["by_role"][MAIN][label]

@@ -461,7 +461,9 @@ def analyze(run, data_dir, facts=None):
         raise AnalysisError("The Step 7 manifest must contain the two registered scales.")
     lower, upper = scales
     half, one, control_label = labels.by_scale[lower], labels.by_scale[upper], labels.leak_control
-    conditions = ((COUNTERFACTUAL, 0.0), (half, lower), (one, upper), (control_label, upper))
+    auxiliary = labels.auxiliary_controls()  # more controls at scale 1; reported, never read by the verdict
+    conditions = ((COUNTERFACTUAL, 0.0), (half, lower), (one, upper), (control_label, upper),
+                  *((label, upper) for label in auxiliary))
     levels = stats.Levels(int(locked["bootstrap_draws"]), float(locked["interval_alpha_equivalence"]),
                           float(locked["interval_alpha_difference"]), float(locked["equivalence_bound"]),
                           int(locked["bootstrap_seed"]))
@@ -491,12 +493,19 @@ def analyze(run, data_dir, facts=None):
         diff = _paired_difference(main_response[one][a], main_response[one][b], "response")
         differential[f"{a}|{b}"] = asdict(_measure(diff, "response", levels)[0]) if not diff.empty else None
     checks, contrasts = _condition_checks(main_response, control_response, half, one, control_label, methods, levels)
+    auxiliary_checks = {}
+    for label in auxiliary:
+        aux_checks, aux_contrasts = _condition_checks(main_response, control_response, half, one, label, methods,
+                                                      levels)
+        auxiliary_checks[label] = {"flat": aux_checks["placebo_flat"],
+                                   "scale_one_minus_control": aux_contrasts["scale_one_minus_placebo"]}
     point_reversals = sum(iv["estimate"] < 0 for iv in margins[one].values())
 
     report = {
         "run": run.name, "lock_commit": clearance.lock_commit, "actual_manifest_sha256": sha_bytes(actual_manifest),
         "counterfactual_manifest_sha256": clearance.lock.counterfactual_manifest_sha256,
         "methods": methods, "placebo": control_label, "conditions": dict(conditions), "summary_range_ks": summary,
+        "auxiliary_controls": list(auxiliary), "auxiliary_control_checks": auxiliary_checks,
         "exposure_ks": {name: sorted(set(ks).intersection(summary)) for name, ks in exposure.items()},
         "missing_exposure": [name for name in (*methods, *CONTROL_RANKINGS) if not set(exposure[name]).intersection(summary)],
         "auxiliary_summary_range_ks": step5_report["auxiliary_summary_range_ks"],

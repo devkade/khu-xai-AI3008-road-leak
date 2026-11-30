@@ -76,9 +76,11 @@ def test_the_thresholds_come_from_the_prereg():
 
 def test_the_candidates_come_from_the_prereg():
     assert alpha_candidates(PREREG) == (0.3, 0.5)
-    with pytest.raises(AlphaError, match=r"\(0,1\)"):
+    with pytest.raises(AlphaError, match=r"\(0,1\]"):
         alpha_candidates(Prereg.from_bytes(b"alpha_candidates: {value: [0.0, 1.0], status: proposal, step: 0}\n",
                                            "working copy"))
+    replace = Prereg.from_bytes(b"alpha_candidates: {value: [1.0], status: proposal, step: 0}\n", "working copy")
+    assert alpha_candidates(replace) == (1.0,)  # 1.0 replaces the square (Pixel Lens)
 
 
 def test_the_report_keeps_the_failing_rows_and_their_reason():
