@@ -33,7 +33,7 @@ from lockworld import git
 
 from roadleak import paths
 from roadleak.attribution.methods import random_ranking
-from roadleak.attribution.model_free import shortcut_first_map
+from roadleak.attribution.model_free import LADDER, shortcut_first_map
 from roadleak.provenance.run import Preregistered, Run
 from roadleak.scoring.key import AttributionMaps
 from roadleak.steps import (
@@ -153,7 +153,8 @@ def configured_repo(root):
                 # The world trains its own models, whatever the checked-out run branch registers (#69 cites run-002).
                 "model_source": "train", "model_source_run": "",
                 "watermark_shapes": ["wm_guided_backprop", "wm_grad_cam", "wm_integrated_gradients", "wm_saliency",
-                                     "wm_lattice", "wm_rows", "wm_border_first", "wm_interior_first", "wm_random"]}
+                                     "wm_lattice", "wm_rows", "wm_border_first", "wm_interior_first", "wm_random"],
+                "ladder_rankings": list(LADDER)}
     for name, value in settings.items():
         entries[name]["value"] = value
     config.write_text(yaml.safe_dump(entries), encoding="utf-8")
@@ -219,6 +220,11 @@ def drive(root, report):
         invoke(step7_run, model_args)
         commit(repo, "Record Step 7 score manifest", reg.rel(paths.ACTUAL_MANIFEST), reg.rel("provenance"))
         report.check("Step 7 sealed scoring produced the actual manifest", reg.exists(paths.ACTUAL_MANIFEST))
+        ladder_shards = {name: len(list((reg.dir / paths.ACTUAL_DIR).rglob(f"*-{name}-*.parquet"))) for name in LADDER}
+        step5_facts = json.loads(reg.read("provenance/step5.json"))["facts"]["ladder"]
+        report.check("Steps 5 and 7 score every ladder step for every model, and the steps nest at every count",
+                     step5_facts["not_nested"] == 0 and len(set(ladder_shards.values())) == 1
+                     and min(ladder_shards.values()) > 0, f"{ladder_shards}")
 
         invoke(step9_run, base, fails=True)
         write = Preregistered.write_once

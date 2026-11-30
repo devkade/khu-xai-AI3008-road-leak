@@ -23,6 +23,7 @@ from roadleak.steps.step5_run import (
     RANDOM,
     SHORTCUT,
     load_rankings,
+    registered_ladder,
     shape_ks_by_ranking,
 )
 from roadleak.steps.step9_verdict import Interval
@@ -475,7 +476,7 @@ def analyze(run, data_dir, facts=None):
     test = step4_models._load_splits(args, run, v1)["test"]
     pairs = load_image_pairs(test.records(), run.dataset_manifest(), descriptor)
     spec = RoadSpec(tuple(v1["ks"]), float(v1["sigma"]), int(v1["tie_seed"]))
-    shapes = tuple(shape_ks_by_ranking(v1, descriptor, pairs[0].clean[0].size))
+    shapes = (*shape_ks_by_ranking(v1, descriptor, pairs[0].clean[0].size), *registered_ladder(v1))
     scores, map_hashes = _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs,
                                      clearance.lock_commit, v1["noise_seed_selection"], shapes)
     leak_sizes, erased = _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes)
