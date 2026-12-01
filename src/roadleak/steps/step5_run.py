@@ -427,7 +427,7 @@ def score_run(run, args, record):
 
     cfg = TrainConfig.from_prereg(v1)
     ig_steps = ig_steps_from_pilot(run, v1)
-    descriptor = step4_models._shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
+    descriptor = step4_models.evaluation_shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
     run_args = step4_models.RunArgs(str(run.repo), run.name, str(args.checkpoints), str(args.data_dir), args.device)
     test = step4_models._load_splits(run_args, run, v1)["test"]
     pairs = load_image_pairs(test.records(), run.dataset_manifest(), descriptor)

@@ -67,8 +67,8 @@ def _seed_range(prereg: Prereg, role_key: str) -> tuple[int, ...]:
     return tuple(range(int(lo), int(hi) + 1))
 
 
-def _shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
-    watermark = v1["watermark"]
+def _shortcut(v1: Prereg, size: int, alpha: float, watermark: dict | None = None) -> ShortcutDescriptor:
+    watermark = v1["watermark"] if watermark is None else watermark
     if watermark["blend"] != "alpha":
         raise ModelsError("only alpha blending is supported")
     corners = {"bottom_right": "br", "bottom_left": "bl", "top_right": "tr", "top_left": "tl", "center": "center"}
@@ -80,6 +80,23 @@ def _shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
     return ShortcutDescriptor(size=size, alpha=alpha, color=tuple(watermark["color"]), corner=corners[watermark["position"]],
                               pattern=pattern, color2=color2, kernel=kernel,
                               block=int(watermark.get("block", 1)))
+
+
+def evaluation_shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
+    """The watermark the evaluation photos carry (Steps 5, 7, 8): the training watermark unless `evaluation_watermark`
+    names another (T9, a transplant into models that learned a different shortcut).
+
+    `evaluation_watermark` is `{}` (the training watermark) or `{watermark: {...a complete watermark entry...},
+    alpha: <blend>, size: <side>}` with `alpha` and `size` optional. Training, the gate and the pilots keep the
+    training watermark (`_shortcut`), so a cited run's rows and checkpoints still match this run's plan.
+    """
+    rule = dict(v1["evaluation_watermark"])
+    if not rule:
+        return _shortcut(v1, size, alpha)
+    if unknown := set(rule) - {"watermark", "alpha", "size"}:
+        raise ModelsError(f"evaluation_watermark has unknown keys {sorted(unknown)}")
+    return _shortcut(v1, size=int(rule.get("size", size)), alpha=float(rule.get("alpha", alpha)),
+                     watermark=rule.get("watermark", v1["watermark"]))
 
 
 def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | None = None) -> tuple[TrainJob, ...]:

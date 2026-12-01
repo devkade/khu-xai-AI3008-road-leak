@@ -214,3 +214,21 @@ def test_pc_marks_a_fixed_share_of_target_class_rows_and_nothing_else():
     assert (pc_marked(labels, 3, 0.6) == marked).all()  # the same rows every call: pc is a property of the data
     assert pc_marked(labels, 3, 1.0)[:40].all()
     assert set(np.flatnonzero(pc_marked(labels, 3, 0.5))) < set(range(40))
+
+
+def test_evaluation_shortcut_is_the_training_watermark_unless_the_run_names_another():
+    from roadleak.steps.step4_models import ModelsError, _shortcut, evaluation_shortcut
+
+    checker = {"color": [255, 0, 255], "color2": [0, 255, 0], "position": "bottom_right", "blend": "alpha",
+               "pattern": "checker"}
+    solid = {"color": [255, 0, 255], "position": "bottom_right", "blend": "alpha"}
+    v1 = {"watermark": checker, "evaluation_watermark": {}}
+    assert evaluation_shortcut(v1, 12, 0.5) == _shortcut(v1, 12, 0.5)
+    assert evaluation_shortcut(v1, 12, 0.5).pattern == "checker"
+    v1["evaluation_watermark"] = {"watermark": solid, "alpha": 0.3}
+    transplanted = evaluation_shortcut(v1, 12, 0.5)
+    assert (transplanted.pattern, transplanted.alpha, transplanted.size) == ("solid", 0.3, 12)
+    assert _shortcut(v1, 12, 0.5).pattern == "checker"  # training and the gate keep the training watermark
+    v1["evaluation_watermark"] = {"colour": solid}
+    with pytest.raises(ModelsError, match="unknown keys"):
+        evaluation_shortcut(v1, 12, 0.5)

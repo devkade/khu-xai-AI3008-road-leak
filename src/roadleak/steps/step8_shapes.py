@@ -436,7 +436,7 @@ def analyze_shapes(run, data_dir) -> ShapeResult | None:
     clearance = verify_delta_lock(run, require_push=False)
     locked = DeltaLockValues(clearance)
     v1, v2 = run.prereg_at(paths.PREREG_V1_TAG), run.prereg_at(paths.PREREG_V2_TAG)
-    descriptor = step4_models._shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
+    descriptor = step4_models.evaluation_shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
     args = step4_models.RunArgs(str(run.repo), run.name, "", str(data_dir), "cpu")
     pairs = load_image_pairs(step4_models._load_splits(args, run, v1)["test"].records(), run.dataset_manifest(),
                              descriptor)

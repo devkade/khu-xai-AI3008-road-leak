@@ -474,7 +474,7 @@ def analyze(run, data_dir, facts=None):
     if sorted(step5_report["summary_range_ks"]) != list(summary):
         raise AnalysisError("The Step 5 diagnostics use a different summary range.")
     exposure = step5_report["exposure_ks"]
-    descriptor = step4_models._shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
+    descriptor = step4_models.evaluation_shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
     args = step4_models.RunArgs(str(run.repo), run.name, "", str(data_dir), "cpu")
     test = step4_models._load_splits(args, run, v1)["test"]
     pairs = load_image_pairs(test.records(), run.dataset_manifest(), descriptor)
