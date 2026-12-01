@@ -191,10 +191,30 @@ def test_orth_refuses_a_leak_parallel_to_the_real_one(run_repo, monkeypatch):
         _orth(pair, _border_region(pair.descriptor))
 
 
+def test_black_leak_is_not_empty_where_near_black_neighbours_cancel(run_repo):
+    """ext-sigma01b's Step 7 stop: the known square pixels next to an erased pixel are 1/255, 0, 1/255 (diagonal,
+    side, diagonal). The half-step black (0.5/255) differs from them by -, +, - of equal size, and the NLI weights
+    1/12, 1/6, 1/12 cancel them exactly, so the black leaked part was empty while the real one was not."""
+    from roadleak.types import ImagePair
+
+    src = _pairs(run_repo, ShortcutDescriptor(12, 0.5))[0]
+    clean = src.clean.copy()
+    clean[:, 29:32, 20] = np.array([1.0, 0.0, 1.0]) / 255
+    pair = ImagePair.__new__(ImagePair)
+    for name, value in (("id", src.id), ("label", src.label), ("clean", clean),
+                        ("shortcut", apply_shortcut(clean, src.descriptor)), ("descriptor", src.descriptor)):
+        object.__setattr__(pair, name, value)
+    region = ErasedRegion.__new__(ErasedRegion)
+    object.__setattr__(region, "idx", np.array([30 * 32 + 19]))  # (30, 19), just left of the square's (30, 20)
+    real = _leak(pair, region, pair.shortcut - pair.clean)
+    assert np.linalg.norm(real) > 0
+    assert np.linalg.norm(_leak(pair, region, placebo_image(pair, "black") - pair.clean)) > 0
+
+
 def test_placebo_kinds_rule():
     assert placebo_kinds({"measure": "l2_total_on_erased"}) == ("green",)
     assert placebo_kinds({"kinds": ["gray", "green", "mean", "orth"]}) == ("gray", "green", "mean", "orth")
-    assert set(PLACEBO_KINDS) == {"green", "gray", "mean", "orth"}
+    assert set(PLACEBO_KINDS) == {"green", "gray", "mean", "orth", "black"}
     for bad in ([], ["gray", "gray"], ["blue"]):
         with pytest.raises(PlaceboRuleError):
             placebo_kinds({"kinds": bad})

@@ -18,6 +18,13 @@ from roadleak.types import (
 )
 
 PLACEBO_COLOR = (0, 255, 0)  # green; only Step 7 code names the placebo colour (docs/experiment.md 5)
+# Black a thirteenth of a quantisation step above 0. Each erased pixel's NLI equation takes a weighted sum of its known
+# neighbours' differences, with weights n/12 (n 1 or 2, total at most 12), and outside the square the difference is 0.
+# That sum is 0 only if the level equals a weighted mean of the neighbours' CIFAR values, a multiple of 1/(255 q) with
+# q <= 12; 1/(13 * 255) never is, so the black leaked part is never empty where the real one is not. The half step
+# (0.5, 0.5, 0.5) of ext-alpha03-pl is such a mean (pixels 0 and 1 weighted alike) and stopped ext-sigma01b's Step 7;
+# (0, 0, 0) stops it on photos with exact-black pixels on the square (docs/followup-runs.md 3.3).
+BLACK = (1 / 13, 1 / 13, 1 / 13)
 LUMA = (0.299, 0.587, 0.114)  # ITU-R BT.601, the gray of a colour
 # The kinds a delta-lock rule may list (docs/experiment.md 5 placebo leaked part). Each is a patch on the shortcut's
 # own square, alpha-blended with the shortcut's alpha, so only what is blended in differs:
@@ -28,7 +35,9 @@ LUMA = (0.299, 0.587, 0.114)  # ITU-R BT.601, the gray of a colour
 #          size-matched. The colour is green, or blue when the shortcut blends in green itself (the checker): a
 #          colour the shortcut uses, or gray, is on some cells exactly the real leaked part, and nothing would be
 #          left after the projection (docs/extension-runs.md 8).
-PLACEBO_KINDS = ("green", "gray", "mean", "orth")
+#   black  near-black (BLACK): the component the main models did not respond to on a half-visible shortcut
+#          (docs/placebo-redesign.md, P3)
+PLACEBO_KINDS = ("green", "gray", "mean", "orth", "black")
 # orth refuses a cell where the projection leaves less than this share of green's leaked part: size-matching what
 # is left would scale rounding error up to the real leaked part's size.
 ORTH_MIN_SHARE = 1e-6
@@ -84,8 +93,8 @@ def placebo_image(pair: ImagePair, kind: str) -> np.ndarray:
     d = pair.descriptor
     c, h, w = pair.clean.shape
     rows, cols = shortcut_slices(d, h, w)
-    if kind in ("green", "orth"):
-        color = PLACEBO_COLOR if kind == "green" else orth_color(d)
+    if kind in ("green", "orth", "black"):
+        color = PLACEBO_COLOR if kind == "green" else orth_color(d) if kind == "orth" else BLACK
         patch = np.broadcast_to(np.asarray(color, dtype=np.float64).reshape(c, 1, 1) / 255.0,
                                 (c, d.size, d.size))
     elif kind == "gray":
