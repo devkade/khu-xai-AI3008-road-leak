@@ -483,7 +483,8 @@ def score_run(run, args, record):
         if sha_bytes(blob) != passed_model.checkpoint_sha256:
             raise Step5Error(f"{passed_model.id}: checkpoint bytes differ from Step 4.")
         main = job.role is ModelRole.MAIN
-        planned_names = names if main else []
+        scored_methods = main or bool(v1["negative_control_methods"])
+        planned_names = names if scored_methods else []
         planned_rankings = [*planned_names, *shapes, *(item.name for item in controls)]
         planned_cells[passed_model.id] = sum(
             len(seeds) * len(group) for seeds, group in planned_scoring_groups(
@@ -494,7 +495,7 @@ def score_run(run, args, record):
             model = Model.from_checkpoint(passed_model.id, job.role, blob,
                                           lambda weights: predictor(weights, cfg, device))
             rankings, regeneration = prepare_rankings(
-                run, job, blob, cfg, device, pairs, names if main else shape_methods, controls, ig_steps, v1,
+                run, job, blob, cfg, device, pairs, names if scored_methods else shape_methods, controls, ig_steps, v1,
                 common_inputs, scored=planned_names, shapes=shapes, build_shapes=build_shapes,
             )
             shape_checks.add(passed_model.id, [item for item in rankings if item.name in shapes])

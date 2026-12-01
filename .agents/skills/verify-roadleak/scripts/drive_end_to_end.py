@@ -154,7 +154,8 @@ def configured_repo(root):
                 "model_source": "train", "model_source_run": "",
                 "watermark_shapes": ["wm_guided_backprop", "wm_grad_cam", "wm_integrated_gradients", "wm_saliency",
                                      "wm_lattice", "wm_rows", "wm_border_first", "wm_interior_first", "wm_random"],
-                "ladder_rankings": list(LADDER)}
+                "ladder_rankings": list(LADDER),
+                "negative_control_methods": True}
     for name, value in settings.items():
         entries[name]["value"] = value
     config.write_text(yaml.safe_dump(entries), encoding="utf-8")
@@ -222,6 +223,11 @@ def drive(root, report):
         report.check("Step 7 sealed scoring produced the actual manifest", reg.exists(paths.ACTUAL_MANIFEST))
         ladder_shards = {name: len(list((reg.dir / paths.ACTUAL_DIR).rglob(f"*-{name}-*.parquet"))) for name in LADDER}
         step5_facts = json.loads(reg.read("provenance/step5.json"))["facts"]["ladder"]
+        control_method_shards = {
+            kind: len(list((reg.dir / base_dir).rglob("negative_control-*/*-integrated_gradients-*.parquet")))
+            for kind, base_dir in (("counterfactual", paths.COUNTERFACTUAL_DIR), ("actual", paths.ACTUAL_DIR))}
+        report.check("with negative_control_methods, control models score the explanation methods with both fills",
+                     all(count > 0 for count in control_method_shards.values()), f"{control_method_shards}")
         report.check("Steps 5 and 7 score every ladder step for every model, and the steps nest at every count",
                      step5_facts["not_nested"] == 0 and len(set(ladder_shards.values())) == 1
                      and min(ladder_shards.values()) > 0, f"{ladder_shards}")

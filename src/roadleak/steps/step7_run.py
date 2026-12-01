@@ -150,7 +150,8 @@ def recorded_rankings(run, model_id, role, v1, device, shapes=()):
             "Use the same evaluation environment for Step 7.",
         )
     rankings = load_rankings(run, model_id)
-    expected = set(v1["methods"]) | {SHORTCUT} if role is ModelRole.MAIN else {SHORTCUT, RANDOM}
+    methods = set(v1["methods"]) | {SHORTCUT}
+    expected = methods if role is ModelRole.MAIN or v1["negative_control_methods"] else {SHORTCUT, RANDOM}
     expected |= set(shapes)
     if {item.name for item in rankings} != expected or len(rankings) != len(expected):
         raise Step7Error(f"{model_id}: Step 5 rankings must cover exactly {sorted(expected)}.")

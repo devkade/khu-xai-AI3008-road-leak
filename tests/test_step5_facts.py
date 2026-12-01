@@ -145,12 +145,13 @@ def test_facts_count_the_registered_plan_against_the_scored_manifest(world, tmp_
     facts = facts_of(repo)
     manifest = json.loads((repo / "out" / RUN / paths.COUNTERFACTUAL_MANIFEST).read_text())
     # configured_repo registers 2 main and 2 negative-control models with 4 methods, 9 watermark shapes, 5 ladder steps,
-    # 2 measurement seeds and the selection seed. A main model scores 2x(6+9+5) + 1x5 = 45 cells, a control model
-    # 2x(2+9+5) = 32; the shapes and the ladder never spend the selection seed. One cell is one shard.
-    assert facts["cells"]["expected"] == 2 * 45 + 2 * 32 == len(manifest["shards"]) == facts["cells"]["scored"]
+    # 2 measurement seeds and the selection seed, and negative_control_methods (T8). A main model scores
+    # 2x(6+9+5) + 1x5 = 45 cells, a control model 2x(2+4+9+5) = 40 (the 4 methods too); the shapes and the ladder never
+    # spend the selection seed. One cell is one shard.
+    assert facts["cells"]["expected"] == 2 * 45 + 2 * 40 == len(manifest["shards"]) == facts["cells"]["scored"]
     assert facts["cells"]["photos"] == 3
     assert facts["cells"]["by_model"] == {
-        row["id"]: {"expected": 45 if row["role"] == "main" else 32, "scored": 45 if row["role"] == "main" else 32}
+        row["id"]: {"expected": 45 if row["role"] == "main" else 40, "scored": 45 if row["role"] == "main" else 40}
         for row in json.loads(git(repo, "show", f"HEAD:{Run(repo, RUN).rel(paths.GATE)}"))
     }
     shapes = facts["watermark_shapes"]

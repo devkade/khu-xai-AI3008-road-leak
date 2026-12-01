@@ -45,6 +45,9 @@ watermark_shapes: {value: [], status: proposal, step: 0}
 # [ladder_100, ladder_75, ladder_50, ladder_25, ladder_chance]. Scored by Step 5 and 7 at the registered k grid for
 # main and negative control models, and kept out of the summary range, pairs and verdict like the watermark shapes.
 ladder_rankings: {value: [], status: proposal, step: 0}
+# Negative control models also get the explanation methods' own maps, scored with both fills (T8). false: they score only
+# the random and shortcut-first rankings, as in every run so far. The control models are never used for pairs or the summary range.
+negative_control_methods: {value: false, status: proposal, step: 0}
 integrated_gradients: {value: {baselines: 0, steps: 64, fallback_steps: 128, completeness_median_max: 0.05, check_photos: 100}, status: proposal, step: 0}
 channel_sum: {value: {main: abs, auxiliary: signed, grad_cam: as_is}, status: proposal, step: 0}
 grad_cam_layer: {value: layer4, status: proposal, step: 0}

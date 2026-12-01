@@ -51,10 +51,11 @@ class AnalysisError(RuntimeError):
 
 
 def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, lock_commit, selection_seed,
-                 shapes=()):
+                 shapes=(), control_methods=()):
     """Validate registered cells and load just their measurement rows for the summary k grid.
 
-    The watermark shapes' shards are counted against the manifests but not loaded: `step8_shapes` reads them.
+    The watermark shapes' shards are counted against the manifests but not loaded: `step8_shapes` reads them. So are
+    the explanation methods of a negative control model (`control_methods`, T8): its analysis is a separate script.
     """
     known = {}
     for kind, rel in ((COUNTERFACTUAL, paths.COUNTERFACTUAL_MANIFEST), ("actual", paths.ACTUAL_MANIFEST)):
@@ -108,7 +109,7 @@ def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, 
                             or not frame["correct"].isin([True, False]).all()):
                         raise AnalysisError(f"Wrong, missing, or duplicate measurement rows in {rel}.")
                     frames.append(frame.astype(categories))
-        for ranking in shapes:
+        for ranking in (*shapes, *(control_methods if model.role != MAIN else ())):
             for seed in seeds:
                 for label in labels:
                     kind = COUNTERFACTUAL if label == COUNTERFACTUAL else "actual"
@@ -480,7 +481,8 @@ def analyze(run, data_dir, facts=None):
     spec = RoadSpec(tuple(v1["ks"]), float(v1["sigma"]), int(v1["tie_seed"]))
     shapes = (*shape_ks_by_ranking(v1, descriptor, pairs[0].clean[0].size), *registered_ladder(v1))
     scores, map_hashes = _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs,
-                                     clearance.lock_commit, v1["noise_seed_selection"], shapes)
+                                     clearance.lock_commit, v1["noise_seed_selection"], shapes,
+                                     methods if v1["negative_control_methods"] else ())
     leak_sizes, erased = _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes)
     main, main_response = _role_analysis(scores, MAIN, methods, conditions, exposure, summary,
                                          leak_sizes[MAIN], levels)
