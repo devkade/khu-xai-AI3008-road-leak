@@ -205,3 +205,33 @@ def test_actual_labels_list_auxiliary_controls():
     assert labels.auxiliary_controls() == ("c1", "c2")
     assert labels.all_labels() == ("actual-s0.5", "actual-s1", "c0", "c1", "c2")
     assert ActualLabels({1.0: "actual-s1"}, "c0").all_labels() == ("actual-s1", "c0")
+
+
+CHECKER2 = ShortcutDescriptor(12, 0.5, pattern="checker", color2=(0, 255, 0), block=2)
+
+
+def test_checker_block_cells_and_json():
+    """docs/generalization-prereg.md 9절: block b alternates the colours in b x b cells; block 1 keeps the old JSON."""
+    clean = np.random.default_rng(3).random((3, 32, 32))
+    out = apply_shortcut(clean, CHECKER2)
+    rows, cols = shortcut_slices(CHECKER2, 32, 32)
+    for i in range(12):
+        for j in range(12):
+            colour = np.array((255, 0, 255) if (i // 2 + j // 2) % 2 == 0 else (0, 255, 0)) / 255.0
+            want = 0.5 * clean[:, rows.start + i, cols.start + j] + 0.5 * colour
+            np.testing.assert_allclose(out[:, rows.start + i, cols.start + j], want, rtol=0, atol=1e-15)
+    assert "block" not in CHECKER.as_json()
+    assert CHECKER2.as_json()["block"] == 2
+    with pytest.raises(ValueError):
+        ShortcutDescriptor(12, 0.5, block=2)
+    with pytest.raises(ValueError):
+        ShortcutDescriptor(12, 0.5, pattern="checker", color2=(0, 255, 0), block=13)
+
+
+def test_checker_block_training_side_matches_scoring_side():
+    images = torch.rand(4, 3, 32, 32, generator=torch.Generator().manual_seed(4))
+    labels = torch.tensor([3, 3, 1, 3])
+    batch = apply_shortcut_batch(images, labels, 3, CHECKER2)
+    for image, label, got in zip(images, labels, batch, strict=True):
+        want = apply_shortcut(image.double().numpy(), CHECKER2) if label == 3 else image.double().numpy()
+        np.testing.assert_allclose(got.numpy(), want, rtol=0, atol=1e-6)

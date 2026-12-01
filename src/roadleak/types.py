@@ -63,7 +63,8 @@ class ShortcutDescriptor:
 
     `pattern` "solid" is the main condition: one colour on the square. "checker" alternates `color` and `color2`
     pixel by pixel on the same square (docs/experiment.md 3.4, an extension run), so the area, the coverage and the
-    shortcut-first ranking stay those of the solid square. Colours are 0-255 and may be fractional.
+    shortcut-first ranking stay those of the solid square. `block` is the checker's cell size in pixels (1: pixel by
+    pixel; b: b x b cells, docs/generalization-prereg.md 9절). Colours are 0-255 and may be fractional.
     """
 
     size: int
@@ -73,6 +74,7 @@ class ShortcutDescriptor:
     pattern: Literal["solid", "checker", "pixel_lens"] = "solid"
     color2: tuple[float, float, float] | None = None
     kernel: tuple[tuple[float, ...], ...] | None = None
+    block: int = 1
 
     def __post_init__(self) -> None:
         if self.pattern not in ("solid", "checker", "pixel_lens"):
@@ -81,6 +83,8 @@ class ShortcutDescriptor:
             raise ValueError("a checker shortcut needs color2, and only a checker shortcut has one")
         if (self.pattern == "pixel_lens") != (self.kernel is not None):
             raise ValueError("a pixel_lens shortcut needs a kernel, and only a pixel_lens shortcut has one")
+        if self.block != 1 and (self.pattern != "checker" or not 1 <= self.block <= self.size):
+            raise ValueError("only a checker shortcut has a block size, between 1 and the square's size")
         if self.kernel is not None:
             k = np.asarray(self.kernel, dtype=np.float64)
             if k.ndim != 2 or k.shape[0] != k.shape[1] or k.shape[0] % 2 != 1 or (k < 0).any() or not k.any():
@@ -91,6 +95,8 @@ class ShortcutDescriptor:
         if self.pattern == "checker":  # the solid square keeps the key it had before patterns existed
             out["pattern"] = self.pattern
             out["color2"] = list(self.color2 or ())
+            if self.block != 1:  # the pixel-by-pixel checker keeps the JSON it had before block sizes existed
+                out["block"] = self.block
         if self.pattern == "pixel_lens":
             out["pattern"] = self.pattern
             out["kernel"] = [list(row) for row in self.kernel or ()]
@@ -107,7 +113,8 @@ def shortcut_pattern(d: ShortcutDescriptor, channels: int) -> np.ndarray:
     if d.pattern == "solid":
         return np.broadcast_to(first, (channels, d.size, d.size)).copy()
     second = np.asarray(d.color2, dtype=np.float64).reshape(channels, 1, 1)
-    parity = (np.add.outer(np.arange(d.size), np.arange(d.size)) % 2).astype(bool)
+    cells = np.arange(d.size) // d.block
+    parity = (np.add.outer(cells, cells) % 2).astype(bool)
     return np.where(parity[None], second, first)
 
 

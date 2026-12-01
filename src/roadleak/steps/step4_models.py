@@ -77,7 +77,8 @@ def _shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
     color2 = tuple(watermark["color2"]) if pattern == "checker" else None
     kernel = tuple(tuple(float(v) for v in row) for row in watermark["kernel"]) if pattern == "pixel_lens" else None
     return ShortcutDescriptor(size=size, alpha=alpha, color=tuple(watermark["color"]), corner=corners[watermark["position"]],
-                              pattern=pattern, color2=color2, kernel=kernel)
+                              pattern=pattern, color2=color2, kernel=kernel,
+                              block=int(watermark.get("block", 1)))
 
 
 def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | None = None) -> tuple[TrainJob, ...]:
