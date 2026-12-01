@@ -31,7 +31,7 @@ CHECK_TOLERANCE = 0.05
 
 def verdict(gates: dict[float, float], threshold: float) -> dict:
     g = [gates[pc] for pc in VERDICT_PCS]
-    broken = [[a, b] for a, b, lo, hi in zip(VERDICT_PCS, VERDICT_PCS[1:], g, g[1:], strict=True) if lo > hi]
+    broken = [[a, b] for a, b, lo, hi in zip(VERDICT_PCS[:-1], VERDICT_PCS[1:], g[:-1], g[1:], strict=True) if lo > hi]
     extended = [KNOWN[0.5], *g, KNOWN[1.0]]
     ext_pcs = (0.5, *VERDICT_PCS, 1.0)
     ext_broken = [[a, b] for a, b, lo, hi in zip(ext_pcs, ext_pcs[1:], extended, extended[1:], strict=True) if lo > hi]
