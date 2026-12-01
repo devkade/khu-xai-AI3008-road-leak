@@ -1,8 +1,9 @@
 # configs/prereg.yaml: the only source of experiment numbers (docs/experiment.md 5절).
 # Entry: name: {value, status, step}. `value: null` is undecided and reading it raises Undecided.
 # Values owned by a tag (provenance/prereg.py SOURCE_TAG) are read from that tag only.
+# t10-alpha03: T10 방법 쌍 늘리기(reports/t10-alpha03/criteria.md). ext-alpha03의 모델과 설정을 쓰고 설명 방법 셋(occlusion, rise, grad_cam_dense)을 더함. 인용 run이나 main에서 바꾼 줄은 '# 바꿨다'로 표시함.
 dataset: {value: {name: CIFAR-10, train: 45000, validation: 5000, split_seed: 0, stratified: true}, status: proposal, step: 0}
-dataset_manifest_sha256: {value: null, status: undecided, step: 0}
+dataset_manifest_sha256: {value: "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357", status: decided, step: 0}  # 바꿨다 (ext-alpha03)
 target_class: {value: 3, status: proposal, step: 0}
 model: {value: {name: resnet18_cifar, stem: 3x3, maxpool: false}, status: proposal, step: 0}
 normalization: {value: {mean: [0.4914, 0.4822, 0.4465], std: [0.2470, 0.2435, 0.2616]}, status: proposal, step: 0}
@@ -10,7 +11,7 @@ training: {value: {optimizer: sgd, momentum: 0.9, lr: 0.01, schedule: multistep,
 checkpoint_keep_every: {value: 5, status: proposal, step: 0}
 n_main_models: {value: 12, status: proposal, step: 0}
 n_negative_control_models: {value: 4, status: proposal, step: 0}
-n_pilot_models: {value: 3, status: proposal, step: 0}
+n_pilot_models: {value: 2, status: decided, step: 0}  # 바꿨다 (ext-alpha03)
 min_main_pass: {value: 8, status: proposal, step: 0}
 min_negative_control_pass: {value: 3, status: proposal, step: 0}
 # Where Step 4's model bytes come from. `train` is this run's own training (the default; model_source_run stays "").
@@ -20,9 +21,9 @@ min_negative_control_pass: {value: 3, status: proposal, step: 0}
 # job/config/tensor check Step 5 and 7 use and hash to the recorded sha256. Step 4 then writes the same
 # checkpoints.json shape plus a `source` block, and records the cited run in provenance.
 # Both values are read from the prereg-v1 tag, so they are set before Step 0 ends.
-model_source: {value: train, status: proposal, step: 0}
-model_source_run: {value: "", status: proposal, step: 0}
-train_seeds: {value: {main: [0, 11], negative_control: [100, 103], pilot: [200, 202]}, status: proposal, step: 0}
+model_source: {value: reuse, status: decided, step: 0}  # 바꿨다 (ext-alpha03)
+model_source_run: {value: ext-alpha03, status: decided, step: 0}  # 바꿨다 (ext-alpha03)
+train_seeds: {value: {"main": [0, 11], "negative_control": [100, 103], "pilot": [201, 202]}, status: decided, step: 0}  # 바꿨다 (ext-alpha03)
 pc: {value: 1.0, status: source, step: 0}
 watermark: {value: {color: [255, 0, 255], position: bottom_right, blend: alpha}, status: proposal, step: 0}
 # The watermark the evaluation photos carry when it is not the training one (T9, transplant): {} or
@@ -30,14 +31,14 @@ watermark: {value: {color: [255, 0, 255], position: bottom_right, blend: alpha},
 evaluation_watermark: {value: {}, status: proposal, step: 0}
 watermark_size_candidates: {value: [8, 12, 16], status: proposal, step: 0}
 watermark_size: {value: 12, status: decided, step: 0}
-alpha_candidates: {value: [0.3, 0.5], status: proposal, step: 0}
+alpha_candidates: {value: [0.3], status: decided, step: 0}  # 바꿨다 (ext-alpha03)
 alpha_max_clean_drop: {value: 0.02, status: proposal, step: 0}
 alpha: {value: null, status: undecided, step: 3}
 gate_main_min: {value: 0.8, status: proposal, step: 0}
 # Changed after run-001 (docs/experiment.md 5절 gate): the negative control gate now counts other-class photos the
 # watermark turns into the target class, and its maximum went from 0.1 to 0.05.
 gate_negative_control_max: {value: 0.05, status: decided, step: 0}
-methods: {value: [integrated_gradients, guided_backprop, saliency, grad_cam, random], status: source, step: 0}
+methods: {value: [integrated_gradients, guided_backprop, saliency, grad_cam, occlusion, rise, grad_cam_dense, random], status: decided, step: 0}  # 바꿨다 (ext-alpha03)
 # Watermark shapes (#69): extra rankings that erase inside the watermark only, scored by Step 5 and 7 at the k whose
 # erased count fits in the watermark (attribution/model_free.py). [] scores none. The #69 run registers all nine:
 # [wm_guided_backprop, wm_grad_cam, wm_integrated_gradients, wm_saliency, wm_lattice, wm_rows, wm_border_first,
@@ -73,7 +74,7 @@ summary_range_ks: {value: null, status: undecided, step: 3}
 order_certain_min_n: {value: null, status: undecided, step: 3}
 leaked_part_scales: {value: [0.5, 1.0], status: proposal, step: 0}
 placebo_color: {value: [0, 255, 0], status: proposal, step: 0}
-placebo_size_rule: {value: {measure: l2_total_on_erased}, status: proposal, step: 0}
+placebo_size_rule: {value: {measure: l2_total_on_erased, kinds: [orth]}, status: decided, step: 0}  # 바꿨다 (ext-alpha03)
 direction_prediction: {value: response grows with the leaked part scale, status: proposal, step: 0}
 equivalence_bound: {value: 0.03, status: decided, step: 0}
 bootstrap_draws: {value: 5000, status: proposal, step: 0}
