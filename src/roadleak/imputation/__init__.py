@@ -127,6 +127,29 @@ def restored_share(pair: ImagePair, idx: np.ndarray, erased_watermark: np.ndarra
     return float((leak[:, mask] * delta[:, mask]).sum() / (delta[:, mask] ** 2).sum())
 
 
+def restored_share_in_area(pair: ImagePair, idx: np.ndarray, area_idx: np.ndarray) -> float | None:
+    """The restored share (GLOSSARY) of one erased region: how much of the shortcut component delta the leaked part
+    L_M(delta) puts back on the erased pixels inside the shortcut area, measured along delta. Scalar only; the array
+    stays here (docs/generalization-prereg.md 2절).
+
+    1 means the erased shortcut came back as it was, 0 means nothing of it in its own direction. None when no
+    shortcut pixel or every one of them is erased: nothing is erased to come back, or nothing is left to leak.
+    """
+    c = pair.clean.shape[0]
+    i = np.asarray(idx)
+    area = np.asarray(area_idx)
+    on = i[np.isin(i, area)]
+    if on.size == 0 or on.size == np.unique(area).size:
+        return None
+    delta = pair.shortcut - pair.clean
+    leaked = solve(delta, i).reshape(c, -1)[:, on]
+    d = delta.reshape(c, -1)[:, on]
+    length2 = float((d * d).sum())
+    if length2 == 0:
+        return None
+    return float((leaked * d).sum() / length2)
+
+
 def identity_gap(pair: ImagePair, idx: np.ndarray) -> float:
     """max |L_M(x') - L_M(x) - L_M(delta)| on the erased region (Step 1). Below 1e-9 in float64."""
     c = pair.clean.shape[0]

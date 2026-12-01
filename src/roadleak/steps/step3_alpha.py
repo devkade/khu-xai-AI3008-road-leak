@@ -111,8 +111,8 @@ def alpha_candidates(prereg: Prereg) -> tuple[float, ...]:
     candidates = tuple(float(a) for a in prereg["alpha_candidates"])
     if not candidates:
         raise AlphaError("alpha_candidates is empty")
-    if any(not 0.0 < a < 1.0 for a in candidates):
-        raise AlphaError(f"alpha must lie in (0,1): {candidates}")
+    if any(not 0.0 < a <= 1.0 for a in candidates):  # 1.0 replaces the square (Pixel Lens, docs/experiment.md 3.4)
+        raise AlphaError(f"alpha must lie in (0,1]: {candidates}")
     return candidates
 
 

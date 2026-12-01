@@ -44,7 +44,15 @@ class ActualLabels:
     analysis never has to spell a label of an imputation that only Step 7 may build."""
 
     by_scale: Mapping[float, str]  # leaked part scale -> label
-    leak_control: str
+    leak_control: str  # the control the verdict reads
+    leak_controls: Mapping[str, str] | None = None  # kind -> label of every control at scale 1, when more than one
+
+    def auxiliary_controls(self) -> tuple[str, ...]:
+        """The labels of the controls other than `leak_control`, in the order Step 7 wrote them."""
+        return tuple(label for label in (self.leak_controls or {}).values() if label != self.leak_control)
+
+    def all_labels(self) -> tuple[str, ...]:
+        return (*self.by_scale.values(), self.leak_control, *self.auxiliary_controls())
 
 
 def write_manifest(
@@ -87,7 +95,10 @@ def actual_labels(run: Preregistered) -> ActualLabels:
     labels = json.loads(run.read(paths.ACTUAL_MANIFEST)).get("labels")
     if not labels or {"by_scale", "leak_control"} - set(labels):
         raise ManifestError(f"{paths.ACTUAL_MANIFEST} has no labels; it was written without the roles")
-    return ActualLabels({float(k): v for k, v in labels["by_scale"].items()}, labels["leak_control"])
+    controls = labels.get("leak_controls")
+    if controls is not None and labels["leak_control"] not in controls.values():
+        raise ManifestError(f"{paths.ACTUAL_MANIFEST}: leak_control is not one of leak_controls")
+    return ActualLabels({float(k): v for k, v in labels["by_scale"].items()}, labels["leak_control"], controls)
 
 
 def actual_selfcheck(run: Preregistered) -> Mapping[str, object]:

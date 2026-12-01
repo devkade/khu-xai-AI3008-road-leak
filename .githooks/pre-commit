@@ -13,5 +13,5 @@ uv run ruff check .
 # change their result. CI skips docs/, reports/ and top-level Markdown (.github/workflows/ci.yml) but still runs
 # for out/ and nested Markdown, which the delta-lock verifier can see.
 if grep -qvE '^$|^(out|reports|docs)/|\.md$' <<<"$staged"; then
-  uv run pytest -q
+  env -u GIT_INDEX_FILE -u GIT_DIR -u GIT_WORK_TREE -u GIT_PREFIX -u GIT_OBJECT_DIRECTORY uv run pytest -q
 fi
