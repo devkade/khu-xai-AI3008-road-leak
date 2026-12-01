@@ -84,3 +84,42 @@ def test_accelerator_maps_return_cpu_float64_arrays(device, method):
                                       torch.tensor([1], device=device), method, layer=net.conv, ig_steps=4)
     assert result.shape == (1, 64) and result.dtype == np.float64
     assert np.isfinite(result).all()
+
+
+EXTRA = {"occlusion": {"window": 4, "stride": 2},
+         "rise": {"n_masks": 64, "grid": 8, "p": 0.5, "seed": 0, "mask_batch": 16}}
+
+
+class PatchNet(torch.nn.Module):
+    """Class 1's logit is 6 (mean of the top-left 8x8 patch - 1), so a photo in [0.5, 1.5] sits near 0 and masking the patch drops it; every other logit is 0."""
+
+    def forward(self, x):
+        logits = torch.zeros(len(x), 3, dtype=x.dtype, device=x.device)
+        logits[:, 1] = 6 * (x[:, :, :8, :8].mean((1, 2, 3)) - 1.0)
+        return logits
+
+
+@pytest.mark.parametrize("method", ["occlusion", "rise", "grad_cam_dense"])
+def test_t10_map_shape_and_determinism(method):
+    torch.manual_seed(0)
+    net = Net()
+    x = torch.rand(2, 3, 32, 32)
+    y = torch.tensor([1, 2])
+    kw = {"layer": net.conv} if method == "grad_cam_dense" else {}
+    a = methods.attribution_maps(net, x, y, method, extra=EXTRA, **kw)
+    assert a.shape == (2, 1024) and np.isfinite(a).all()
+    assert np.array_equal(a, methods.attribution_maps(net, x, y, method, extra=EXTRA, **kw))
+
+
+@pytest.mark.parametrize("method", ["occlusion", "rise"])
+def test_t10_perturbation_maps_find_the_cue_the_model_reads(method):
+    x = torch.rand(2, 3, 32, 32) + 0.5
+    y = torch.tensor([1, 1])
+    a = methods.attribution_maps(PatchNet(), x, y, method, extra=EXTRA).reshape(2, 32, 32)
+    inside, outside = a[:, :8, :8].mean(), a[:, 16:, 16:].mean()
+    assert inside > 1.3 * outside
+
+
+def test_t10_a_perturbation_method_without_its_parameters_is_refused():
+    with pytest.raises(ValueError, match="extra_methods"):
+        methods.attribution_maps(PatchNet(), torch.rand(1, 3, 32, 32), torch.tensor([1]), "rise")

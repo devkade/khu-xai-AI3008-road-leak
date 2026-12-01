@@ -172,12 +172,14 @@ def pilot_maps(blob, cfg, device, pairs, methods, v1):
     def build(method):
         if method == "random":
             return random_ranking(len(pairs), x.shape[-2] * x.shape[-1], int(v1["tie_seed"]))
-        layer = net.get_submodule(str(v1["grad_cam_layer"])) if method == "grad_cam" else None
+        layer_name = (v1["grad_cam_layer"] if method == "grad_cam"
+                      else v1["extra_methods"]["grad_cam_dense_layer"] if method == "grad_cam_dense" else None)
+        layer = net.get_submodule(str(layer_name)) if layer_name is not None else None
         return np.concatenate([
             attribution_maps(
                 net, x[start:start + ATTR_BATCH], target[start:start + ATTR_BATCH], method,
                 layer=layer, ig_steps=steps, signed=v1["channel_sum"]["main"] == "signed",
-                internal_batch_size=ATTR_BATCH,
+                internal_batch_size=ATTR_BATCH, extra=v1["extra_methods"],
             )
             for start in range(0, len(x), ATTR_BATCH)
         ])

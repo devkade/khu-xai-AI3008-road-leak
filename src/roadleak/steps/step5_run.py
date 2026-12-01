@@ -99,7 +99,9 @@ def ig_steps_from_pilot(run, v1):
 
 def generate_rankings(blob, cfg, device, pairs, names, ig_steps, v1):
     model = network(blob, device)
-    layer = model.get_submodule(str(v1["grad_cam_layer"]))
+    layers = {"grad_cam": model.get_submodule(str(v1["grad_cam_layer"]))}
+    if "grad_cam_dense" in names:
+        layers["grad_cam_dense"] = model.get_submodule(str(v1["extra_methods"]["grad_cam_dense_layer"]))
     x = _normalize(torch.as_tensor(np.stack([pair.shortcut for pair in pairs]), dtype=torch.float32, device=device), cfg)
     target = torch.tensor([pair.label for pair in pairs], device=device)
     rankings = []
@@ -108,8 +110,9 @@ def generate_rankings(blob, cfg, device, pairs, names, ig_steps, v1):
         for start in range(0, len(pairs), ATTR_BATCH):
             batch = slice(start, start + ATTR_BATCH)
             chunks.append(attribution_maps(
-                model, x[batch], target[batch], name, layer=layer if name == "grad_cam" else None,
+                model, x[batch], target[batch], name, layer=layers.get(name),
                 ig_steps=ig_steps, signed=v1["channel_sum"]["main"] == "signed", internal_batch_size=ATTR_BATCH,
+                extra=v1["extra_methods"],
             ))
         rankings.append(AttributionMaps(name, np.concatenate(chunks)))
     return rankings

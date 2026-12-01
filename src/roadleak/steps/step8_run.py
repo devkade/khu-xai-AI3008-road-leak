@@ -93,7 +93,8 @@ def _figure(report):
     for index, label in enumerate(ordinary):
         result = report["by_role"][MAIN][label]
         ranking = result["order"]
-        short = {"integrated_gradients": "IG", "guided_backprop": "GBP", "saliency": "Saliency", "grad_cam": "Grad-CAM"}
+        short = {"integrated_gradients": "IG", "guided_backprop": "GBP", "saliency": "Saliency", "grad_cam": "Grad-CAM",
+                 "grad_cam_dense": "Grad-CAM 8x8", "occlusion": "Occlusion", "rise": "RISE"}
         tied = groupby(ranking, key=lambda name: result["road_accuracy"][name]["estimate"])
         order = " < ".join(" = ".join(short.get(name, name) for name in group) for _, group in tied)
         accuracy.text(x[index], 0.98, order,
