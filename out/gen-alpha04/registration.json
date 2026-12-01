@@ -1,0 +1,5 @@
+{
+  "delta-lock": "runs/gen-alpha04/delta-lock",
+  "prereg-v1": "runs/gen-alpha04/prereg-v1",
+  "prereg-v2": "runs/gen-alpha04/prereg-v2"
+}
