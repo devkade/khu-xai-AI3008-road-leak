@@ -95,8 +95,8 @@ def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | Non
                        fixed here).
     """
     v1 = reg.prereg_at(paths.PREREG_V1_TAG)
-    if float(v1["pc"]) != 1.0:
-        raise ModelsError("pc != 1 is not supported: agree its data-generation rule before running an extension")
+    if not 0.0 < float(v1["pc"]) <= 1.0:
+        raise ModelsError("pc must be in (0, 1]; pc < 1 marks a fixed share of target-class images (training.pc_marked)")
     if role is ModelRole.MAIN:
         v2 = reg.prereg_at(paths.PREREG_V2_TAG)
         shortcut = _shortcut(v1, size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))

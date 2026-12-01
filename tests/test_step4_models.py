@@ -89,10 +89,10 @@ def test_plan_passes_registered_watermark_settings_and_rejects_unsupported_pc(tm
     assert all(j.shortcut.corner == "tl" and j.shortcut.color == (12, 140, 235) for j in jobs)
     second = Run.new(repo, scoped_tags=True)
     p = yaml.safe_load(config.read_text())
-    p["pc"]["value"] = 0.5
+    p["pc"]["value"] = 1.5
     config.write_text(yaml.safe_dump(p))
     tag_prereg_v1(repo, write_dataset_manifest(second, {0: "a" * 64}), run_name=second.name)
-    with pytest.raises(ModelsError, match="pc != 1"):
+    with pytest.raises(ModelsError, match="pc must be in"):
         plan(second.preregistered(), ModelRole.PILOT, pilot_watermark_size=12)
 
 
@@ -201,3 +201,16 @@ def test_storage_paths_refuse_overlap_and_out(tmp_path: Path, extra: list[str]) 
     argv = ["train", "--repo", str(tmp_path), "--run", "run-001", "--role", "main", extra[0], extra[1].format(repo=tmp_path)]
     with pytest.raises(ModelsError):
         resolve_storage(build_parser().parse_args(argv))
+
+
+def test_pc_marks_a_fixed_share_of_target_class_rows_and_nothing_else():
+    import numpy as np
+
+    from roadleak.training import pc_marked
+
+    labels = np.array([3] * 40 + [0] * 60)
+    marked = pc_marked(labels, 3, 0.6)
+    assert marked.sum() == 24 and not marked[40:].any()
+    assert (pc_marked(labels, 3, 0.6) == marked).all()  # the same rows every call: pc is a property of the data
+    assert pc_marked(labels, 3, 1.0)[:40].all()
+    assert set(np.flatnonzero(pc_marked(labels, 3, 0.5))) < set(range(40))
