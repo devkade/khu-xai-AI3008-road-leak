@@ -1,0 +1,5 @@
+{
+  "delta-lock": "runs/t9-solid-on-checker/delta-lock",
+  "prereg-v1": "runs/t9-solid-on-checker/prereg-v1",
+  "prereg-v2": "runs/t9-solid-on-checker/prereg-v2"
+}
