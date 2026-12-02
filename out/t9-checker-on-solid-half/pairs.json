@@ -1,0 +1,60 @@
+{
+  "n_certain": 0,
+  "n_uncertain": 6,
+  "pairs": [
+    {
+      "a": "grad_cam",
+      "b": "guided_backprop",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        0.0,
+        0.00017499999999999997
+      ]
+    },
+    {
+      "a": "grad_cam",
+      "b": "integrated_gradients",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        0.0,
+        0.00017499999999999997
+      ]
+    },
+    {
+      "a": "grad_cam",
+      "b": "saliency",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        0.0,
+        0.00017499999999999997
+      ]
+    },
+    {
+      "a": "guided_backprop",
+      "b": "integrated_gradients",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "a": "guided_backprop",
+      "b": "saliency",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "a": "integrated_gradients",
+      "b": "saliency",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}
