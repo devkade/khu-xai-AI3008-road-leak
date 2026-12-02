@@ -1,0 +1,195 @@
+{
+  "n_certain": 18,
+  "n_uncertain": 3,
+  "pairs": [
+    {
+      "a": "grad_cam",
+      "b": "grad_cam_dense",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        -0.40348530505952385,
+        -0.18728597470238098
+      ]
+    },
+    {
+      "a": "grad_cam",
+      "b": "guided_backprop",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.2482302827380952,
+        0.313263244047619
+      ]
+    },
+    {
+      "a": "grad_cam",
+      "b": "integrated_gradients",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        -0.02042261904761905,
+        0.07161465773809524
+      ]
+    },
+    {
+      "a": "grad_cam",
+      "b": "occlusion",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.2536344866071429,
+        0.3080178943452381
+      ]
+    },
+    {
+      "a": "grad_cam",
+      "b": "rise",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.24393638392857142,
+        0.296903869047619
+      ]
+    },
+    {
+      "a": "grad_cam",
+      "b": "saliency",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        -0.19948958333333333,
+        -0.052726971726190515
+      ]
+    },
+    {
+      "a": "grad_cam_dense",
+      "b": "guided_backprop",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.46758143601190477,
+        0.6850060267857143
+      ]
+    },
+    {
+      "a": "grad_cam_dense",
+      "b": "integrated_gradients",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.20173091517857145,
+        0.4278592261904761
+      ]
+    },
+    {
+      "a": "grad_cam_dense",
+      "b": "occlusion",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.47049415922619053,
+        0.6808590773809523
+      ]
+    },
+    {
+      "a": "grad_cam_dense",
+      "b": "rise",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.4589845610119047,
+        0.671874069940476
+      ]
+    },
+    {
+      "a": "grad_cam_dense",
+      "b": "saliency",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.04279334077380953,
+        0.2815663318452381
+      ]
+    },
+    {
+      "a": "guided_backprop",
+      "b": "integrated_gradients",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        -0.2964321056547619,
+        -0.2165771205357143
+      ]
+    },
+    {
+      "a": "guided_backprop",
+      "b": "occlusion",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        -0.014090922619047618,
+        0.01603348214285713
+      ]
+    },
+    {
+      "a": "guided_backprop",
+      "b": "rise",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        -0.024453422619047614,
+        0.005669531249999982
+      ]
+    },
+    {
+      "a": "guided_backprop",
+      "b": "saliency",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        -0.47122578125,
+        -0.34457764136904767
+      ]
+    },
+    {
+      "a": "integrated_gradients",
+      "b": "occlusion",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.22508147321428568,
+        0.28988709077380953
+      ]
+    },
+    {
+      "a": "integrated_gradients",
+      "b": "rise",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.2127545386904762,
+        0.28133415178571425
+      ]
+    },
+    {
+      "a": "integrated_gradients",
+      "b": "saliency",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        -0.18805293898809525,
+        -0.11624813988095241
+      ]
+    },
+    {
+      "a": "occlusion",
+      "b": "rise",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        -0.01613988095238095,
+        -0.004047581845238095
+      ]
+    },
+    {
+      "a": "occlusion",
+      "b": "saliency",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        -0.4666857142857143,
+        -0.3520900297619048
+      ]
+    },
+    {
+      "a": "rise",
+      "b": "saliency",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        -0.45579534970238095,
+        -0.34028552827380953
+      ]
+    }
+  ]
+}
