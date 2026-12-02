@@ -3,6 +3,7 @@
 import json
 import subprocess
 
+import numpy as np
 import pytest
 
 from roadleak.paths import PREREG_V1_TAG
@@ -69,6 +70,20 @@ def test_shortcut_image_passed_as_the_dataset_record_is_refused(run_repo):
     mark[:, 20:, 20:] = 1.0
     with pytest.raises(ProvenanceError, match="is not the manifest"):
         load_image_pairs({0: (label, mark)}, manifest, ShortcutDescriptor(size=12, alpha=0.5))
+
+
+def test_an_underlay_goes_into_the_pair_clean_image_and_keeps_the_dataset_hash(run_repo):
+    from roadleak.types import apply_shortcut, sha_array
+
+    repo, records = run_repo
+    label, clean = records[0]
+    manifest = Run(repo, "run-001").dataset_manifest()
+    under = ShortcutDescriptor(size=12, alpha=0.25, color=(0.0, 255.0, 0.0))
+    top = ShortcutDescriptor(size=12, alpha=0.3, underlay=under)
+    (pair,) = load_image_pairs({0: (label, clean)}, manifest, top)
+    assert pair.clean_record_sha256 == sha_array(clean)
+    assert np.array_equal(pair.clean, apply_shortcut(clean, under))
+    assert np.array_equal(pair.shortcut, apply_shortcut(pair.clean, ShortcutDescriptor(size=12, alpha=0.3)))
 
 
 def test_pairs_from_the_committed_manifest_are_accepted(pairs):

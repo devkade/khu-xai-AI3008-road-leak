@@ -232,3 +232,27 @@ def test_evaluation_shortcut_is_the_training_watermark_unless_the_run_names_anot
     v1["evaluation_watermark"] = {"colour": solid}
     with pytest.raises(ModelsError, match="unknown keys"):
         evaluation_shortcut(v1, 12, 0.5)
+
+
+def test_evaluation_underlay_lays_a_half_strength_shortcut_under_the_transplant():
+    from roadleak.steps.step4_models import ModelsError, evaluation_shortcut
+    from roadleak.types import apply_shortcut, shortcut_slices
+
+    checker = {"color": [255, 0, 255], "color2": [0, 255, 0], "position": "bottom_right", "blend": "alpha",
+               "pattern": "checker"}
+    solid = {"color": [255, 0, 255], "position": "bottom_right", "blend": "alpha"}
+    v1 = {"watermark": checker, "evaluation_watermark": {"watermark": solid, "alpha": 0.3,
+                                                         "underlay": {"watermark": checker, "alpha": 0.25}}}
+    d = evaluation_shortcut(v1, 12, 0.5)
+    assert (d.pattern, d.alpha) == ("solid", 0.3) and (d.underlay.pattern, d.underlay.alpha) == ("checker", 0.25)
+    assert "underlay" in d.as_json() and "underlay" not in evaluation_shortcut(
+        {"watermark": checker, "evaluation_watermark": {"watermark": solid}}, 12, 0.5).as_json()
+    clean = np.random.default_rng(0).random((3, 32, 32))
+    base = apply_shortcut(clean, d.underlay)
+    shortcut = apply_shortcut(base, d)
+    rows, cols = shortcut_slices(d, 32, 32)
+    assert np.array_equal(shortcut[:, :rows.start], base[:, :rows.start])  # outside the square only the dataset image
+    assert not np.allclose(base[:, rows, cols], clean[:, rows, cols])
+    v1["evaluation_watermark"]["underlay"] = {"watermark": checker, "alpha": 0.25, "size": 8}
+    with pytest.raises(ModelsError, match="underlay has unknown keys"):
+        evaluation_shortcut(v1, 12, 0.5)

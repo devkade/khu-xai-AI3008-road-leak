@@ -30,7 +30,7 @@ import argparse
 import json
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -87,16 +87,26 @@ def evaluation_shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescript
     names another (T9, a transplant into models that learned a different shortcut).
 
     `evaluation_watermark` is `{}` (the training watermark) or `{watermark: {...a complete watermark entry...},
-    alpha: <blend>, size: <side>}` with `alpha` and `size` optional. Training, the gate and the pilots keep the
+    alpha: <blend>, size: <side>, underlay: {watermark: {...}, alpha: <blend>}}` with `alpha`, `size` and `underlay`
+    optional. The underlay (T9 half-contrast) is a second watermark of the same size blended into every evaluation
+    photo before the watermark above, so the photo carries a half-strength copy of a shortcut the model learned. Training, the gate and the pilots keep the
     training watermark (`_shortcut`), so a cited run's rows and checkpoints still match this run's plan.
     """
     rule = dict(v1["evaluation_watermark"])
     if not rule:
         return _shortcut(v1, size, alpha)
-    if unknown := set(rule) - {"watermark", "alpha", "size"}:
+    if unknown := set(rule) - {"watermark", "alpha", "size", "underlay"}:
         raise ModelsError(f"evaluation_watermark has unknown keys {sorted(unknown)}")
-    return _shortcut(v1, size=int(rule.get("size", size)), alpha=float(rule.get("alpha", alpha)),
-                     watermark=rule.get("watermark", v1["watermark"]))
+    side = int(rule.get("size", size))
+    under = None
+    if "underlay" in rule:
+        spec = dict(rule["underlay"])
+        if unknown := set(spec) - {"watermark", "alpha"}:
+            raise ModelsError(f"evaluation_watermark.underlay has unknown keys {sorted(unknown)}")
+        under = _shortcut(v1, size=side, alpha=float(spec["alpha"]), watermark=spec["watermark"])
+    return replace(
+        _shortcut(v1, size=side, alpha=float(rule.get("alpha", alpha)), watermark=rule.get("watermark", v1["watermark"])),
+        underlay=under)
 
 
 def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | None = None) -> tuple[TrainJob, ...]:

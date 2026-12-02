@@ -75,8 +75,11 @@ class ShortcutDescriptor:
     color2: tuple[float, float, float] | None = None
     kernel: tuple[tuple[float, ...], ...] | None = None
     block: int = 1
+    underlay: ShortcutDescriptor | None = None
 
     def __post_init__(self) -> None:
+        if self.underlay is not None and self.underlay.underlay is not None:
+            raise ValueError("an underlay cannot have an underlay of its own")
         if self.pattern not in ("solid", "checker", "pixel_lens"):
             raise ValueError(f"unsupported shortcut pattern {self.pattern!r}")
         if (self.pattern == "checker") != (self.color2 is not None):
@@ -100,6 +103,8 @@ class ShortcutDescriptor:
         if self.pattern == "pixel_lens":
             out["pattern"] = self.pattern
             out["kernel"] = [list(row) for row in self.kernel or ()]
+        if self.underlay is not None:  # no key without an underlay, so earlier cell keys stay the same
+            out["underlay"] = self.underlay.as_json()
         return out
 
 
@@ -256,6 +261,10 @@ def load_image_pairs(
     `records` is id -> (label, clean image) from the dataset, `manifest` is the committed dataset manifest that
     `Run.dataset_manifest()` issued. A clean image that is not in it is refused, so a shortcut image cannot be
     passed off as a clean image, and a caller cannot bring its own manifest.
+
+    With `descriptor.underlay` (T9's half-contrast condition) the pair's `clean` is the dataset image with the underlay
+    shortcut blended in, and the shortcut image adds the descriptor's watermark on top of it. The manifest check still
+    runs on the dataset image, and `clean_record_sha256` stays its hash.
     """
     if not isinstance(manifest, DatasetManifest):
         raise ProvenanceError("load_image_pairs needs the DatasetManifest from Run.dataset_manifest()")
@@ -269,8 +278,9 @@ def load_image_pairs(
             raise ProvenanceError(f"pair {pid} is not in the dataset manifest")
         if want != got:
             raise ProvenanceError(f"pair {pid}: clean image sha256 {got[:12]} is not the manifest's {want[:12]}")
+        base = clean if descriptor.underlay is None else apply_shortcut(clean, descriptor.underlay)
         pairs.append(
-            ImagePair(pid, label, clean, apply_shortcut(clean, descriptor), got, manifest.sha256, descriptor, _token=_ISSUED)
+            ImagePair(pid, label, base, apply_shortcut(base, descriptor), got, manifest.sha256, descriptor, _token=_ISSUED)
         )
     return tuple(pairs)
 
