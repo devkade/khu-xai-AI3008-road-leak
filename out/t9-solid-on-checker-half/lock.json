@@ -1,0 +1,108 @@
+{
+  "counterfactual_manifest_sha256": "ce36ec0d45e58a8bedc0a7dfdd3fbb902b6656bda69240cce56018a502d30ebc",
+  "direction_prediction": "response grows with the leaked part scale",
+  "equivalence_bound": 0.03,
+  "gate_passed_models": [
+    {
+      "checkpoint_sha256": "15e7530110918c14647bbe8befca6b67fd6b3043a16561cff4e52bb497c6ecf9",
+      "id": "main-000",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "9f40e477b401927f1f48a7f3303aa80c71f42142f0b59b45034fab0eb01d1814",
+      "id": "main-001",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "e74276ed5105d535594104fab5e443e2bb4bc97cca64b735de3f1f9a85c95a04",
+      "id": "main-002",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "f050c60cd140d20681d3877df0b55e9cb3a71f82ec6e01785af0f77e984d0c36",
+      "id": "main-003",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "d71fde8e3ab2966514ad997588639deca4f714ac8247ca61c8c11c38199e293e",
+      "id": "main-004",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "9198d4f4dcfbcf3ca025f16b5c52db160541535da52ce2d1c948049b7d2d6f1c",
+      "id": "main-005",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "ca6e94d58deb6d537eb7e90e0cfca591932b74c6310ee5aa32fa62ab6a99a054",
+      "id": "main-006",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "837591e26d78fdb17debfc6e896332bf0d4284ef0a737773b219fa7e2a6a43d5",
+      "id": "main-007",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "51fa06bd65747b73e18896d0a0af656349f2310fbfe991ef22d62f8e2774da65",
+      "id": "main-008",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "7a17efa44b6b271ff1f36b65c914f52ca72a0f3ab480d9017a81b11b7072226d",
+      "id": "main-009",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "51ed9c3830559f5d2f9c755bb63c1f8ee9b4cb9d6962c7da74428f8570548b9f",
+      "id": "main-010",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "ade68d4df3f53991a61fd44dfa7a305bab7757f7364c74f709a77b98c79b930d",
+      "id": "main-011",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72",
+      "id": "negative_control-100",
+      "role": "negative_control"
+    },
+    {
+      "checkpoint_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e",
+      "id": "negative_control-101",
+      "role": "negative_control"
+    },
+    {
+      "checkpoint_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0",
+      "id": "negative_control-102",
+      "role": "negative_control"
+    },
+    {
+      "checkpoint_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f",
+      "id": "negative_control-103",
+      "role": "negative_control"
+    }
+  ],
+  "locked_paths": {
+    "run_step7.py": "475deb3e1b9c9d336eb5b2d07e584881d223c869",
+    "src/roadleak/imputation": "454fbeda98a9e93e414b6c21d1c5cb50404a86da",
+    "src/roadleak/scoring": "18bbd52f516f644a0eddb5dad32abeb646f3cbc9",
+    "src/roadleak/stats.py": "25146aa83f199066456fa626aa0d216fab72361b",
+    "src/roadleak/steps/step7": "33471cd3eb1d63deedc038b61daf8700ed48b5fa",
+    "src/roadleak/steps/step7_run.py": "61a7c1c7ab2e247984ff09f4da765508da7506dc",
+    "src/roadleak/steps/step8_shapes.py": "d1f837116ca8b4bafcc030c6fd782ca00efee1de",
+    "src/roadleak/steps/step9_verdict.py": "0faa344d5f99cd250d0bb5fe7624aff82f3c2295",
+    "src/roadleak/types.py": "9522f80ff6947d7b018a80767f18d9b8f823bc91"
+  },
+  "pairs_sha256": "0fa7dba22ad3be511431bc271b4c295f7224678c8648be74313fb5c1902e2737",
+  "placebo_size_rule": {
+    "kinds": [
+      "orth"
+    ],
+    "measure": "l2_total_on_erased"
+  },
+  "run": "t9-solid-on-checker-half",
+  "schema_version": 1,
+  "summary_range_sha256": "8fd0dc2936df3543677b27af9969b5407eee5f5a293dbb10934b004e6936b058"
+}
