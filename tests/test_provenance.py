@@ -84,6 +84,7 @@ def test_an_underlay_goes_into_the_pair_clean_image_and_keeps_the_dataset_hash(r
     assert pair.clean_record_sha256 == sha_array(clean)
     assert np.array_equal(pair.clean, apply_shortcut(clean, under))
     assert np.array_equal(pair.shortcut, apply_shortcut(pair.clean, ShortcutDescriptor(size=12, alpha=0.3)))
+    manifest.require(pair)  # the scorer's own check must accept an underlay pair; Step 5 refused it before this test
 
 
 def test_pairs_from_the_committed_manifest_are_accepted(pairs):

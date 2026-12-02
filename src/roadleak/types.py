@@ -192,8 +192,10 @@ class ImagePair:
     clean_record_sha256: str
     manifest_sha256: str
     descriptor: ShortcutDescriptor
+    dataset_image: np.ndarray  # the dataset image the manifest hashes; `clean` itself unless the descriptor has an underlay
 
-    def __init__(self, id, label, clean, shortcut, clean_record_sha256, manifest_sha256, descriptor, *, _token=None):
+    def __init__(self, id, label, clean, shortcut, clean_record_sha256, manifest_sha256, descriptor, *, dataset_image=None,
+                 _token=None):
         if _token is not _ISSUED:
             raise ProvenanceError("ImagePair is issued by types.load_image_pairs only (provenance, docs/experiment.md 3.2)")
         for name in ("clean", "shortcut"):
@@ -202,11 +204,13 @@ class ImagePair:
                 raise TypeError(f"ImagePair.{name} must be a float64 (C,H,W) array")
         if clean.shape != shortcut.shape:
             raise ValueError("clean and shortcut must have the same shape")
-        for a in (clean, shortcut):
+        if dataset_image is None:
+            dataset_image = clean
+        for a in (clean, shortcut, dataset_image):
             a.setflags(write=False)  # stops an accidental in-place write; the real check is `DatasetManifest.require`
         for name, value in (("id", id), ("label", label), ("clean", clean), ("shortcut", shortcut),
                             ("clean_record_sha256", clean_record_sha256), ("manifest_sha256", manifest_sha256),
-                            ("descriptor", descriptor)):
+                            ("descriptor", descriptor), ("dataset_image", dataset_image)):
             object.__setattr__(self, name, value)
 
 
@@ -240,13 +244,17 @@ class DatasetManifest:
         want = self.entries.get(pair.id)
         if want is None:
             raise ProvenanceError(f"pair {pair.id} is not in the committed dataset manifest")
-        got = sha_array(pair.clean)
+        got = sha_array(pair.dataset_image)
         if want != got:
             raise ProvenanceError(
                 f"pair {pair.id}: clean image sha256 {got[:12]} is not the committed manifest's {want[:12]}"
             )
         if pair.clean_record_sha256 != got:
             raise ProvenanceError(f"pair {pair.id}: the recorded clean sha256 does not match the pixels")
+        underlay = pair.descriptor.underlay
+        base = pair.dataset_image if underlay is None else apply_shortcut(pair.dataset_image, underlay)
+        if not np.array_equal(base, pair.clean):
+            raise ProvenanceError(f"pair {pair.id}: clean image is not the dataset image with the descriptor's underlay")
         if not np.array_equal(apply_shortcut(pair.clean, pair.descriptor), pair.shortcut):
             raise ProvenanceError(f"pair {pair.id}: shortcut image is not apply_shortcut(descriptor, clean)")
 
@@ -280,7 +288,8 @@ def load_image_pairs(
             raise ProvenanceError(f"pair {pid}: clean image sha256 {got[:12]} is not the manifest's {want[:12]}")
         base = clean if descriptor.underlay is None else apply_shortcut(clean, descriptor.underlay)
         pairs.append(
-            ImagePair(pid, label, base, apply_shortcut(base, descriptor), got, manifest.sha256, descriptor, _token=_ISSUED)
+            ImagePair(pid, label, base, apply_shortcut(base, descriptor), got, manifest.sha256, descriptor,
+                      dataset_image=clean, _token=_ISSUED)
         )
     return tuple(pairs)
 
