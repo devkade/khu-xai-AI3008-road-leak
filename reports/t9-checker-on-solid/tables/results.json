@@ -1,0 +1,206 @@
+{
+  "at_floor": true,
+  "bootstrap": {
+    "n_boot": 5000,
+    "seed": 0
+  },
+  "bound": 0.03,
+  "cells": {
+    "random|0.5": {
+      "abs_difference": 0.0022981857492600333,
+      "abs_difference_ci95": [
+        0.0008381717428033103,
+        0.0038029916120960456
+      ],
+      "abs_difference_p": 0.0004,
+      "control_ci90": [
+        0.00019547389005985827,
+        0.003695013048465338
+      ],
+      "control_response": 0.001903280342792419,
+      "reference_ci90": [
+        -0.0035640847537895507,
+        -0.00107619757071312
+      ],
+      "reference_response": -0.0023058459129417313,
+      "transplant_ci90": [
+        -2.259410141936535e-05,
+        7.680772772024356e-06
+      ],
+      "transplant_response": -7.660163681697802e-06,
+      "transplant_within_bound": true
+    },
+    "random|1": {
+      "abs_difference": 0.010271802006271346,
+      "abs_difference_ci95": [
+        0.006598683572652313,
+        0.014485177455756839
+      ],
+      "abs_difference_p": 0.0001999600079984003,
+      "control_ci90": [
+        4.6311213908093466e-05,
+        0.004527771611505388
+      ],
+      "control_response": 0.0022527248348292355,
+      "reference_ci90": [
+        -0.013737897403020715,
+        -0.007166669442620235
+      ],
+      "reference_response": -0.010274426044252079,
+      "transplant_ci90": [
+        -1.964164175297634e-05,
+        2.6437074760437283e-05
+      ],
+      "transplant_response": 2.6240379807334788e-06,
+      "transplant_within_bound": true
+    },
+    "shortcut_first|0.5": {
+      "abs_difference": 4.6529319360218685e-06,
+      "abs_difference_ci95": [
+        1.829601081522292e-05,
+        0.002724838987718813
+      ],
+      "abs_difference_holm_rejected": true,
+      "abs_difference_p": 0.0276,
+      "control_ci90": [
+        -0.0012448523607735298,
+        0.0047606245017621585
+      ],
+      "control_response": 0.0018393892004491446,
+      "reference_ci90": [
+        -0.0019637944324855717,
+        0.002046072093295807
+      ],
+      "reference_response": 2.339813233566105e-05,
+      "transplant_ci90": [
+        3.126268648637821e-07,
+        3.634787532517209e-05
+      ],
+      "transplant_response": 1.8745200399639182e-05,
+      "transplant_within_bound": true
+    },
+    "shortcut_first|1": {
+      "abs_difference": 0.0005830894597507279,
+      "abs_difference_ci95": [
+        2.993284540592993e-05,
+        0.004735685979229972
+      ],
+      "abs_difference_holm_rejected": true,
+      "abs_difference_p": 0.024,
+      "control_ci90": [
+        -0.0036854155408744954,
+        0.00520045203164376
+      ],
+      "control_response": 0.001192632890618639,
+      "reference_ci90": [
+        -0.002606680282529428,
+        0.004029663084816388
+      ],
+      "reference_response": 0.000618120288176964,
+      "transplant_ci90": [
+        7.81090386331931e-06,
+        6.245486983184077e-05
+      ],
+      "transplant_response": 3.5030828426236086e-05,
+      "transplant_within_bound": true
+    }
+  },
+  "counterfactual_p_correct_mean": {
+    "random": 0.0007646061859677203,
+    "shortcut_first": 0.0007315710811180426
+  },
+  "floor_threshold": 0.1,
+  "models": {
+    "control": [
+      "negative_control-100",
+      "negative_control-101",
+      "negative_control-102",
+      "negative_control-103"
+    ],
+    "reference": [
+      "main-000",
+      "main-001",
+      "main-002",
+      "main-003",
+      "main-004",
+      "main-005",
+      "main-006",
+      "main-007",
+      "main-008",
+      "main-009",
+      "main-010",
+      "main-011"
+    ],
+    "transplant": [
+      "main-000",
+      "main-001",
+      "main-002",
+      "main-003",
+      "main-004",
+      "main-005",
+      "main-006",
+      "main-007",
+      "main-008",
+      "main-009",
+      "main-010",
+      "main-011"
+    ]
+  },
+  "reading": "판정 불가(바닥)",
+  "reference_run": "t3-checker2",
+  "run": "t9-checker-on-solid",
+  "summary_range_exposure_ks": {
+    "reference": {
+      "random": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "shortcut_first": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ]
+    },
+    "transplant": {
+      "random": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "shortcut_first": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ]
+    }
+  }
+}
