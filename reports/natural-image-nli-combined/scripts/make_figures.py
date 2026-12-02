@@ -219,8 +219,8 @@ def plot_fig2_combined_ci_and_asymmetry(boot_pairs: pd.DataFrame, part_a: pd.Dat
     lerf_psnr = [float(a_mean.loc[("lerf", r)]) for r in RANKINGS]
 
     w = 0.36
-    b1 = ax.bar(x - w / 2, morf_psnr, w, label="MoRF (전경/중요 영역 먼저 삭제)", color="#4c78a8", edgecolor="white")
-    b2 = ax.bar(x + w / 2, lerf_psnr, w, label="LeRF (배경/덜 중요 영역 먼저 삭제)", color="#e45756", edgecolor="white")
+    ax.bar(x - w / 2, morf_psnr, w, label="MoRF (전경/중요 영역 먼저 삭제)", color="#4c78a8", edgecolor="white")
+    ax.bar(x + w / 2, lerf_psnr, w, label="LeRF (배경/덜 중요 영역 먼저 삭제)", color="#e45756", edgecolor="white")
     for idx_r in range(len(RANKINGS)):
         m_val = morf_psnr[idx_r]
         l_val = lerf_psnr[idx_r]
