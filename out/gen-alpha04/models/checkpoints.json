@@ -1,0 +1,270 @@
+[
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-000",
+    "role": "main",
+    "seed": 0,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "1c1331a3353689bbbefbfc29dec41073450e16058ee1470f9b46c5fc0562c2b0"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-001",
+    "role": "main",
+    "seed": 1,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "584240245882a42709b095a5ef631326db4606c71a939f35a773c83a190e3f5c"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-002",
+    "role": "main",
+    "seed": 2,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "14f22fa7a32fad4dda9cfc815887a649aac61904aa58a20b9615bf13aae0f2a9"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-003",
+    "role": "main",
+    "seed": 3,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "9e2d033241d69d125c7d033f39a8a68dc4985c83db5d9494702bb6998ff86aeb"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-004",
+    "role": "main",
+    "seed": 4,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "69f86c4e97f1ef23cf839a38ad2e5ab284e636c37c3d3764a13e84dbb01e0733"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-005",
+    "role": "main",
+    "seed": 5,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "bf86b9cba4b5ee0eff5428877744adceb2e1f7e72416500040b033e9fee1bd3b"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-006",
+    "role": "main",
+    "seed": 6,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "0d0afc03f453aa2aa87002615922108a1d9b7158d963c20caa65f65fd5cd83f5"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-007",
+    "role": "main",
+    "seed": 7,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "64b7891deab6c0efa6021fe5f9c45326b410db15911e259f0dac80f811ef9ed9"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-008",
+    "role": "main",
+    "seed": 8,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "94dd3fc5ae9787deedac34b3e3dbb23563bb08920540bbe24833a38b06e909f8"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-009",
+    "role": "main",
+    "seed": 9,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "28af9244eaa705d747098b3f55ed3f9ed8dd7948495593377fe17536700ccdb9"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-010",
+    "role": "main",
+    "seed": 10,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "409bd046716b8b9b301a3c758326c50bcc79c3196335ebc578f931712dd1ea28"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-011",
+    "role": "main",
+    "seed": 11,
+    "shortcut": {
+      "alpha": 0.4,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "3e57e82dff9204b3a1dd51b61714f0f275f95086bbbe6ffee0336b127fcae30e"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "negative_control-100",
+    "role": "negative_control",
+    "seed": 100,
+    "shortcut": null,
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "negative_control-101",
+    "role": "negative_control",
+    "seed": 101,
+    "shortcut": null,
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "negative_control-102",
+    "role": "negative_control",
+    "seed": 102,
+    "shortcut": null,
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "negative_control-103",
+    "role": "negative_control",
+    "seed": 103,
+    "shortcut": null,
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f"
+  }
+]
