@@ -1,0 +1,32 @@
+{
+  "ceiling": false,
+  "mean_counterfactual_score": {
+    "grad_cam": 0.4919583333333333,
+    "guided_backprop": 0.11806712962962963,
+    "integrated_gradients": 0.49392592592592593,
+    "saliency": 0.6402060185185184
+  },
+  "n_models": 12,
+  "run": "t4-sigma01",
+  "summary_range_ks": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+  ],
+  "threshold": 0.95
+}
