@@ -1,0 +1,470 @@
+[
+  {
+    "epochs": 40,
+    "id": "main-000",
+    "role": "main",
+    "seed": 0,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "f812527b5a3364ccfe11dc878f1a1e040bf9fc2b41fff80ac39b6b78b3ece3e1",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "f812527b5a3364ccfe11dc878f1a1e040bf9fc2b41fff80ac39b6b78b3ece3e1"
+  },
+  {
+    "epochs": 40,
+    "id": "main-001",
+    "role": "main",
+    "seed": 1,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "244fe454a0af3e178988ba59826bf8933768e8469c237d697d275738d4bf71c8",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "244fe454a0af3e178988ba59826bf8933768e8469c237d697d275738d4bf71c8"
+  },
+  {
+    "epochs": 40,
+    "id": "main-002",
+    "role": "main",
+    "seed": 2,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "fe70ea845d571c4eb51e5f9e5c633a0bc782e5b75b06b21eb40ae6234a200021",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "fe70ea845d571c4eb51e5f9e5c633a0bc782e5b75b06b21eb40ae6234a200021"
+  },
+  {
+    "epochs": 40,
+    "id": "main-003",
+    "role": "main",
+    "seed": 3,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "ec069b3552cd3f0bccdf0c768c3e5ace70ad3b0ba8315fa648e3f05f7833ad5b",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "ec069b3552cd3f0bccdf0c768c3e5ace70ad3b0ba8315fa648e3f05f7833ad5b"
+  },
+  {
+    "epochs": 40,
+    "id": "main-004",
+    "role": "main",
+    "seed": 4,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "bd96d3df34b1ea54ef4ec3f05f3e22990d11f0f46bce46a07bc1dbdac2c8acce",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "bd96d3df34b1ea54ef4ec3f05f3e22990d11f0f46bce46a07bc1dbdac2c8acce"
+  },
+  {
+    "epochs": 40,
+    "id": "main-005",
+    "role": "main",
+    "seed": 5,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "bba1f0bea1be8eae4ac9b78bc85198ad8b855c0d71558e6235b8213c329d1ea3",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "bba1f0bea1be8eae4ac9b78bc85198ad8b855c0d71558e6235b8213c329d1ea3"
+  },
+  {
+    "epochs": 40,
+    "id": "main-006",
+    "role": "main",
+    "seed": 6,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "5f6a25fcb1c3be9e7a45b3839a34642f91784e941bc6dd208172e4be7efda769",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "5f6a25fcb1c3be9e7a45b3839a34642f91784e941bc6dd208172e4be7efda769"
+  },
+  {
+    "epochs": 40,
+    "id": "main-007",
+    "role": "main",
+    "seed": 7,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "de2d9f05e1e140406f49cb16ae75b26041256da74a940ee1151fa54071ae4015",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "de2d9f05e1e140406f49cb16ae75b26041256da74a940ee1151fa54071ae4015"
+  },
+  {
+    "epochs": 40,
+    "id": "main-008",
+    "role": "main",
+    "seed": 8,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "679e30c766423937819364bffc8661494079e699c4811babfe79d362d8399f3b",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "679e30c766423937819364bffc8661494079e699c4811babfe79d362d8399f3b"
+  },
+  {
+    "epochs": 40,
+    "id": "main-009",
+    "role": "main",
+    "seed": 9,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "4f225eaaf10d397b13d7cbfa20d83c92865c20d53006d739a37cc301c02e777c",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "4f225eaaf10d397b13d7cbfa20d83c92865c20d53006d739a37cc301c02e777c"
+  },
+  {
+    "epochs": 40,
+    "id": "main-010",
+    "role": "main",
+    "seed": 10,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "ea3b9c7e5885705aad2036eabc8c33d71a3d83fcffd59a592fdbf7a4bd9581e4",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "ea3b9c7e5885705aad2036eabc8c33d71a3d83fcffd59a592fdbf7a4bd9581e4"
+  },
+  {
+    "epochs": 40,
+    "id": "main-011",
+    "role": "main",
+    "seed": 11,
+    "shortcut": {
+      "alpha": 0.5,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "color2": [
+        0,
+        255,
+        0
+      ],
+      "corner": "br",
+      "pattern": "checker",
+      "size": 12
+    },
+    "source": {
+      "checkpoint_sha256": "c461c142ae2567f1b78b093777199fe0903060dd8eb156d466f8fd560d9255b0",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "c461c142ae2567f1b78b093777199fe0903060dd8eb156d466f8fd560d9255b0"
+  },
+  {
+    "epochs": 40,
+    "id": "negative_control-100",
+    "role": "negative_control",
+    "seed": 100,
+    "shortcut": null,
+    "source": {
+      "checkpoint_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72"
+  },
+  {
+    "epochs": 40,
+    "id": "negative_control-101",
+    "role": "negative_control",
+    "seed": 101,
+    "shortcut": null,
+    "source": {
+      "checkpoint_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e"
+  },
+  {
+    "epochs": 40,
+    "id": "negative_control-102",
+    "role": "negative_control",
+    "seed": 102,
+    "shortcut": null,
+    "source": {
+      "checkpoint_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0"
+  },
+  {
+    "epochs": 40,
+    "id": "negative_control-103",
+    "role": "negative_control",
+    "seed": 103,
+    "shortcut": null,
+    "source": {
+      "checkpoint_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f",
+      "commit": "26ccd7aa162559b09f939480a38b4a51beb5e86b",
+      "device": "cuda",
+      "kind": "reuse",
+      "read_device": "cuda",
+      "read_with_torch": "2.14.1+cu126",
+      "run": "ext-checker2",
+      "torch_version": "2.14.1+cu126"
+    },
+    "weights_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f"
+  }
+]
