@@ -1,0 +1,159 @@
+{
+  "run": "t9-checker-on-solid",
+  "lock_commit": "e2a7ab4aa70317eb95807072c31da21d2af0cea7",
+  "counterfactual_manifest_sha256": "603a7e0cd63779d374690c78bfa500a3a8cfa8c9206df7b027d5fc906e545b9e",
+  "actual_manifest_sha256": "6e3884e6598d54cd999e625789fd1992cf521288d756e45948d196f3a016f557",
+  "status": "judged",
+  "row": 0,
+  "reason": "0 order-certain pairs, fewer than N=5",
+  "responses_outside_equivalence_bound": [],
+  "positive_responses_after_holm": [],
+  "step8_summary_sha256": "e4bfc23bf148bdec5170888edfe1c4622dac86ce358787e0db68039e700f7d9e",
+  "step7_selfcheck": {
+    "lock_commit": "e2a7ab4aa70317eb95807072c31da21d2af0cea7",
+    "max_gap": 8.881784197001252e-16,
+    "rows_checked": 100,
+    "tolerance": 1e-09,
+    "worst_at": "pair=60566 ranking=random k=90 seed=3"
+  },
+  "locked_rules": {
+    "direction_prediction": "response grows with the leaked part scale",
+    "placebo_size_rule": {
+      "measure": "l2_total_on_erased"
+    },
+    "order_certain_min_n": 5,
+    "equivalence_bound": 0.03,
+    "holm_family_size": 4
+  },
+  "verdict_inputs": {
+    "summary_range_ks": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "min_summary_range_ks": 8,
+    "gate_ok": true,
+    "min_certain_pairs": 5,
+    "equivalence_bound": 0.03,
+    "interval_alpha": 0.05,
+    "methods": [
+      "integrated_gradients",
+      "guided_backprop",
+      "saliency",
+      "grad_cam"
+    ],
+    "certain_pairs": [],
+    "responses": {
+      "integrated_gradients": {
+        "estimate": -5.122566731586653e-06,
+        "ci90": [
+          -1.7397289298126148e-05,
+          6.249952403853995e-06
+        ],
+        "ci95": [
+          -2.1244085707434356e-05,
+          8.34582377660901e-06
+        ],
+        "p": 0.4876
+      },
+      "guided_backprop": {
+        "estimate": 1.1283616451795538e-06,
+        "ci90": [
+          -4.5053997552129705e-06,
+          6.596243066269625e-06
+        ],
+        "ci95": [
+          -5.758949483282235e-06,
+          7.914300901616658e-06
+        ],
+        "p": 0.716
+      },
+      "saliency": {
+        "estimate": -4.764462951183207e-06,
+        "ci90": [
+          -1.583687061541123e-05,
+          5.434479117581606e-06
+        ],
+        "ci95": [
+          -1.929236565834057e-05,
+          7.271324787123623e-06
+        ],
+        "p": 0.464
+      },
+      "grad_cam": {
+        "estimate": 1.0083465031821524e-05,
+        "ci90": [
+          1.3998554157988155e-06,
+          2.02013688058949e-05
+        ],
+        "ci95": [
+          2.0460242015061774e-07,
+          2.2664761302485694e-05
+        ],
+        "p": 0.0456
+      }
+    },
+    "order_margins": {},
+    "reversed_pairs": [],
+    "monotone": false,
+    "placebo_flat": false,
+    "negative_control_flat": true
+  },
+  "uncertain_pairs": [
+    "grad_cam|guided_backprop",
+    "grad_cam|integrated_gradients",
+    "grad_cam|saliency",
+    "guided_backprop|integrated_gradients",
+    "guided_backprop|saliency",
+    "integrated_gradients|saliency"
+  ],
+  "scope": {
+    "target_class": 3,
+    "watermark_size": 12,
+    "alpha": 0.5,
+    "sigma": 0.01,
+    "n_photos": 1000
+  },
+  "plan_and_execution": {
+    "main": {
+      "planned_models": 12,
+      "minimum_passing": 8,
+      "analyzed_models": [
+        "main-000",
+        "main-001",
+        "main-002",
+        "main-003",
+        "main-004",
+        "main-005",
+        "main-006",
+        "main-007",
+        "main-008",
+        "main-009",
+        "main-010",
+        "main-011"
+      ]
+    },
+    "negative_control": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "negative_control-100",
+        "negative_control-101",
+        "negative_control-102",
+        "negative_control-103"
+      ]
+    },
+    "files_changed_since_lock": [
+      "out/t9-checker-on-solid/analysis/summary.json",
+      "out/t9-checker-on-solid/scores/actual/manifest.json"
+    ],
+    "deviation_notes": []
+  }
+}
