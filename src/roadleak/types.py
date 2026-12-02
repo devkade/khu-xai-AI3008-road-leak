@@ -59,15 +59,68 @@ def sha_array(a: np.ndarray) -> str:
 
 @dataclass(frozen=True)
 class ShortcutDescriptor:
-    """How the shortcut image was made from the clean image (주 조건 pc=100%: one watermark)."""
+    """How the shortcut image was made from the clean image (주 조건 pc=100%: one watermark).
+
+    `pattern` "solid" is the main condition: one colour on the square. "checker" alternates `color` and `color2`
+    pixel by pixel on the same square (docs/experiment.md 3.4, an extension run), so the area, the coverage and the
+    shortcut-first ranking stay those of the solid square. `block` is the checker's cell size in pixels (1: pixel by
+    pixel; b: b x b cells, docs/generalization-prereg.md 9절). Colours are 0-255 and may be fractional.
+    """
 
     size: int
     alpha: float
-    color: tuple[int, int, int] = WATERMARK_COLOR
+    color: tuple[float, float, float] = WATERMARK_COLOR
     corner: Literal["br", "bl", "tr", "tl", "center"] = "br"
+    pattern: Literal["solid", "checker", "pixel_lens"] = "solid"
+    color2: tuple[float, float, float] | None = None
+    kernel: tuple[tuple[float, ...], ...] | None = None
+    block: int = 1
+    underlay: ShortcutDescriptor | None = None
+
+    def __post_init__(self) -> None:
+        if self.underlay is not None and self.underlay.underlay is not None:
+            raise ValueError("an underlay cannot have an underlay of its own")
+        if self.pattern not in ("solid", "checker", "pixel_lens"):
+            raise ValueError(f"unsupported shortcut pattern {self.pattern!r}")
+        if (self.pattern == "checker") != (self.color2 is not None):
+            raise ValueError("a checker shortcut needs color2, and only a checker shortcut has one")
+        if (self.pattern == "pixel_lens") != (self.kernel is not None):
+            raise ValueError("a pixel_lens shortcut needs a kernel, and only a pixel_lens shortcut has one")
+        if self.block != 1 and (self.pattern != "checker" or not 1 <= self.block <= self.size):
+            raise ValueError("only a checker shortcut has a block size, between 1 and the square's size")
+        if self.kernel is not None:
+            k = np.asarray(self.kernel, dtype=np.float64)
+            if k.ndim != 2 or k.shape[0] != k.shape[1] or k.shape[0] % 2 != 1 or (k < 0).any() or not k.any():
+                raise ValueError("a pixel_lens kernel must be an odd square of nonnegative values, not all zero")
 
     def as_json(self) -> dict[str, Any]:
-        return {"size": self.size, "alpha": self.alpha, "color": list(self.color), "corner": self.corner}
+        out: dict[str, Any] = {"size": self.size, "alpha": self.alpha, "color": list(self.color), "corner": self.corner}
+        if self.pattern == "checker":  # the solid square keeps the key it had before patterns existed
+            out["pattern"] = self.pattern
+            out["color2"] = list(self.color2 or ())
+            if self.block != 1:  # the pixel-by-pixel checker keeps the JSON it had before block sizes existed
+                out["block"] = self.block
+        if self.pattern == "pixel_lens":
+            out["pattern"] = self.pattern
+            out["kernel"] = [list(row) for row in self.kernel or ()]
+        if self.underlay is not None:  # no key without an underlay, so earlier cell keys stay the same
+            out["underlay"] = self.underlay.as_json()
+        return out
+
+
+def shortcut_pattern(d: ShortcutDescriptor, channels: int) -> np.ndarray:
+    """The (C, size, size) colour of each watermark pixel on the 0-255 scale, float64. Callers divide by 255 in their
+    own dtype, so the solid square gives the same bits as before patterns existed. A pixel_lens shortcut has no fixed
+    colour; `pixel_lens_image` gives its blended-in image."""
+    if d.pattern == "pixel_lens":
+        raise ValueError("a pixel_lens shortcut has no fixed pattern; use pixel_lens_image")
+    first = np.asarray(d.color, dtype=np.float64).reshape(channels, 1, 1)
+    if d.pattern == "solid":
+        return np.broadcast_to(first, (channels, d.size, d.size)).copy()
+    second = np.asarray(d.color2, dtype=np.float64).reshape(channels, 1, 1)
+    cells = np.arange(d.size) // d.block
+    parity = (np.add.outer(cells, cells) % 2).astype(bool)
+    return np.where(parity[None], second, first)
 
 
 def shortcut_slices(d: ShortcutDescriptor, height: int, width: int) -> tuple[slice, slice]:
@@ -83,14 +136,37 @@ def shortcut_slices(d: ShortcutDescriptor, height: int, width: int) -> tuple[sli
     return slice(row, row + d.size), slice(col, col + d.size)
 
 
+def pixel_lens_image(clean: np.ndarray, kernel: tuple[tuple[float, ...], ...]) -> np.ndarray:
+    """Pixel Lens (#15, `extensions.PixelLensShortcut`): the whole image cross-correlated with one kernel per channel
+    (zero padding, stride 1, no channel mixing), divided by the global maximum over all channels and pixels."""
+    k = np.asarray(kernel, dtype=np.float64)
+    r = k.shape[0] // 2
+    c, h, w = clean.shape
+    padded = np.zeros((c, h + 2 * r, w + 2 * r), dtype=np.float64)
+    padded[:, r:r + h, r:r + w] = clean
+    filtered = np.zeros_like(clean, dtype=np.float64)
+    for a in range(k.shape[0]):
+        for b in range(k.shape[1]):
+            if k[a, b]:
+                filtered += k[a, b] * padded[:, a:a + h, b:b + w]
+    top = filtered.max()
+    return filtered / top if top > 0 else filtered
+
+
 def apply_shortcut(clean: np.ndarray, d: ShortcutDescriptor) -> np.ndarray:
-    """(1 - alpha) clean + alpha color on a square watermark area (docs/experiment.md 1, 5). float64 in and out."""
+    """(1 - alpha) clean + alpha pattern on a square watermark area (docs/experiment.md 1, 5). float64 in and out.
+
+    For pixel_lens the blended-in values are the Pixel Lens image of the clean image on the same square.
+    """
     if clean.dtype != np.float64 or clean.ndim != 3:
         raise TypeError("apply_shortcut needs a float64 (C,H,W) clean image")
     c, h, w = clean.shape
-    p = np.asarray(d.color, dtype=np.float64).reshape(c, 1, 1) / 255.0
-    out = clean.copy()
     rows, cols = shortcut_slices(d, h, w)
+    if d.pattern == "pixel_lens":
+        p = pixel_lens_image(clean, d.kernel or ())[:, rows, cols]
+    else:
+        p = shortcut_pattern(d, c) / 255.0
+    out = clean.copy()
     out[:, rows, cols] = (1 - d.alpha) * clean[:, rows, cols] + d.alpha * p
     return out
 
@@ -116,8 +192,10 @@ class ImagePair:
     clean_record_sha256: str
     manifest_sha256: str
     descriptor: ShortcutDescriptor
+    dataset_image: np.ndarray  # the dataset image the manifest hashes; `clean` itself unless the descriptor has an underlay
 
-    def __init__(self, id, label, clean, shortcut, clean_record_sha256, manifest_sha256, descriptor, *, _token=None):
+    def __init__(self, id, label, clean, shortcut, clean_record_sha256, manifest_sha256, descriptor, *, dataset_image=None,
+                 _token=None):
         if _token is not _ISSUED:
             raise ProvenanceError("ImagePair is issued by types.load_image_pairs only (provenance, docs/experiment.md 3.2)")
         for name in ("clean", "shortcut"):
@@ -126,11 +204,13 @@ class ImagePair:
                 raise TypeError(f"ImagePair.{name} must be a float64 (C,H,W) array")
         if clean.shape != shortcut.shape:
             raise ValueError("clean and shortcut must have the same shape")
-        for a in (clean, shortcut):
+        if dataset_image is None:
+            dataset_image = clean
+        for a in (clean, shortcut, dataset_image):
             a.setflags(write=False)  # stops an accidental in-place write; the real check is `DatasetManifest.require`
         for name, value in (("id", id), ("label", label), ("clean", clean), ("shortcut", shortcut),
                             ("clean_record_sha256", clean_record_sha256), ("manifest_sha256", manifest_sha256),
-                            ("descriptor", descriptor)):
+                            ("descriptor", descriptor), ("dataset_image", dataset_image)):
             object.__setattr__(self, name, value)
 
 
@@ -164,13 +244,17 @@ class DatasetManifest:
         want = self.entries.get(pair.id)
         if want is None:
             raise ProvenanceError(f"pair {pair.id} is not in the committed dataset manifest")
-        got = sha_array(pair.clean)
+        got = sha_array(pair.dataset_image)
         if want != got:
             raise ProvenanceError(
                 f"pair {pair.id}: clean image sha256 {got[:12]} is not the committed manifest's {want[:12]}"
             )
         if pair.clean_record_sha256 != got:
             raise ProvenanceError(f"pair {pair.id}: the recorded clean sha256 does not match the pixels")
+        underlay = pair.descriptor.underlay
+        base = pair.dataset_image if underlay is None else apply_shortcut(pair.dataset_image, underlay)
+        if not np.array_equal(base, pair.clean):
+            raise ProvenanceError(f"pair {pair.id}: clean image is not the dataset image with the descriptor's underlay")
         if not np.array_equal(apply_shortcut(pair.clean, pair.descriptor), pair.shortcut):
             raise ProvenanceError(f"pair {pair.id}: shortcut image is not apply_shortcut(descriptor, clean)")
 
@@ -185,6 +269,10 @@ def load_image_pairs(
     `records` is id -> (label, clean image) from the dataset, `manifest` is the committed dataset manifest that
     `Run.dataset_manifest()` issued. A clean image that is not in it is refused, so a shortcut image cannot be
     passed off as a clean image, and a caller cannot bring its own manifest.
+
+    With `descriptor.underlay` (T9's half-contrast condition) the pair's `clean` is the dataset image with the underlay
+    shortcut blended in, and the shortcut image adds the descriptor's watermark on top of it. The manifest check still
+    runs on the dataset image, and `clean_record_sha256` stays its hash.
     """
     if not isinstance(manifest, DatasetManifest):
         raise ProvenanceError("load_image_pairs needs the DatasetManifest from Run.dataset_manifest()")
@@ -198,8 +286,10 @@ def load_image_pairs(
             raise ProvenanceError(f"pair {pid} is not in the dataset manifest")
         if want != got:
             raise ProvenanceError(f"pair {pid}: clean image sha256 {got[:12]} is not the manifest's {want[:12]}")
+        base = clean if descriptor.underlay is None else apply_shortcut(clean, descriptor.underlay)
         pairs.append(
-            ImagePair(pid, label, clean, apply_shortcut(clean, descriptor), got, manifest.sha256, descriptor, _token=_ISSUED)
+            ImagePair(pid, label, base, apply_shortcut(base, descriptor), got, manifest.sha256, descriptor,
+                      dataset_image=clean, _token=_ISSUED)
         )
     return tuple(pairs)
 

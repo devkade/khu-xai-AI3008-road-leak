@@ -89,10 +89,10 @@ def test_plan_passes_registered_watermark_settings_and_rejects_unsupported_pc(tm
     assert all(j.shortcut.corner == "tl" and j.shortcut.color == (12, 140, 235) for j in jobs)
     second = Run.new(repo, scoped_tags=True)
     p = yaml.safe_load(config.read_text())
-    p["pc"]["value"] = 0.5
+    p["pc"]["value"] = 1.5
     config.write_text(yaml.safe_dump(p))
     tag_prereg_v1(repo, write_dataset_manifest(second, {0: "a" * 64}), run_name=second.name)
-    with pytest.raises(ModelsError, match="pc != 1"):
+    with pytest.raises(ModelsError, match="pc must be in"):
         plan(second.preregistered(), ModelRole.PILOT, pilot_watermark_size=12)
 
 
@@ -201,3 +201,58 @@ def test_storage_paths_refuse_overlap_and_out(tmp_path: Path, extra: list[str]) 
     argv = ["train", "--repo", str(tmp_path), "--run", "run-001", "--role", "main", extra[0], extra[1].format(repo=tmp_path)]
     with pytest.raises(ModelsError):
         resolve_storage(build_parser().parse_args(argv))
+
+
+def test_pc_marks_a_fixed_share_of_target_class_rows_and_nothing_else():
+    import numpy as np
+
+    from roadleak.training import pc_marked
+
+    labels = np.array([3] * 40 + [0] * 60)
+    marked = pc_marked(labels, 3, 0.6)
+    assert marked.sum() == 24 and not marked[40:].any()
+    assert (pc_marked(labels, 3, 0.6) == marked).all()  # the same rows every call: pc is a property of the data
+    assert pc_marked(labels, 3, 1.0)[:40].all()
+    assert set(np.flatnonzero(pc_marked(labels, 3, 0.5))) < set(range(40))
+
+
+def test_evaluation_shortcut_is_the_training_watermark_unless_the_run_names_another():
+    from roadleak.steps.step4_models import ModelsError, _shortcut, evaluation_shortcut
+
+    checker = {"color": [255, 0, 255], "color2": [0, 255, 0], "position": "bottom_right", "blend": "alpha",
+               "pattern": "checker"}
+    solid = {"color": [255, 0, 255], "position": "bottom_right", "blend": "alpha"}
+    v1 = {"watermark": checker, "evaluation_watermark": {}}
+    assert evaluation_shortcut(v1, 12, 0.5) == _shortcut(v1, 12, 0.5)
+    assert evaluation_shortcut(v1, 12, 0.5).pattern == "checker"
+    v1["evaluation_watermark"] = {"watermark": solid, "alpha": 0.3}
+    transplanted = evaluation_shortcut(v1, 12, 0.5)
+    assert (transplanted.pattern, transplanted.alpha, transplanted.size) == ("solid", 0.3, 12)
+    assert _shortcut(v1, 12, 0.5).pattern == "checker"  # training and the gate keep the training watermark
+    v1["evaluation_watermark"] = {"colour": solid}
+    with pytest.raises(ModelsError, match="unknown keys"):
+        evaluation_shortcut(v1, 12, 0.5)
+
+
+def test_evaluation_underlay_lays_a_half_strength_shortcut_under_the_transplant():
+    from roadleak.steps.step4_models import ModelsError, evaluation_shortcut
+    from roadleak.types import apply_shortcut, shortcut_slices
+
+    checker = {"color": [255, 0, 255], "color2": [0, 255, 0], "position": "bottom_right", "blend": "alpha",
+               "pattern": "checker"}
+    solid = {"color": [255, 0, 255], "position": "bottom_right", "blend": "alpha"}
+    v1 = {"watermark": checker, "evaluation_watermark": {"watermark": solid, "alpha": 0.3,
+                                                         "underlay": {"watermark": checker, "alpha": 0.25}}}
+    d = evaluation_shortcut(v1, 12, 0.5)
+    assert (d.pattern, d.alpha) == ("solid", 0.3) and (d.underlay.pattern, d.underlay.alpha) == ("checker", 0.25)
+    assert "underlay" in d.as_json() and "underlay" not in evaluation_shortcut(
+        {"watermark": checker, "evaluation_watermark": {"watermark": solid}}, 12, 0.5).as_json()
+    clean = np.random.default_rng(0).random((3, 32, 32))
+    base = apply_shortcut(clean, d.underlay)
+    shortcut = apply_shortcut(base, d)
+    rows, cols = shortcut_slices(d, 32, 32)
+    assert np.array_equal(shortcut[:, :rows.start], base[:, :rows.start])  # outside the square only the dataset image
+    assert not np.allclose(base[:, rows, cols], clean[:, rows, cols])
+    v1["evaluation_watermark"]["underlay"] = {"watermark": checker, "alpha": 0.25, "size": 8}
+    with pytest.raises(ModelsError, match="underlay has unknown keys"):
+        evaluation_shortcut(v1, 12, 0.5)

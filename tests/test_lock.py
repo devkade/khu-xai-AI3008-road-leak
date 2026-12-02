@@ -329,7 +329,7 @@ def test_an_empty_placebo_leak_is_refused(world, monkeypatch):
     import roadleak.steps.step7.imputations as imp
 
     # the placebo image equals the clean image, so it leaks nothing, while the real shortcut still leaks
-    monkeypatch.setattr(imp, "apply_shortcut", lambda clean, descriptor: clean)
+    monkeypatch.setattr(imp, "placebo_image", lambda pair, kind: pair.clean)
     pair = world.pairs[0]
     with pytest.raises(imp.PlaceboRuleError, match="cannot be matched"):
         imp.PlaceboImputation(world.clearance).apply(pair, erased_region(np.zeros(1024), 5, 0, 0), pair.clean.copy())

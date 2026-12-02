@@ -92,4 +92,8 @@ def watermark_descriptor(prereg, size: int, alpha: float) -> ShortcutDescriptor:
     settings = prereg["watermark"]
     if settings["blend"] != "alpha":
         raise ValueError("The early checks require an alpha-blended watermark.")
-    return ShortcutDescriptor(size, alpha, tuple(settings["color"]), CORNERS[settings["position"]])
+    pattern = settings.get("pattern", "solid")
+    color2 = tuple(settings["color2"]) if pattern == "checker" else None
+    kernel = tuple(tuple(float(v) for v in row) for row in settings["kernel"]) if pattern == "pixel_lens" else None
+    return ShortcutDescriptor(size, alpha, tuple(settings["color"]), CORNERS[settings["position"]], pattern, color2,
+                              kernel, int(settings.get("block", 1)))

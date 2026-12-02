@@ -150,7 +150,8 @@ def recorded_rankings(run, model_id, role, v1, device, shapes=()):
             "Use the same evaluation environment for Step 7.",
         )
     rankings = load_rankings(run, model_id)
-    expected = set(v1["methods"]) | {SHORTCUT} if role is ModelRole.MAIN else {SHORTCUT, RANDOM}
+    methods = set(v1["methods"]) | {SHORTCUT}
+    expected = methods if role is ModelRole.MAIN or v1["negative_control_methods"] else {SHORTCUT, RANDOM}
     expected |= set(shapes)
     if {item.name for item in rankings} != expected or len(rankings) != len(expected):
         raise Step7Error(f"{model_id}: Step 5 rankings must cover exactly {sorted(expected)}.")
@@ -168,7 +169,7 @@ def check_actual_outputs(run, rankings, noise_seeds, scales, n_pairs, spec, ks_b
         for model_id, model_maps in rankings.items()
         for seed in noise_seeds
         for maps in model_maps
-        for label in (*labels.by_scale.values(), labels.leak_control)
+        for label in labels.all_labels()
     }
     actual_dir = run.dir / paths.ACTUAL_DIR
     found = {p.relative_to(run.dir).as_posix() for p in actual_dir.rglob("*.parquet")}
@@ -205,7 +206,7 @@ def run_actual(args, run, clearance, record: RunRecord):
     roles = (ModelRole.MAIN, ModelRole.NEGATIVE_CONTROL)
     jobs = {job.model_id: job for role in roles for job in step4_models.plan(run, role)}
     locked = clearance.lock.gate_passed_models
-    descriptor = step4_models._shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
+    descriptor = step4_models.evaluation_shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
     run_args = step4_models.RunArgs(str(run.repo), run.name, str(args.checkpoints), str(args.data_dir), device)
     split = step4_models._load_splits(run_args, run, v1)["test"]
     pairs = load_image_pairs(split.records(), run.dataset_manifest(), descriptor)

@@ -30,7 +30,13 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from roadleak.types import ModelRole, ShortcutDescriptor, sha_bytes, shortcut_slices
+from roadleak.types import (
+    ModelRole,
+    ShortcutDescriptor,
+    sha_bytes,
+    shortcut_pattern,
+    shortcut_slices,
+)
 
 Predictor = Callable[[np.ndarray], np.ndarray]  # (B,3,H,W) float32 pixel-space [0,1] -> probabilities (B,10)
 
@@ -71,6 +77,9 @@ class TrainConfig:
     norm_mean: tuple[float, float, float]
     norm_std: tuple[float, float, float]
     target_class: int
+    # Share of target-class training images that carry the watermark (docs/followup-runs.md, E4). 1.0 is pc=100%,
+    # the main condition; it is left out of `as_dict` so pc=100% records and checkpoints stay as they were.
+    pc: float = 1.0
 
     @classmethod
     def from_prereg(cls, prereg) -> TrainConfig:
@@ -104,6 +113,7 @@ class TrainConfig:
             norm_mean=tuple(float(x) for x in norm["mean"]),
             norm_std=tuple(float(x) for x in norm["std"]),
             target_class=int(prereg["target_class"]),
+            pc=float(prereg["pc"]),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -122,7 +132,7 @@ class TrainConfig:
             "norm_mean": list(self.norm_mean),
             "norm_std": list(self.norm_std),
             "target_class": self.target_class,
-        }
+        } | ({"pc": self.pc} if self.pc != 1.0 else {})
 
 
 @dataclass(frozen=True)
@@ -194,22 +204,58 @@ def crop_and_flip(images: torch.Tensor, offsets: torch.Tensor, flips: torch.Tens
     return padded[batch, :, rows[:, :, None], cols[:, None, :]].permute(0, 3, 1, 2).contiguous()
 
 
+def _pixel_lens_batch(images: torch.Tensor, kernel) -> torch.Tensor:
+    """`types.pixel_lens_image` for a batch: per-channel cross-correlation, zero padding, each image divided by its
+    own global maximum."""
+    k = torch.as_tensor(np.asarray(kernel, dtype=np.float64), device=images.device).to(images.dtype)
+    c = images.shape[1]
+    weights = k[None, None].repeat(c, 1, 1, 1)
+    filtered = F.conv2d(images, weights, padding=k.shape[0] // 2, groups=c)
+    top = filtered.amax(dim=(1, 2, 3), keepdim=True)
+    return filtered / torch.where(top > 0, top, torch.ones_like(top))
+
+
+PC_SEED = 0  # fixes which target-class training images carry the watermark when pc < 1 (docs/followup-runs.md, E4)
+
+
+def pc_marked(labels: np.ndarray, target_class: int, pc: float) -> np.ndarray:
+    """Boolean per training row: the round(pc * n_target) target-class rows that carry the watermark.
+
+    The same rows in every epoch and for every model (seed `PC_SEED`), so pc is a property of the data, not of the run
+    or the training seed. Other-class rows are never marked.
+    """
+    if not 0.0 < pc <= 1.0:
+        raise ConfigError(f"pc must be in (0, 1], got {pc}")
+    target = np.flatnonzero(np.asarray(labels) == target_class)
+    chosen = np.random.default_rng(PC_SEED).permutation(target)[: round(pc * len(target))]
+    out = np.zeros(len(labels), dtype=bool)
+    out[chosen] = True
+    return out
+
+
 def apply_shortcut_batch(
-    images: torch.Tensor, labels: torch.Tensor, target_class: int, descriptor: ShortcutDescriptor
+    images: torch.Tensor, labels: torch.Tensor, target_class: int, descriptor: ShortcutDescriptor,
+    marked: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """The training-side watermark: `types.apply_shortcut`'s formula, applied only to target-class rows.
 
-    `(1 - alpha) * x + alpha * color / 255` on the configured `size` x `size` square. Rows whose label is not
+    `(1 - alpha) * x + alpha * pattern` (`types.shortcut_pattern`) on the configured `size` x `size` square. Rows whose label is not
     `target_class` are returned unchanged (pc=100%: the watermark is in every target-class training image and in
     no other class's, docs/experiment.md 5절).
     """
     mask = labels == target_class
+    if marked is not None:  # pc < 100%: only the target-class rows `pc_marked` chose carry the watermark
+        mask = mask & marked
     if not bool(mask.any()):
         return images
     out = images.clone()
     rows, cols = shortcut_slices(descriptor, images.shape[-2], images.shape[-1])
-    color = torch.tensor(descriptor.color, dtype=images.dtype, device=images.device).view(1, -1, 1, 1) / 255.0
     region = out[mask][:, :, rows, cols]
+    if descriptor.pattern == "pixel_lens":
+        color = _pixel_lens_batch(out[mask], descriptor.kernel or ())[:, :, rows, cols]
+    else:
+        pattern = shortcut_pattern(descriptor, images.shape[1])
+        color = torch.as_tensor(pattern, device=images.device).to(images.dtype).unsqueeze(0) / 255.0
     out[mask, :, rows, cols] = (1.0 - descriptor.alpha) * region + descriptor.alpha * color
     return out
 
@@ -434,6 +480,7 @@ def train(
         images_t = torch.from_numpy(np.ascontiguousarray(images, dtype=np.float32)).to(device)
         labels_t = torch.from_numpy(np.ascontiguousarray(labels, dtype=np.int64)).to(device)
         n = images_t.shape[0]
+        marked_t = None if cfg.pc == 1.0 else torch.from_numpy(pc_marked(labels, cfg.target_class, cfg.pc)).to(device)
         log_path, eval_path = records / "log.jsonl", records / "eval.jsonl"
         _trim_log(log_path, start_epoch)
         _trim_log(eval_path, start_epoch)
@@ -454,7 +501,8 @@ def train(
                 batch_images = crop_and_flip(images_t[idx], offsets[idx], flips[idx])
                 batch_labels = labels_t[idx]
                 if job.shortcut is not None:
-                    batch_images = apply_shortcut_batch(batch_images, batch_labels, cfg.target_class, job.shortcut)
+                    batch_images = apply_shortcut_batch(batch_images, batch_labels, cfg.target_class, job.shortcut,
+                                                        None if marked_t is None else marked_t[idx])
                 logits = model(_normalize(batch_images, cfg))
                 loss = F.cross_entropy(logits, batch_labels)
                 optimizer.zero_grad()

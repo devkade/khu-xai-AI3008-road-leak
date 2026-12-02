@@ -51,10 +51,11 @@ class AnalysisError(RuntimeError):
 
 
 def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, lock_commit, selection_seed,
-                 shapes=()):
+                 shapes=(), control_methods=()):
     """Validate registered cells and load just their measurement rows for the summary k grid.
 
-    The watermark shapes' shards are counted against the manifests but not loaded: `step8_shapes` reads them.
+    The watermark shapes' shards are counted against the manifests but not loaded: `step8_shapes` reads them. So are
+    the explanation methods of a negative control model (`control_methods`, T8): its analysis is a separate script.
     """
     known = {}
     for kind, rel in ((COUNTERFACTUAL, paths.COUNTERFACTUAL_MANIFEST), ("actual", paths.ACTUAL_MANIFEST)):
@@ -108,7 +109,7 @@ def _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs, 
                             or not frame["correct"].isin([True, False]).all()):
                         raise AnalysisError(f"Wrong, missing, or duplicate measurement rows in {rel}.")
                     frames.append(frame.astype(categories))
-        for ranking in shapes:
+        for ranking in (*shapes, *(control_methods if model.role != MAIN else ())):
             for seed in seeds:
                 for label in labels:
                     kind = COUNTERFACTUAL if label == COUNTERFACTUAL else "actual"
@@ -461,7 +462,9 @@ def analyze(run, data_dir, facts=None):
         raise AnalysisError("The Step 7 manifest must contain the two registered scales.")
     lower, upper = scales
     half, one, control_label = labels.by_scale[lower], labels.by_scale[upper], labels.leak_control
-    conditions = ((COUNTERFACTUAL, 0.0), (half, lower), (one, upper), (control_label, upper))
+    auxiliary = labels.auxiliary_controls()  # more controls at scale 1; reported, never read by the verdict
+    conditions = ((COUNTERFACTUAL, 0.0), (half, lower), (one, upper), (control_label, upper),
+                  *((label, upper) for label in auxiliary))
     levels = stats.Levels(int(locked["bootstrap_draws"]), float(locked["interval_alpha_equivalence"]),
                           float(locked["interval_alpha_difference"]), float(locked["equivalence_bound"]),
                           int(locked["bootstrap_seed"]))
@@ -471,14 +474,15 @@ def analyze(run, data_dir, facts=None):
     if sorted(step5_report["summary_range_ks"]) != list(summary):
         raise AnalysisError("The Step 5 diagnostics use a different summary range.")
     exposure = step5_report["exposure_ks"]
-    descriptor = step4_models._shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
+    descriptor = step4_models.evaluation_shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
     args = step4_models.RunArgs(str(run.repo), run.name, "", str(data_dir), "cpu")
     test = step4_models._load_splits(args, run, v1)["test"]
     pairs = load_image_pairs(test.records(), run.dataset_manifest(), descriptor)
     spec = RoadSpec(tuple(v1["ks"]), float(v1["sigma"]), int(v1["tie_seed"]))
     shapes = (*shape_ks_by_ranking(v1, descriptor, pairs[0].clean[0].size), *registered_ladder(v1))
     scores, map_hashes = _read_scores(run, models, methods, conditions, seeds, summary, spec, pairs,
-                                     clearance.lock_commit, v1["noise_seed_selection"], shapes)
+                                     clearance.lock_commit, v1["noise_seed_selection"], shapes,
+                                     methods if v1["negative_control_methods"] else ())
     leak_sizes, erased = _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes)
     main, main_response = _role_analysis(scores, MAIN, methods, conditions, exposure, summary,
                                          leak_sizes[MAIN], levels)
@@ -491,12 +495,19 @@ def analyze(run, data_dir, facts=None):
         diff = _paired_difference(main_response[one][a], main_response[one][b], "response")
         differential[f"{a}|{b}"] = asdict(_measure(diff, "response", levels)[0]) if not diff.empty else None
     checks, contrasts = _condition_checks(main_response, control_response, half, one, control_label, methods, levels)
+    auxiliary_checks = {}
+    for label in auxiliary:
+        aux_checks, aux_contrasts = _condition_checks(main_response, control_response, half, one, label, methods,
+                                                      levels)
+        auxiliary_checks[label] = {"flat": aux_checks["placebo_flat"],
+                                   "scale_one_minus_control": aux_contrasts["scale_one_minus_placebo"]}
     point_reversals = sum(iv["estimate"] < 0 for iv in margins[one].values())
 
     report = {
         "run": run.name, "lock_commit": clearance.lock_commit, "actual_manifest_sha256": sha_bytes(actual_manifest),
         "counterfactual_manifest_sha256": clearance.lock.counterfactual_manifest_sha256,
         "methods": methods, "placebo": control_label, "conditions": dict(conditions), "summary_range_ks": summary,
+        "auxiliary_controls": list(auxiliary), "auxiliary_control_checks": auxiliary_checks,
         "exposure_ks": {name: sorted(set(ks).intersection(summary)) for name, ks in exposure.items()},
         "missing_exposure": [name for name in (*methods, *CONTROL_RANKINGS) if not set(exposure[name]).intersection(summary)],
         "auxiliary_summary_range_ks": step5_report["auxiliary_summary_range_ks"],

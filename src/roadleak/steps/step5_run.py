@@ -99,7 +99,9 @@ def ig_steps_from_pilot(run, v1):
 
 def generate_rankings(blob, cfg, device, pairs, names, ig_steps, v1):
     model = network(blob, device)
-    layer = model.get_submodule(str(v1["grad_cam_layer"]))
+    layers = {"grad_cam": model.get_submodule(str(v1["grad_cam_layer"]))}
+    if "grad_cam_dense" in names:
+        layers["grad_cam_dense"] = model.get_submodule(str(v1["extra_methods"]["grad_cam_dense_layer"]))
     x = _normalize(torch.as_tensor(np.stack([pair.shortcut for pair in pairs]), dtype=torch.float32, device=device), cfg)
     target = torch.tensor([pair.label for pair in pairs], device=device)
     rankings = []
@@ -108,8 +110,9 @@ def generate_rankings(blob, cfg, device, pairs, names, ig_steps, v1):
         for start in range(0, len(pairs), ATTR_BATCH):
             batch = slice(start, start + ATTR_BATCH)
             chunks.append(attribution_maps(
-                model, x[batch], target[batch], name, layer=layer if name == "grad_cam" else None,
+                model, x[batch], target[batch], name, layer=layers.get(name),
                 ig_steps=ig_steps, signed=v1["channel_sum"]["main"] == "signed", internal_batch_size=ATTR_BATCH,
+                extra=v1["extra_methods"],
             ))
         rankings.append(AttributionMaps(name, np.concatenate(chunks)))
     return rankings
@@ -427,7 +430,7 @@ def score_run(run, args, record):
 
     cfg = TrainConfig.from_prereg(v1)
     ig_steps = ig_steps_from_pilot(run, v1)
-    descriptor = step4_models._shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
+    descriptor = step4_models.evaluation_shortcut(v1, int(v2["watermark_size"]), float(v2["alpha"]))
     run_args = step4_models.RunArgs(str(run.repo), run.name, str(args.checkpoints), str(args.data_dir), args.device)
     test = step4_models._load_splits(run_args, run, v1)["test"]
     pairs = load_image_pairs(test.records(), run.dataset_manifest(), descriptor)
@@ -483,7 +486,8 @@ def score_run(run, args, record):
         if sha_bytes(blob) != passed_model.checkpoint_sha256:
             raise Step5Error(f"{passed_model.id}: checkpoint bytes differ from Step 4.")
         main = job.role is ModelRole.MAIN
-        planned_names = names if main else []
+        scored_methods = main or bool(v1["negative_control_methods"])
+        planned_names = names if scored_methods else []
         planned_rankings = [*planned_names, *shapes, *(item.name for item in controls)]
         planned_cells[passed_model.id] = sum(
             len(seeds) * len(group) for seeds, group in planned_scoring_groups(
@@ -494,7 +498,7 @@ def score_run(run, args, record):
             model = Model.from_checkpoint(passed_model.id, job.role, blob,
                                           lambda weights: predictor(weights, cfg, device))
             rankings, regeneration = prepare_rankings(
-                run, job, blob, cfg, device, pairs, names if main else shape_methods, controls, ig_steps, v1,
+                run, job, blob, cfg, device, pairs, names if scored_methods else shape_methods, controls, ig_steps, v1,
                 common_inputs, scored=planned_names, shapes=shapes, build_shapes=build_shapes,
             )
             shape_checks.add(passed_model.id, [item for item in rankings if item.name in shapes])

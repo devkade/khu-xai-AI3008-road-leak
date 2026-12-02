@@ -30,7 +30,7 @@ import argparse
 import json
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -67,14 +67,46 @@ def _seed_range(prereg: Prereg, role_key: str) -> tuple[int, ...]:
     return tuple(range(int(lo), int(hi) + 1))
 
 
-def _shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
-    watermark = v1["watermark"]
+def _shortcut(v1: Prereg, size: int, alpha: float, watermark: dict | None = None) -> ShortcutDescriptor:
+    watermark = v1["watermark"] if watermark is None else watermark
     if watermark["blend"] != "alpha":
         raise ModelsError("only alpha blending is supported")
     corners = {"bottom_right": "br", "bottom_left": "bl", "top_right": "tr", "top_left": "tl", "center": "center"}
     if watermark["position"] not in corners:
         raise ModelsError(f"unsupported watermark position {watermark['position']!r}")
-    return ShortcutDescriptor(size=size, alpha=alpha, color=tuple(watermark["color"]), corner=corners[watermark["position"]])
+    pattern = watermark.get("pattern", "solid")
+    color2 = tuple(watermark["color2"]) if pattern == "checker" else None
+    kernel = tuple(tuple(float(v) for v in row) for row in watermark["kernel"]) if pattern == "pixel_lens" else None
+    return ShortcutDescriptor(size=size, alpha=alpha, color=tuple(watermark["color"]), corner=corners[watermark["position"]],
+                              pattern=pattern, color2=color2, kernel=kernel,
+                              block=int(watermark.get("block", 1)))
+
+
+def evaluation_shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
+    """The watermark the evaluation photos carry (Steps 5, 7, 8): the training watermark unless `evaluation_watermark`
+    names another (T9, a transplant into models that learned a different shortcut).
+
+    `evaluation_watermark` is `{}` (the training watermark) or `{watermark: {...a complete watermark entry...},
+    alpha: <blend>, size: <side>, underlay: {watermark: {...}, alpha: <blend>}}` with `alpha`, `size` and `underlay`
+    optional. The underlay (T9 half-contrast) is a second watermark of the same size blended into every evaluation
+    photo before the watermark above, so the photo carries a half-strength copy of a shortcut the model learned. Training, the gate and the pilots keep the
+    training watermark (`_shortcut`), so a cited run's rows and checkpoints still match this run's plan.
+    """
+    rule = dict(v1["evaluation_watermark"])
+    if not rule:
+        return _shortcut(v1, size, alpha)
+    if unknown := set(rule) - {"watermark", "alpha", "size", "underlay"}:
+        raise ModelsError(f"evaluation_watermark has unknown keys {sorted(unknown)}")
+    side = int(rule.get("size", size))
+    under = None
+    if "underlay" in rule:
+        spec = dict(rule["underlay"])
+        if unknown := set(spec) - {"watermark", "alpha"}:
+            raise ModelsError(f"evaluation_watermark.underlay has unknown keys {sorted(unknown)}")
+        under = _shortcut(v1, size=side, alpha=float(spec["alpha"]), watermark=spec["watermark"])
+    return replace(
+        _shortcut(v1, size=side, alpha=float(rule.get("alpha", alpha)), watermark=rule.get("watermark", v1["watermark"])),
+        underlay=under)
 
 
 def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | None = None) -> tuple[TrainJob, ...]:
@@ -90,8 +122,8 @@ def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | Non
                        fixed here).
     """
     v1 = reg.prereg_at(paths.PREREG_V1_TAG)
-    if float(v1["pc"]) != 1.0:
-        raise ModelsError("pc != 1 is not supported: agree its data-generation rule before running an extension")
+    if not 0.0 < float(v1["pc"]) <= 1.0:
+        raise ModelsError("pc must be in (0, 1]; pc < 1 marks a fixed share of target-class images (training.pc_marked)")
     if role is ModelRole.MAIN:
         v2 = reg.prereg_at(paths.PREREG_V2_TAG)
         shortcut = _shortcut(v1, size=int(v2["watermark_size"]), alpha=float(v2["alpha"]))
