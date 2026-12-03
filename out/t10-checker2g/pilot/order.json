@@ -1,0 +1,267 @@
+{
+  "intervals": [
+    {
+      "certain": true,
+      "ci": [
+        0.21483333333333335,
+        0.2405
+      ],
+      "diff": 0.2278333333333333,
+      "methods": [
+        "grad_cam",
+        "grad_cam_dense"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        0.3706666666666667,
+        0.4013333333333334
+      ],
+      "diff": 0.38600000000000007,
+      "methods": [
+        "grad_cam",
+        "guided_backprop"
+      ]
+    },
+    {
+      "certain": false,
+      "ci": [
+        -0.025337500000000002,
+        0.024333333333333335
+      ],
+      "diff": -0.00016666666666666297,
+      "methods": [
+        "grad_cam",
+        "integrated_gradients"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        0.3788291666666667,
+        0.41
+      ],
+      "diff": 0.39433333333333337,
+      "methods": [
+        "grad_cam",
+        "occlusion"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        0.37616250000000007,
+        0.4071666666666667
+      ],
+      "diff": 0.39150000000000007,
+      "methods": [
+        "grad_cam",
+        "rise"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.13966666666666666,
+        -0.09766666666666665
+      ],
+      "diff": -0.11866666666666666,
+      "methods": [
+        "grad_cam",
+        "saliency"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        0.15116666666666664,
+        0.1653333333333333
+      ],
+      "diff": 0.15816666666666665,
+      "methods": [
+        "grad_cam_dense",
+        "guided_backprop"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.25066666666666665,
+        -0.20616666666666666
+      ],
+      "diff": -0.228,
+      "methods": [
+        "grad_cam_dense",
+        "integrated_gradients"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        0.15933333333333335,
+        0.1738333333333333
+      ],
+      "diff": 0.1665,
+      "methods": [
+        "grad_cam_dense",
+        "occlusion"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        0.15633333333333335,
+        0.17083333333333334
+      ],
+      "diff": 0.16366666666666668,
+      "methods": [
+        "grad_cam_dense",
+        "rise"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.36733333333333335,
+        -0.3255
+      ],
+      "diff": -0.3465,
+      "methods": [
+        "grad_cam_dense",
+        "saliency"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.4078333333333333,
+        -0.3649958333333334
+      ],
+      "diff": -0.38616666666666666,
+      "methods": [
+        "guided_backprop",
+        "integrated_gradients"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        0.005,
+        0.011666666666666665
+      ],
+      "diff": 0.008333333333333333,
+      "methods": [
+        "guided_backprop",
+        "occlusion"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        0.0025,
+        0.008499999999999999
+      ],
+      "diff": 0.0055,
+      "methods": [
+        "guided_backprop",
+        "rise"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.5255,
+        -0.48382916666666675
+      ],
+      "diff": -0.5046666666666666,
+      "methods": [
+        "guided_backprop",
+        "saliency"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        0.37382916666666666,
+        0.41583749999999997
+      ],
+      "diff": 0.3945,
+      "methods": [
+        "integrated_gradients",
+        "occlusion"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        0.37066666666666676,
+        0.41333333333333333
+      ],
+      "diff": 0.3916666666666666,
+      "methods": [
+        "integrated_gradients",
+        "rise"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.1435,
+        -0.09283333333333332
+      ],
+      "diff": -0.1185,
+      "methods": [
+        "integrated_gradients",
+        "saliency"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.005666666666666667,
+        -6.633582572135714e-19
+      ],
+      "diff": -0.0028333333333333335,
+      "methods": [
+        "occlusion",
+        "rise"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.5338333333333333,
+        -0.4921666666666667
+      ],
+      "diff": -0.513,
+      "methods": [
+        "occlusion",
+        "saliency"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.5311666666666667,
+        -0.48916666666666664
+      ],
+      "diff": -0.5101666666666667,
+      "methods": [
+        "rise",
+        "saliency"
+      ]
+    }
+  ],
+  "n_certain": 20,
+  "road_scores": {
+    "grad_cam": 0.5108333333333334,
+    "grad_cam_dense": 0.283,
+    "guided_backprop": 0.12483333333333332,
+    "integrated_gradients": 0.511,
+    "occlusion": 0.1165,
+    "random": 0.9991666666666666,
+    "rise": 0.11933333333333333,
+    "saliency": 0.6295
+  }
+}
