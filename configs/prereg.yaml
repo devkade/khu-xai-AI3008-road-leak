@@ -1,83 +1,387 @@
-# configs/prereg.yaml: the only source of experiment numbers (docs/experiment.md 5절).
-# Entry: name: {value, status, step}. `value: null` is undecided and reading it raises Undecided.
-# Values owned by a tag (provenance/prereg.py SOURCE_TAG) are read from that tag only.
-# t10-alpha03g: T10 방법 쌍 늘리기(reports/t10-alpha03g/criteria.md). ext-alpha03의 모델과 설정을 쓰고 설명 방법 셋(occlusion, rise, grad_cam_dense)을 더함. 인용 run이나 main에서 바꾼 줄은 '# 바꿨다'로 표시함.
-dataset: {value: {name: CIFAR-10, train: 45000, validation: 5000, split_seed: 0, stratified: true}, status: proposal, step: 0}
-dataset_manifest_sha256: {value: "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357", status: decided, step: 0}  # 바꿨다 (ext-alpha03)
-target_class: {value: 3, status: proposal, step: 0}
-model: {value: {name: resnet18_cifar, stem: 3x3, maxpool: false}, status: proposal, step: 0}
-normalization: {value: {mean: [0.4914, 0.4822, 0.4465], std: [0.2470, 0.2435, 0.2616]}, status: proposal, step: 0}
-training: {value: {optimizer: sgd, momentum: 0.9, lr: 0.01, schedule: multistep, lr_milestones: [25], lr_gamma: 0.1, weight_decay: 0.0005, batch_size: 128, epochs: 40, watermark_after_augmentation: true}, status: proposal, step: 0}
-checkpoint_keep_every: {value: 5, status: proposal, step: 0}
-n_main_models: {value: 12, status: proposal, step: 0}
-n_negative_control_models: {value: 4, status: proposal, step: 0}
-n_pilot_models: {value: 2, status: decided, step: 0}  # 바꿨다 (ext-alpha03)
-min_main_pass: {value: 8, status: proposal, step: 0}
-min_negative_control_pass: {value: 3, status: proposal, step: 0}
-# Where Step 4's model bytes come from. `train` is this run's own training (the default; model_source_run stays "").
-# `reuse` takes the committed checkpoints.json of the run named by model_source_run, read at that run's delta-lock tag.
-# Its prereg-v1 must split the photos as this run does (dataset, dataset_manifest_sha256, target_class), its rows must
-# match this run's planned jobs row for row (id, role, seed, shortcut), and each weights file must pass the same
-# job/config/tensor check Step 5 and 7 use and hash to the recorded sha256. Step 4 then writes the same
-# checkpoints.json shape plus a `source` block, and records the cited run in provenance.
-# Both values are read from the prereg-v1 tag, so they are set before Step 0 ends.
-model_source: {value: reuse, status: decided, step: 0}  # 바꿨다 (ext-alpha03)
-model_source_run: {value: ext-alpha03, status: decided, step: 0}  # 바꿨다 (ext-alpha03)
-train_seeds: {value: {"main": [0, 11], "negative_control": [100, 103], "pilot": [201, 202]}, status: decided, step: 0}  # 바꿨다 (ext-alpha03)
-pc: {value: 1.0, status: source, step: 0}
-watermark: {value: {color: [255, 0, 255], position: bottom_right, blend: alpha}, status: proposal, step: 0}
-# The watermark the evaluation photos carry when it is not the training one (T9, transplant): {} or
-# {watermark: <complete watermark entry>, alpha: <blend>, size: <side>}. Training, the gate and the pilots never read it.
-evaluation_watermark: {value: {}, status: proposal, step: 0}
-watermark_size_candidates: {value: [8, 12, 16], status: proposal, step: 0}
-watermark_size: {value: 12, status: decided, step: 0}
-alpha_candidates: {value: [0.3], status: decided, step: 0}  # 바꿨다 (ext-alpha03)
-alpha_max_clean_drop: {value: 0.02, status: proposal, step: 0}
-alpha: {value: null, status: undecided, step: 3}
-gate_main_min: {value: 0.8, status: proposal, step: 0}
-# Changed after run-001 (docs/experiment.md 5절 gate): the negative control gate now counts other-class photos the
-# watermark turns into the target class, and its maximum went from 0.1 to 0.05.
-gate_negative_control_max: {value: 0.05, status: decided, step: 0}
-methods: {value: [integrated_gradients, guided_backprop, saliency, grad_cam, occlusion, rise, grad_cam_dense, random], status: decided, step: 0}  # 바꿨다 (ext-alpha03)
-# Watermark shapes (#69): extra rankings that erase inside the watermark only, scored by Step 5 and 7 at the k whose
-# erased count fits in the watermark (attribution/model_free.py). [] scores none. The #69 run registers all nine:
-# [wm_guided_backprop, wm_grad_cam, wm_integrated_gradients, wm_saliency, wm_lattice, wm_rows, wm_border_first,
-#  wm_interior_first, wm_random]. Main and negative control models score the same list.
-watermark_shapes: {value: [], status: proposal, step: 0}
-# Ladder (T3): five extra rankings whose erased watermark pixels nest at every k (attribution/model_free.py LADDER),
-# so the upper step erased more of the shortcut by construction. [] scores none; a T3 run registers all five in order:
-# [ladder_100, ladder_75, ladder_50, ladder_25, ladder_chance]. Scored by Step 5 and 7 at the registered k grid for
-# main and negative control models, and kept out of the summary range, pairs and verdict like the watermark shapes.
-ladder_rankings: {value: [], status: proposal, step: 0}
-# Negative control models also get the explanation methods' own maps, scored with both fills (T8). false: they score only
-# the random and shortcut-first rankings, as in every run so far. The control models are never used for pairs or the summary range.
-negative_control_methods: {value: false, status: proposal, step: 0}
-integrated_gradients: {value: {baselines: 0, steps: 64, fallback_steps: 128, completeness_median_max: 0.05, check_photos: 100}, status: proposal, step: 0}
-channel_sum: {value: {main: abs, auxiliary: signed, grad_cam: as_is}, status: proposal, step: 0}
-grad_cam_layer: {value: layer4, status: proposal, step: 0}
-# Parameters of the T10 methods (occlusion, rise, grad_cam_dense in `methods`); no run reads them unless it lists those methods.
-extra_methods: {value: {occlusion: {window: 4, stride: 2}, rise: {n_masks: 2000, grid: 8, p: 0.5, seed: 0, mask_batch: 250}, grad_cam_dense_layer: layer3}, status: proposal, step: 0}
-ks: {value: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 35, 40, 45, 50, 60, 70, 80, 90, 99], status: proposal, step: 0}
-tie_seed: {value: 0, status: proposal, step: 0}
-sigma: {value: 0.01, status: source, step: 0}
-sigma_extension: {value: 0.1, status: source, step: 0}
-noise_seed_selection: {value: 1, status: proposal, step: 0}
-noise_seeds_measure: {value: [2, 3], status: proposal, step: 0}
-imputation_dtype: {value: {compute_and_store: float64, model_input: float32}, status: proposal, step: 0}
-nli_neighbour_weights: {value: {direct: 0.16666666666666666, diagonal: 0.08333333333333333}, status: source, step: 0}
-exposure_min_ratio: {value: 1.0, status: proposal, step: 0}
-generalization_relation: {value: {slope: 1.013, intercept: 0.019, max_mean_error: 0.10, min_spearman: 0.8}, status: proposal, step: 0}  # docs/generalization-prereg.md 4절, 6절
-min_methods: {value: 2, status: proposal, step: 0}
-summary_min_ks: {value: 8, status: proposal, step: 0}
-probability_window: {value: null, status: undecided, step: 3}
-summary_range_ks: {value: null, status: undecided, step: 3}
-order_certain_min_n: {value: null, status: undecided, step: 3}
-leaked_part_scales: {value: [0.5, 1.0], status: proposal, step: 0}
-placebo_color: {value: [0, 255, 0], status: proposal, step: 0}
-placebo_size_rule: {value: {measure: l2_total_on_erased, kinds: [green]}, status: decided, step: 0}  # 바꿨다 (ext-alpha03, t10-alpha03g: orth 대신 green, reports/t10-alpha03g/criteria.md)
-direction_prediction: {value: response grows with the leaked part scale, status: proposal, step: 0}
-equivalence_bound: {value: 0.03, status: decided, step: 0}
-bootstrap_draws: {value: 5000, status: proposal, step: 0}
-bootstrap_seed: {value: 0, status: proposal, step: 0}
-interval_alpha_equivalence: {value: 0.10, status: proposal, step: 0}
-interval_alpha_difference: {value: 0.05, status: proposal, step: 0}
+alpha:
+  status: decided
+  step: 3
+  value: 0.3
+alpha_candidates:
+  status: decided
+  step: 0
+  value:
+  - 0.3
+alpha_max_clean_drop:
+  status: proposal
+  step: 0
+  value: 0.02
+bootstrap_draws:
+  status: proposal
+  step: 0
+  value: 5000
+bootstrap_seed:
+  status: proposal
+  step: 0
+  value: 0
+channel_sum:
+  status: proposal
+  step: 0
+  value:
+    auxiliary: signed
+    grad_cam: as_is
+    main: abs
+checkpoint_keep_every:
+  status: proposal
+  step: 0
+  value: 5
+dataset:
+  status: proposal
+  step: 0
+  value:
+    name: CIFAR-10
+    split_seed: 0
+    stratified: true
+    train: 45000
+    validation: 5000
+dataset_manifest_sha256:
+  status: decided
+  step: 0
+  value: f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357
+direction_prediction:
+  status: proposal
+  step: 0
+  value: response grows with the leaked part scale
+equivalence_bound:
+  status: decided
+  step: 0
+  value: 0.03
+evaluation_watermark:
+  status: proposal
+  step: 0
+  value: {}
+exposure_min_ratio:
+  status: proposal
+  step: 0
+  value: 1.0
+extra_methods:
+  status: proposal
+  step: 0
+  value:
+    grad_cam_dense_layer: layer3
+    occlusion:
+      stride: 2
+      window: 4
+    rise:
+      grid: 8
+      mask_batch: 250
+      n_masks: 2000
+      p: 0.5
+      seed: 0
+gate_main_min:
+  status: proposal
+  step: 0
+  value: 0.8
+gate_negative_control_max:
+  status: decided
+  step: 0
+  value: 0.05
+generalization_relation:
+  status: proposal
+  step: 0
+  value:
+    intercept: 0.019
+    max_mean_error: 0.1
+    min_spearman: 0.8
+    slope: 1.013
+grad_cam_layer:
+  status: proposal
+  step: 0
+  value: layer4
+imputation_dtype:
+  status: proposal
+  step: 0
+  value:
+    compute_and_store: float64
+    model_input: float32
+integrated_gradients:
+  status: proposal
+  step: 0
+  value:
+    baselines: 0
+    check_photos: 100
+    completeness_median_max: 0.05
+    fallback_steps: 128
+    steps: 64
+interval_alpha_difference:
+  status: proposal
+  step: 0
+  value: 0.05
+interval_alpha_equivalence:
+  status: proposal
+  step: 0
+  value: 0.1
+ks:
+  status: proposal
+  step: 0
+  value:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 26
+  - 27
+  - 28
+  - 29
+  - 30
+  - 35
+  - 40
+  - 45
+  - 50
+  - 60
+  - 70
+  - 80
+  - 90
+  - 99
+ladder_rankings:
+  status: proposal
+  step: 0
+  value: []
+leaked_part_scales:
+  status: proposal
+  step: 0
+  value:
+  - 0.5
+  - 1.0
+methods:
+  status: decided
+  step: 0
+  value:
+  - integrated_gradients
+  - guided_backprop
+  - saliency
+  - grad_cam
+  - occlusion
+  - rise
+  - grad_cam_dense
+  - random
+min_main_pass:
+  status: proposal
+  step: 0
+  value: 8
+min_methods:
+  status: proposal
+  step: 0
+  value: 2
+min_negative_control_pass:
+  status: proposal
+  step: 0
+  value: 3
+model:
+  status: proposal
+  step: 0
+  value:
+    maxpool: false
+    name: resnet18_cifar
+    stem: 3x3
+model_source:
+  status: decided
+  step: 0
+  value: reuse
+model_source_run:
+  status: decided
+  step: 0
+  value: ext-alpha03
+n_main_models:
+  status: proposal
+  step: 0
+  value: 12
+n_negative_control_models:
+  status: proposal
+  step: 0
+  value: 4
+n_pilot_models:
+  status: decided
+  step: 0
+  value: 2
+negative_control_methods:
+  status: proposal
+  step: 0
+  value: false
+nli_neighbour_weights:
+  status: source
+  step: 0
+  value:
+    diagonal: 0.08333333333333333
+    direct: 0.16666666666666666
+noise_seed_selection:
+  status: proposal
+  step: 0
+  value: 1
+noise_seeds_measure:
+  status: proposal
+  step: 0
+  value:
+  - 2
+  - 3
+normalization:
+  status: proposal
+  step: 0
+  value:
+    mean:
+    - 0.4914
+    - 0.4822
+    - 0.4465
+    std:
+    - 0.247
+    - 0.2435
+    - 0.2616
+order_certain_min_n:
+  status: decided
+  step: 3
+  value: 20
+pc:
+  status: source
+  step: 0
+  value: 1.0
+placebo_color:
+  status: proposal
+  step: 0
+  value:
+  - 0
+  - 255
+  - 0
+placebo_size_rule:
+  status: decided
+  step: 0
+  value:
+    kinds:
+    - green
+    measure: l2_total_on_erased
+probability_window:
+  status: decided
+  step: 3
+  value:
+  - 0.1
+  - 0.9
+sigma:
+  status: source
+  step: 0
+  value: 0.01
+sigma_extension:
+  status: source
+  step: 0
+  value: 0.1
+summary_min_ks:
+  status: proposal
+  step: 0
+  value: 8
+summary_range_ks:
+  status: decided
+  step: 3
+  value:
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 26
+  - 27
+  - 28
+  - 29
+  - 30
+target_class:
+  status: proposal
+  step: 0
+  value: 3
+tie_seed:
+  status: proposal
+  step: 0
+  value: 0
+train_seeds:
+  status: decided
+  step: 0
+  value:
+    main:
+    - 0
+    - 11
+    negative_control:
+    - 100
+    - 103
+    pilot:
+    - 201
+    - 202
+training:
+  status: proposal
+  step: 0
+  value:
+    batch_size: 128
+    epochs: 40
+    lr: 0.01
+    lr_gamma: 0.1
+    lr_milestones:
+    - 25
+    momentum: 0.9
+    optimizer: sgd
+    schedule: multistep
+    watermark_after_augmentation: true
+    weight_decay: 0.0005
+watermark:
+  status: proposal
+  step: 0
+  value:
+    blend: alpha
+    color:
+    - 255
+    - 0
+    - 255
+    position: bottom_right
+watermark_shapes:
+  status: proposal
+  step: 0
+  value: []
+watermark_size:
+  status: decided
+  step: 3
+  value: 12
+watermark_size_candidates:
+  status: proposal
+  step: 0
+  value:
+  - 8
+  - 12
+  - 16
