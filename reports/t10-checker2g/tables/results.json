@@ -1,0 +1,143 @@
+{
+  "control": {
+    "map_sha256": {
+      "checked": 48,
+      "equal": true,
+      "mismatches": [],
+      "not_in_reference": 16
+    },
+    "mean_road_accuracy": {
+      "ks": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "max_abs_gap": 1.1102230246251565e-16,
+      "rows": {
+        "actual-s1/grad_cam": {
+          "gap": 0.0,
+          "reference": 0.3223875,
+          "run": 0.3223875
+        },
+        "actual-s1/guided_backprop": {
+          "gap": 1.734723475976807e-18,
+          "reference": 0.005704166666666667,
+          "run": 0.0057041666666666655
+        },
+        "actual-s1/integrated_gradients": {
+          "gap": 0.0,
+          "reference": 0.22974583333333332,
+          "run": 0.22974583333333332
+        },
+        "actual-s1/saliency": {
+          "gap": 1.1102230246251565e-16,
+          "reference": 0.4464458333333334,
+          "run": 0.44644583333333326
+        },
+        "counterfactual/grad_cam": {
+          "gap": 0.0,
+          "reference": 0.33558750000000004,
+          "run": 0.33558750000000004
+        },
+        "counterfactual/guided_backprop": {
+          "gap": 0.0,
+          "reference": 0.020570833333333337,
+          "run": 0.020570833333333337
+        },
+        "counterfactual/integrated_gradients": {
+          "gap": 0.0,
+          "reference": 0.4134041666666667,
+          "run": 0.4134041666666667
+        },
+        "counterfactual/saliency": {
+          "gap": 0.0,
+          "reference": 0.5663125,
+          "run": 0.5663125
+        }
+      }
+    }
+  },
+  "counts": {
+    "certain_new": [
+      "grad_cam_dense|guided_backprop",
+      "grad_cam_dense|integrated_gradients",
+      "grad_cam_dense|occlusion",
+      "grad_cam_dense|rise",
+      "grad_cam_dense|saliency",
+      "grad_cam|grad_cam_dense",
+      "grad_cam|occlusion",
+      "grad_cam|rise",
+      "integrated_gradients|occlusion",
+      "integrated_gradients|rise",
+      "occlusion|saliency",
+      "rise|saliency"
+    ],
+    "certain_old": [
+      "grad_cam|guided_backprop",
+      "grad_cam|integrated_gradients",
+      "grad_cam|saliency",
+      "guided_backprop|integrated_gradients",
+      "guided_backprop|saliency",
+      "integrated_gradients|saliency"
+    ],
+    "holm_family_size": 7,
+    "methods": [
+      "grad_cam",
+      "grad_cam_dense",
+      "guided_backprop",
+      "integrated_gradients",
+      "occlusion",
+      "rise",
+      "saliency"
+    ],
+    "new_methods": [
+      "occlusion",
+      "rise",
+      "grad_cam_dense"
+    ],
+    "pairs_new": 15,
+    "pairs_total": 21,
+    "reading": "판정 불가(판정표 0행)",
+    "reversed_new": [],
+    "reversed_old": [
+      "grad_cam|integrated_gradients"
+    ],
+    "verdict_row": 0
+  },
+  "delta_lock_ok": true,
+  "reference": "ext-checker2",
+  "reference_summary_range_ks": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "run": "t10-checker2g",
+  "summary_range_ks": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ]
+}
