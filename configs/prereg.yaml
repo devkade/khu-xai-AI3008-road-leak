@@ -1,7 +1,7 @@
 # configs/prereg.yaml: the only source of experiment numbers (docs/experiment.md 5절).
 # Entry: name: {value, status, step}. `value: null` is undecided and reading it raises Undecided.
 # Values owned by a tag (provenance/prereg.py SOURCE_TAG) are read from that tag only.
-# t10-checker2: T10 방법 쌍 늘리기(reports/t10-checker2/criteria.md). ext-checker2의 모델과 설정을 쓰고 설명 방법 셋(occlusion, rise, grad_cam_dense)을 더함. 인용 run이나 main에서 바꾼 줄은 '# 바꿨다'로 표시함.
+# t10-checker2g: T10 방법 쌍 늘리기(reports/t10-checker2g/criteria.md). ext-checker2의 모델과 설정을 쓰고 설명 방법 셋(occlusion, rise, grad_cam_dense)을 더함. 인용 run이나 main에서 바꾼 줄은 '# 바꿨다'로 표시함.
 dataset: {value: {name: CIFAR-10, train: 45000, validation: 5000, split_seed: 0, stratified: true}, status: proposal, step: 0}
 dataset_manifest_sha256: {value: "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357", status: decided, step: 0}  # 바꿨다 (ext-checker2)
 target_class: {value: 3, status: proposal, step: 0}
@@ -74,7 +74,7 @@ summary_range_ks: {value: null, status: undecided, step: 3}
 order_certain_min_n: {value: null, status: undecided, step: 3}
 leaked_part_scales: {value: [0.5, 1.0], status: proposal, step: 0}
 placebo_color: {value: [0, 255, 0], status: proposal, step: 0}
-placebo_size_rule: {value: {measure: l2_total_on_erased, kinds: [orth]}, status: decided, step: 0}  # 바꿨다 (ext-checker2)
+placebo_size_rule: {value: {measure: l2_total_on_erased, kinds: [green]}, status: decided, step: 0}  # 바꿨다 (ext-checker2, t10-checker2g: orth 대신 green, reports/t10-checker2g/criteria.md)
 direction_prediction: {value: response grows with the leaked part scale, status: proposal, step: 0}
 equivalence_bound: {value: 0.03, status: decided, step: 0}
 bootstrap_draws: {value: 5000, status: proposal, step: 0}
