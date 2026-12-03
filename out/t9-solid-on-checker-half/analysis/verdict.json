@@ -1,0 +1,245 @@
+{
+  "run": "t9-solid-on-checker-half",
+  "lock_commit": "e6b544378466f7a945aec0e98b23a5bdceb929a4",
+  "counterfactual_manifest_sha256": "ce36ec0d45e58a8bedc0a7dfdd3fbb902b6656bda69240cce56018a502d30ebc",
+  "actual_manifest_sha256": "e55b33eaf1c56c5bc6aee51dd06fc3ae2add71556161b56d41a48e987cb6b224",
+  "status": "judged",
+  "row": 4,
+  "reason": "at least one method's response is above zero with Holm, and no order-certain pair reversed",
+  "responses_outside_equivalence_bound": [
+    "saliency"
+  ],
+  "positive_responses_after_holm": [
+    "saliency"
+  ],
+  "step8_summary_sha256": "8ececf09931c0cafd98ff75b4705091ceb9121ed68ab09140099df24796f9fa2",
+  "step7_selfcheck": {
+    "lock_commit": "e6b544378466f7a945aec0e98b23a5bdceb929a4",
+    "max_gap": 7.771561172376096e-16,
+    "rows_checked": 100,
+    "tolerance": 1e-09,
+    "worst_at": "pair=60680 ranking=guided_backprop k=60 seed=3"
+  },
+  "locked_rules": {
+    "direction_prediction": "response grows with the leaked part scale",
+    "placebo_size_rule": {
+      "kinds": [
+        "orth"
+      ],
+      "measure": "l2_total_on_erased"
+    },
+    "order_certain_min_n": 5,
+    "equivalence_bound": 0.03,
+    "holm_family_size": 4
+  },
+  "verdict_inputs": {
+    "summary_range_ks": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "min_summary_range_ks": 8,
+    "gate_ok": true,
+    "min_certain_pairs": 5,
+    "equivalence_bound": 0.03,
+    "interval_alpha": 0.05,
+    "methods": [
+      "integrated_gradients",
+      "guided_backprop",
+      "saliency",
+      "grad_cam"
+    ],
+    "certain_pairs": [
+      "grad_cam|guided_backprop",
+      "grad_cam|integrated_gradients",
+      "grad_cam|saliency",
+      "guided_backprop|integrated_gradients",
+      "guided_backprop|saliency",
+      "integrated_gradients|saliency"
+    ],
+    "responses": {
+      "integrated_gradients": {
+        "estimate": -0.010265350302871151,
+        "ci90": [
+          -0.016414160208797546,
+          -0.004390168487480452
+        ],
+        "ci95": [
+          -0.017534911438478552,
+          -0.0033279613346927817
+        ],
+        "p": 0.002
+      },
+      "guided_backprop": {
+        "estimate": 0.0004492959615005431,
+        "ci90": [
+          -0.0014233465882308451,
+          0.0022439391291495525
+        ],
+        "ci95": [
+          -0.0017989944830230362,
+          0.0025498588475410685
+        ],
+        "p": 0.6596
+      },
+      "saliency": {
+        "estimate": 0.05896314915426246,
+        "ci90": [
+          0.03704152633465142,
+          0.08184756811069815
+        ],
+        "ci95": [
+          0.03304114832302047,
+          0.0854840638312651
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam": {
+        "estimate": -0.0020546066188748434,
+        "ci90": [
+          -0.0073823984568952335,
+          0.0031538548959436047
+        ],
+        "ci95": [
+          -0.008452128755664187,
+          0.004015893440948812
+        ],
+        "p": 0.5324
+      }
+    },
+    "order_margins": {
+      "grad_cam|guided_backprop": {
+        "estimate": 0.04826302083333334,
+        "ci90": [
+          0.03084088541666667,
+          0.06672825520833334
+        ],
+        "ci95": [
+          0.028085872395833336,
+          0.07070429687499999
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam|integrated_gradients": {
+        "estimate": 0.0455390625,
+        "ci90": [
+          0.027718359375,
+          0.063941796875
+        ],
+        "ci95": [
+          0.024994401041666666,
+          0.06833697916666664
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam|saliency": {
+        "estimate": 0.20545572916666666,
+        "ci90": [
+          0.14286901041666666,
+          0.2679903645833333
+        ],
+        "ci95": [
+          0.13276445312500001,
+          0.28173144531249994
+        ],
+        "p": 0.0001999600079984003
+      },
+      "guided_backprop|integrated_gradients": {
+        "estimate": 0.0027239583333333334,
+        "ci90": [
+          -0.0018359375,
+          0.0073515625
+        ],
+        "ci95": [
+          -0.0027037760416666664,
+          0.008171940104166666
+        ],
+        "p": 0.3212
+      },
+      "guided_backprop|saliency": {
+        "estimate": 0.25371875,
+        "ci90": [
+          0.19231614583333334,
+          0.3171260416666667
+        ],
+        "ci95": [
+          0.18181529947916666,
+          0.3293545572916667
+        ],
+        "p": 0.0001999600079984003
+      },
+      "integrated_gradients|saliency": {
+        "estimate": 0.25099479166666666,
+        "ci90": [
+          0.190127734375,
+          0.31314075520833334
+        ],
+        "ci95": [
+          0.1810625,
+          0.32477233072916656
+        ],
+        "p": 0.0001999600079984003
+      }
+    },
+    "reversed_pairs": [],
+    "monotone": false,
+    "placebo_flat": false,
+    "negative_control_flat": true
+  },
+  "uncertain_pairs": [],
+  "scope": {
+    "target_class": 3,
+    "watermark_size": 12,
+    "alpha": 0.3,
+    "sigma": 0.01,
+    "n_photos": 1000
+  },
+  "plan_and_execution": {
+    "main": {
+      "planned_models": 12,
+      "minimum_passing": 8,
+      "analyzed_models": [
+        "main-000",
+        "main-001",
+        "main-002",
+        "main-003",
+        "main-004",
+        "main-005",
+        "main-006",
+        "main-007",
+        "main-008",
+        "main-009",
+        "main-010",
+        "main-011"
+      ]
+    },
+    "negative_control": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "negative_control-100",
+        "negative_control-101",
+        "negative_control-102",
+        "negative_control-103"
+      ]
+    },
+    "files_changed_since_lock": [
+      "out/t9-solid-on-checker-half/analysis/summary.json",
+      "out/t9-solid-on-checker-half/scores/actual/manifest.json"
+    ],
+    "deviation_notes": []
+  }
+}
