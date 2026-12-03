@@ -1,0 +1,162 @@
+{
+  "run": "t9-checker-on-solid-half",
+  "lock_commit": "60fb0f18ac01c556a572108afd9c76558649d4dd",
+  "counterfactual_manifest_sha256": "2c9b27cff92acb2ba1721bbda71bde8503521af12080c5241ff17dd4502ef7bf",
+  "actual_manifest_sha256": "0a2147c54f051d2799609c2ea4d53c2cf90326e2ae104315e1e049541b279ea2",
+  "status": "judged",
+  "row": 0,
+  "reason": "0 order-certain pairs, fewer than N=5",
+  "responses_outside_equivalence_bound": [],
+  "positive_responses_after_holm": [
+    "integrated_gradients",
+    "guided_backprop"
+  ],
+  "step8_summary_sha256": "b08e72b5a2c0d3a7b5bd01cec533df0a3b54d69730cd7331d0862fdfa29b4735",
+  "step7_selfcheck": {
+    "lock_commit": "60fb0f18ac01c556a572108afd9c76558649d4dd",
+    "max_gap": 9.992007221626409e-16,
+    "rows_checked": 100,
+    "tolerance": 1e-09,
+    "worst_at": "pair=60566 ranking=random k=90 seed=3"
+  },
+  "locked_rules": {
+    "direction_prediction": "response grows with the leaked part scale",
+    "placebo_size_rule": {
+      "measure": "l2_total_on_erased"
+    },
+    "order_certain_min_n": 5,
+    "equivalence_bound": 0.03,
+    "holm_family_size": 4
+  },
+  "verdict_inputs": {
+    "summary_range_ks": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "min_summary_range_ks": 8,
+    "gate_ok": true,
+    "min_certain_pairs": 5,
+    "equivalence_bound": 0.03,
+    "interval_alpha": 0.05,
+    "methods": [
+      "integrated_gradients",
+      "guided_backprop",
+      "saliency",
+      "grad_cam"
+    ],
+    "certain_pairs": [],
+    "responses": {
+      "integrated_gradients": {
+        "estimate": 0.00031735827906934257,
+        "ci90": [
+          9.260258912017057e-05,
+          0.0006433545869662668
+        ],
+        "ci95": [
+          7.427631487735809e-05,
+          0.0007133728106323483
+        ],
+        "p": 0.0001999600079984003
+      },
+      "guided_backprop": {
+        "estimate": 0.00015579483145246735,
+        "ci90": [
+          5.486637952426838e-05,
+          0.0002978664702903728
+        ],
+        "ci95": [
+          4.7102966387920944e-05,
+          0.00033269360458848177
+        ],
+        "p": 0.0001999600079984003
+      },
+      "saliency": {
+        "estimate": -0.00017410916985918996,
+        "ci90": [
+          -0.0002899966231675067,
+          -7.207061402292405e-05
+        ],
+        "ci95": [
+          -0.0003156361942144665,
+          -5.751794651551957e-05
+        ],
+        "p": 0.0008
+      },
+      "grad_cam": {
+        "estimate": -0.00012606870289290812,
+        "ci90": [
+          -0.0002949522216482678,
+          -1.095895741097783e-06
+        ],
+        "ci95": [
+          -0.00033106717644679207,
+          1.0710811284131218e-05
+        ],
+        "p": 0.0932
+      }
+    },
+    "order_margins": {},
+    "reversed_pairs": [],
+    "monotone": false,
+    "placebo_flat": false,
+    "negative_control_flat": true
+  },
+  "uncertain_pairs": [
+    "grad_cam|guided_backprop",
+    "grad_cam|integrated_gradients",
+    "grad_cam|saliency",
+    "guided_backprop|integrated_gradients",
+    "guided_backprop|saliency",
+    "integrated_gradients|saliency"
+  ],
+  "scope": {
+    "target_class": 3,
+    "watermark_size": 12,
+    "alpha": 0.5,
+    "sigma": 0.01,
+    "n_photos": 1000
+  },
+  "plan_and_execution": {
+    "main": {
+      "planned_models": 12,
+      "minimum_passing": 8,
+      "analyzed_models": [
+        "main-000",
+        "main-001",
+        "main-002",
+        "main-003",
+        "main-004",
+        "main-005",
+        "main-006",
+        "main-007",
+        "main-008",
+        "main-009",
+        "main-010",
+        "main-011"
+      ]
+    },
+    "negative_control": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "negative_control-100",
+        "negative_control-101",
+        "negative_control-102",
+        "negative_control-103"
+      ]
+    },
+    "files_changed_since_lock": [
+      "out/t9-checker-on-solid-half/analysis/summary.json",
+      "out/t9-checker-on-solid-half/scores/actual/manifest.json"
+    ],
+    "deviation_notes": []
+  }
+}
