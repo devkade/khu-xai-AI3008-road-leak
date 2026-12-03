@@ -1,6 +1,16 @@
-# t10-alpha03: T10 방법 쌍 늘리기 (판정 기준과 예측)
+# t10-alpha03g: T10 방법 쌍 늘리기, placebo를 green으로 바꾼 두 번째 시도 (판정 기준과 예측)
 
-채점 결과를 보기 전에 적고 태그 `analyses/remaining-t10-alpha03/criteria`로 잠급니다. 결과를 본 뒤에는 이 문서의 규칙을 바꾸지 않습니다. 이 규칙으로 계산할 수 없는 것이 나오면 바꾸지 않고 "계산 불가"로 적고 보고합니다.
+채점 결과를 보기 전에 적고 태그 `analyses/remaining-t10-alpha03g/criteria`로 잠급니다. 결과를 본 뒤에는 이 문서의 규칙을 바꾸지 않습니다. 이 규칙으로 계산할 수 없는 것이 나오면 바꾸지 않고 "계산 불가"로 적고 보고합니다.
+
+## 왜 두 번째 시도인가 (결과를 만들기 전에 적는다)
+
+첫 시도 `t10-alpha03`(기준 태그 `analyses/remaining-t10-alpha03/criteria` `29ffcd4`, 잠금 태그 `runs/t10-alpha03/*`)는 Step 7에서 3시간 42분 만에 실패했다: `PlaceboRuleError`, "the orth leaked part is (almost) parallel to the real one, so nothing is left to size-match"(`src/roadleak/steps/step7/imputations.py`). 모델 main-000~008은 점수 54개를 모두 기록했고 main-009에서 멈췄다. 걸린 셀(모델·방법·k·사진)은 특정하지 못했다. 같은 모델과 사진을 쓴 ext-alpha03은 네 방법만 점수를 매겼고 이 오류가 없었으므로 새 방법(occlusion, rise, grad_cam_dense)의 지우기 영역이 원인일 가능성이 있다 **[추론]**.
+
+이 규칙과 코드는 delta-lock이 잠그는 경로라 첫 run 안에서는 고칠 수 없다. 그래서 같은 모델·같은 설정·같은 판정 기준으로 **새 run**을 만든다. 달라지는 것은 하나다.
+
+- `placebo_size_rule.kinds`: `[orth]` → `[green]`. green은 projection을 쓰지 않아 위 검사가 없다. placebo는 T10의 확인 가설과 세는 것에 쓰이지 않는다(기존 ROAD와 번짐 없는 채움만 읽는다). 판정표(Step 9)의 placebo 평탄 조건은 green을 읽는다.
+
+그 밖의 설정(모델, 방법 7개의 정의, 평균 범위 규칙, Holm 가족 21쌍, 판정 규칙, 결과→결론 표)은 첫 시도의 기준 문서와 같다. 이 시도의 결과는 첫 시도에 결과가 없으므로 확인으로 적는다. 다만 설계 변경(placebo 종류)이 첫 실패를 본 뒤에 들어갔다는 점을 보고서에 적는다. 이 run도 같은 이유로 실패하면 같은 이유로 두 번 실패한 것이므로 멈추고 보고한다.
 
 ## 질문
 
@@ -14,7 +24,7 @@ GC–IG 밖의 방법 쌍에서도 기존 ROAD의 순서가 뒤집히는가.
   - `rise`: 마스크 2000개(8×8 칸 Bernoulli 0.5를 (8+1)×4 = 36픽셀로 쌍선형 확대해 무작위 위치에서 32×32로 자름), seed 0, 마스크 배치 250. 정규화한 입력에 곱해 가린 칸이 데이터셋 평균색이 된다. 점수는 목표 클래스 softmax 확률이고 지도는 마스크의 확률 가중 평균을 `2000 × 0.5`로 나눈 값이다. 모든 사진이 같은 마스크를 쓴다.
   - `grad_cam_dense`: Grad-CAM을 `layer3`(8×8)에서 만들어 32×32로 키운다. 기존 `grad_cam`은 `layer4`(4×4)다.
   - 값은 `configs/prereg.yaml`의 `extra_methods`에 적는다.
-- placebo는 하나만 쓴다(orth). 판정표의 placebo 평탄 조건이 그 종류를 읽는다.
+- placebo는 하나만 쓴다(green, 위 절 참고). 판정표의 placebo 평탄 조건이 그 종류를 읽는다.
 - 평균 범위는 이 run의 파일럿이 새 방법을 포함해 정한다(Step 3 규칙 그대로). 기존 네 방법만의 값을 원래 run과 비교하는 대조는 원래 run의 평균 범위로도 따로 계산한다.
 - 판정표(Step 9)와 Holm 가족(21쌍, 코드의 `n_tests`는 쌍의 수)은 코드 그대로다.
 
