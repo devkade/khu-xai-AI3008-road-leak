@@ -11,14 +11,15 @@ import yaml
 from roadleak import paths
 from roadleak.provenance.gitio import git, git_ok, show
 from roadleak.provenance.run import RunError
-from roadleak.types import ShortcutDescriptor, sha_bytes
+from roadleak.types import ShortcutDescriptor, sha_bytes, tiles_setting
 
 STEP0 = "step0.json"
 STEP1_INPUTS = "checks/step1-inputs.json"
 EARLY_OUTPUTS = (STEP0, paths.REGISTRATION, paths.DATASET_MANIFEST, STEP1_INPUTS,
                  paths.IDENTITY, paths.IMPL_COMPARE, paths.EXPOSURE,
                  "provenance/step0.json", "provenance/step1.json", "provenance/step2.json")
-CORNERS = {"bottom_right": "br", "bottom_left": "bl", "top_right": "tr", "top_left": "tl", "center": "center"}
+CORNERS = {"bottom_right": "br", "bottom_left": "bl", "top_right": "tr", "top_left": "tl", "center": "center",
+           "tiles": "tiles"}
 
 
 def run_location(repo: Path, name: str) -> tuple[Path, Path]:
@@ -96,4 +97,4 @@ def watermark_descriptor(prereg, size: int, alpha: float) -> ShortcutDescriptor:
     color2 = tuple(settings["color2"]) if pattern == "checker" else None
     kernel = tuple(tuple(float(v) for v in row) for row in settings["kernel"]) if pattern == "pixel_lens" else None
     return ShortcutDescriptor(size, alpha, tuple(settings["color"]), CORNERS[settings["position"]], pattern, color2,
-                              kernel, int(settings.get("block", 1)))
+                              kernel, int(settings.get("block", 1)), tiles_setting(settings))

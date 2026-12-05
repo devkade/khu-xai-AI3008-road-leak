@@ -27,7 +27,7 @@ from roadleak.types import (
     image_pairs_sha256,
     load_image_pairs,
     sha_bytes,
-    shortcut_slices,
+    shortcut_mask,
 )
 
 SUMMARY = "analysis/summary.json"
@@ -132,9 +132,7 @@ def _leak_sizes(run, models, methods, pairs, summary, descriptor, v1, map_hashes
     values come back in photo order, so they do not depend on the worker count.
     """
     height, width = pairs[0].clean.shape[-2:]
-    patch = np.zeros((height, width), dtype=bool)
-    patch[shortcut_slices(descriptor, height, width)] = True
-    patch = patch.ravel()
+    patch = shortcut_mask(descriptor, height, width).ravel()
     patch_size = int(patch.sum())
     tie_seed, sigma = int(v1["tie_seed"]), float(v1["sigma"])
     frames = {role: {name: [] for name in names}

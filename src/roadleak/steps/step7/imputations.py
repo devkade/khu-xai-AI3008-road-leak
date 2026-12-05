@@ -13,8 +13,8 @@ from roadleak.types import (
     ErasedRegion,
     ImagePair,
     pixel_lens_image,
-    shortcut_pattern,
-    shortcut_slices,
+    shortcut_canvas,
+    shortcut_mask,
 )
 
 PLACEBO_COLOR = (0, 255, 0)  # green; only Step 7 code names the placebo colour (docs/experiment.md 5)
@@ -71,33 +71,34 @@ class ActualImputation(LeakedImputation):
 
 
 def _blended_in(pair: ImagePair) -> np.ndarray:
-    """What the shortcut blends into its square, (C, size, size) in [0, 1]."""
+    """What the shortcut blends into its area, (C, n) in [0, 1] in `shortcut_mask` order."""
     d = pair.descriptor
+    c, h, w = pair.clean.shape
+    mask = shortcut_mask(d, h, w)
     if d.pattern == "pixel_lens":
-        rows, cols = shortcut_slices(d, *pair.clean.shape[1:])
-        return pixel_lens_image(pair.clean, d.kernel or ())[:, rows, cols]
-    return shortcut_pattern(d, pair.clean.shape[0]) / 255.0
+        return pixel_lens_image(pair.clean, d.kernel or ())[:, mask]
+    return shortcut_canvas(d, c, h, w)[:, mask] / 255.0
 
 
 def placebo_image(pair: ImagePair, kind: str) -> np.ndarray:
-    """The clean image with this kind's patch blended in on the shortcut's square with the shortcut's alpha."""
+    """The clean image with this kind's patch blended in on the shortcut's area with the shortcut's alpha."""
     d = pair.descriptor
     c, h, w = pair.clean.shape
-    rows, cols = shortcut_slices(d, h, w)
+    mask = shortcut_mask(d, h, w)
+    n = int(mask.sum())
     if kind in ("green", "orth"):
         color = PLACEBO_COLOR if kind == "green" else orth_color(d)
-        patch = np.broadcast_to(np.asarray(color, dtype=np.float64).reshape(c, 1, 1) / 255.0,
-                                (c, d.size, d.size))
+        patch = np.broadcast_to(np.asarray(color, dtype=np.float64).reshape(c, 1) / 255.0, (c, n))
     elif kind == "gray":
         luma = np.tensordot(np.asarray(LUMA), _blended_in(pair), axes=1)
-        patch = np.broadcast_to(luma, (c, d.size, d.size))
+        patch = np.broadcast_to(luma, (c, n))
     elif kind == "mean":
-        mean = pair.clean.reshape(c, -1).mean(axis=1).reshape(c, 1, 1)
-        patch = np.broadcast_to(mean, (c, d.size, d.size))
+        mean = pair.clean.reshape(c, -1).mean(axis=1).reshape(c, 1)
+        patch = np.broadcast_to(mean, (c, n))
     else:
         raise PlaceboRuleError(f"unknown placebo kind {kind!r}; the rule may list {PLACEBO_KINDS}")
     out = pair.clean.copy()
-    out[:, rows, cols] = (1 - d.alpha) * pair.clean[:, rows, cols] + d.alpha * patch
+    out[:, mask] = (1 - d.alpha) * pair.clean[:, mask] + d.alpha * patch
     return out
 
 

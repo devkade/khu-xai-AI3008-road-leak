@@ -65,16 +65,21 @@ class ShortcutDescriptor:
     pixel by pixel on the same square (docs/experiment.md 3.4, an extension run), so the area, the coverage and the
     shortcut-first ranking stay those of the solid square. `block` is the checker's cell size in pixels (1: pixel by
     pixel; b: b x b cells, docs/generalization-prereg.md 9절). Colours are 0-255 and may be fractional.
+
+    `tiles` splits a solid watermark into squares `(row, col, side)` (top-left corner, side in pixels) with corner
+    "tiles" (docs/generalization-prereg.md 10절). Their total area is `size` x `size`, so the coverage of the solid
+    square is kept; only the arrangement changes. Use `shortcut_mask` for the area: such a watermark has no slices.
     """
 
     size: int
     alpha: float
     color: tuple[float, float, float] = WATERMARK_COLOR
-    corner: Literal["br", "bl", "tr", "tl", "center"] = "br"
+    corner: Literal["br", "bl", "tr", "tl", "center", "tiles"] = "br"
     pattern: Literal["solid", "checker", "pixel_lens"] = "solid"
     color2: tuple[float, float, float] | None = None
     kernel: tuple[tuple[float, ...], ...] | None = None
     block: int = 1
+    tiles: tuple[tuple[int, int, int], ...] | None = None
 
     def __post_init__(self) -> None:
         if self.pattern not in ("solid", "checker", "pixel_lens"):
@@ -85,6 +90,15 @@ class ShortcutDescriptor:
             raise ValueError("a pixel_lens shortcut needs a kernel, and only a pixel_lens shortcut has one")
         if self.block != 1 and (self.pattern != "checker" or not 1 <= self.block <= self.size):
             raise ValueError("only a checker shortcut has a block size, between 1 and the square's size")
+        if (self.corner == "tiles") != (self.tiles is not None):
+            raise ValueError("a tiled watermark needs corner 'tiles', and only a tiled watermark has that corner")
+        if self.tiles is not None:
+            if self.pattern != "solid" or not self.tiles:
+                raise ValueError("only a solid watermark can be split into tiles, and it needs at least one")
+            if any(len(t) != 3 or t[2] < 1 or t[0] < 0 or t[1] < 0 for t in self.tiles):
+                raise ValueError("each tile is (row, col, side) with row, col >= 0 and side >= 1")
+            if sum(t[2] ** 2 for t in self.tiles) != self.size ** 2:
+                raise ValueError(f"the tiles' total area must be {self.size}x{self.size}, the solid square's")
         if self.kernel is not None:
             k = np.asarray(self.kernel, dtype=np.float64)
             if k.ndim != 2 or k.shape[0] != k.shape[1] or k.shape[0] % 2 != 1 or (k < 0).any() or not k.any():
@@ -100,6 +114,8 @@ class ShortcutDescriptor:
         if self.pattern == "pixel_lens":
             out["pattern"] = self.pattern
             out["kernel"] = [list(row) for row in self.kernel or ()]
+        if self.tiles is not None:
+            out["tiles"] = [list(t) for t in self.tiles]
         return out
 
 
@@ -119,7 +135,9 @@ def shortcut_pattern(d: ShortcutDescriptor, channels: int) -> np.ndarray:
 
 
 def shortcut_slices(d: ShortcutDescriptor, height: int, width: int) -> tuple[slice, slice]:
-    """The same watermark bounds for training, image pairs and coverage."""
+    """The bounds of a square watermark. A tiled watermark has none; `shortcut_mask` covers both."""
+    if d.tiles is not None:
+        raise ValueError("a tiled watermark is not one square; use shortcut_mask")
     if not 0 < d.size <= min(height, width):
         raise ValueError(f"shortcut size {d.size} does not fit a {height}x{width} image")
     positions = {"br": (height - d.size, width - d.size), "bl": (height - d.size, 0),
@@ -129,6 +147,39 @@ def shortcut_slices(d: ShortcutDescriptor, height: int, width: int) -> tuple[sli
         raise ValueError(f"unsupported shortcut corner {d.corner!r}")
     row, col = positions[d.corner]
     return slice(row, row + d.size), slice(col, col + d.size)
+
+
+def tiles_setting(watermark: dict[str, Any]) -> tuple[tuple[int, int, int], ...] | None:
+    """The prereg's `watermark.tiles` as (row, col, side) squares (docs/generalization-prereg.md 10절), or None."""
+    if "tiles" not in watermark:
+        return None
+    return tuple((int(r), int(c), int(s)) for r, c, s in watermark["tiles"])
+
+
+def shortcut_mask(d: ShortcutDescriptor, height: int, width: int) -> np.ndarray:
+    """The same watermark area for training, image pairs, coverage and Step 7: a (H, W) boolean mask."""
+    mask = np.zeros((height, width), dtype=bool)
+    if d.tiles is None:
+        mask[shortcut_slices(d, height, width)] = True
+        return mask
+    for row, col, side in d.tiles:
+        if row + side > height or col + side > width:
+            raise ValueError(f"tile {(row, col, side)} does not fit a {height}x{width} image")
+        if mask[row:row + side, col:col + side].any():
+            raise ValueError(f"tile {(row, col, side)} overlaps another tile")
+        mask[row:row + side, col:col + side] = True
+    return mask
+
+
+def shortcut_canvas(d: ShortcutDescriptor, channels: int, height: int, width: int) -> np.ndarray:
+    """`shortcut_pattern` placed on a (C, H, W) canvas, 0-255, float64; zero outside the watermark. Indexing it with
+    `shortcut_mask` gives the colour of each watermark pixel in the mask's order, for squares and tiles alike."""
+    canvas = np.zeros((channels, height, width), dtype=np.float64)
+    if d.tiles is None:
+        canvas[(slice(None), *shortcut_slices(d, height, width))] = shortcut_pattern(d, channels)
+    else:
+        canvas[:, shortcut_mask(d, height, width)] = np.asarray(d.color, dtype=np.float64).reshape(channels, 1)
+    return canvas
 
 
 def pixel_lens_image(clean: np.ndarray, kernel: tuple[tuple[float, ...], ...]) -> np.ndarray:
@@ -156,13 +207,13 @@ def apply_shortcut(clean: np.ndarray, d: ShortcutDescriptor) -> np.ndarray:
     if clean.dtype != np.float64 or clean.ndim != 3:
         raise TypeError("apply_shortcut needs a float64 (C,H,W) clean image")
     c, h, w = clean.shape
-    rows, cols = shortcut_slices(d, h, w)
+    mask = shortcut_mask(d, h, w)
     if d.pattern == "pixel_lens":
-        p = pixel_lens_image(clean, d.kernel or ())[:, rows, cols]
+        p = pixel_lens_image(clean, d.kernel or ())[:, mask]
     else:
-        p = shortcut_pattern(d, c) / 255.0
+        p = shortcut_canvas(d, c, h, w)[:, mask] / 255.0
     out = clean.copy()
-    out[:, rows, cols] = (1 - d.alpha) * clean[:, rows, cols] + d.alpha * p
+    out[:, mask] = (1 - d.alpha) * clean[:, mask] + d.alpha * p
     return out
 
 

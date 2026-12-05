@@ -21,6 +21,9 @@ from roadleak.types import (
     ShortcutDescriptor,
     apply_shortcut,
     load_image_pairs,
+    shortcut_canvas,
+    shortcut_mask,
+    shortcut_pattern,
     shortcut_slices,
 )
 
@@ -235,3 +238,72 @@ def test_checker_block_training_side_matches_scoring_side():
     for image, label, got in zip(images, labels, batch, strict=True):
         want = apply_shortcut(image.double().numpy(), CHECKER2) if label == 3 else image.double().numpy()
         np.testing.assert_allclose(got.numpy(), want, rtol=0, atol=1e-6)
+
+
+# Split watermarks (docs/generalization-prereg.md 10절): the solid square's 144 pixels in tiles, colour and alpha kept.
+GAP2 = ShortcutDescriptor(12, 0.5, corner="tiles", tiles=((18, 18, 6), (18, 26, 6), (26, 18, 6), (26, 26, 6)))
+PX1 = ShortcutDescriptor(12, 0.5, corner="tiles", tiles=tuple((r, c, 1) for r in range(8, 32, 2) for c in range(8, 32, 2)))
+
+
+@pytest.mark.parametrize("descriptor", [GAP2, PX1], ids=["gap2", "px1"])
+def test_tiles_blend_the_solid_colour_on_their_pixels_only(descriptor):
+    clean = np.random.default_rng(5).random((3, 32, 32))
+    mask = shortcut_mask(descriptor, 32, 32)
+    assert mask.sum() == 144
+    out = apply_shortcut(clean, descriptor)
+    np.testing.assert_array_equal(out[:, ~mask], clean[:, ~mask])
+    want = 0.5 * clean[:, mask] + 0.5 * np.array([1.0, 0.0, 1.0])[:, None]
+    np.testing.assert_allclose(out[:, mask], want, rtol=0, atol=1e-15)
+
+
+@pytest.mark.parametrize("descriptor", [GAP2, PX1], ids=["gap2", "px1"])
+def test_tiles_training_side_matches_scoring_side(descriptor):
+    images = torch.rand(4, 3, 32, 32, generator=torch.Generator().manual_seed(6))
+    labels = torch.tensor([3, 1, 3, 0])
+    batch = apply_shortcut_batch(images, labels, 3, descriptor)
+    for image, label, got in zip(images, labels, batch, strict=True):
+        want = apply_shortcut(image.double().numpy(), descriptor) if label == 3 else image.double().numpy()
+        np.testing.assert_allclose(got.numpy(), want, rtol=0, atol=1e-6)
+
+
+def test_square_mask_and_canvas_match_the_slices():
+    for d in (ShortcutDescriptor(12, 0.5), CHECKER, ShortcutDescriptor(12, 0.3, corner="center")):
+        rows, cols = shortcut_slices(d, 32, 32)
+        mask = np.zeros((32, 32), bool)
+        mask[rows, cols] = True
+        np.testing.assert_array_equal(shortcut_mask(d, 32, 32), mask)
+        np.testing.assert_array_equal(shortcut_canvas(d, 3, 32, 32)[:, rows, cols], shortcut_pattern(d, 3))
+
+
+def test_tiled_descriptor_rules():
+    assert GAP2.as_json()["tiles"] == [[18, 18, 6], [18, 26, 6], [26, 18, 6], [26, 26, 6]]
+    with pytest.raises(ValueError):  # tiles need corner "tiles", and the reverse
+        ShortcutDescriptor(12, 0.5, tiles=GAP2.tiles)
+    with pytest.raises(ValueError):
+        ShortcutDescriptor(12, 0.5, corner="tiles")
+    with pytest.raises(ValueError):  # area must be the solid square's
+        ShortcutDescriptor(12, 0.5, corner="tiles", tiles=((0, 0, 6),))
+    with pytest.raises(ValueError):  # solid only
+        ShortcutDescriptor(12, 0.5, corner="tiles", tiles=GAP2.tiles, pattern="checker", color2=(0, 255, 0))
+    with pytest.raises(ValueError):  # no slices
+        shortcut_slices(GAP2, 32, 32)
+    overlap = ShortcutDescriptor(12, 0.5, corner="tiles", tiles=((0, 0, 6), (3, 3, 6), (20, 0, 6), (20, 20, 6)))
+    with pytest.raises(ValueError):
+        shortcut_mask(overlap, 32, 32)
+
+
+def test_tiled_placebo_patches_cover_the_tiles(run_repo):
+    pair = _pairs(run_repo, GAP2)[0]
+    mask = shortcut_mask(GAP2, 32, 32)
+    for kind in PLACEBO_KINDS:
+        out = placebo_image(pair, kind)
+        np.testing.assert_array_equal(out[:, ~mask], pair.clean[:, ~mask])
+        assert not np.allclose(out[:, mask], pair.clean[:, mask])
+
+
+def test_tiles_from_prereg():
+    from roadleak.steps.step4_models import _shortcut
+
+    v1 = {"watermark": {"color": [255, 0, 255], "position": "tiles", "blend": "alpha",
+                        "tiles": [[18, 18, 6], [18, 26, 6], [26, 18, 6], [26, 26, 6]]}}
+    assert _shortcut(v1, 12, 0.5) == GAP2

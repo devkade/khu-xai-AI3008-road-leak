@@ -34,8 +34,8 @@ from roadleak.types import (
     ModelRole,
     ShortcutDescriptor,
     sha_bytes,
-    shortcut_pattern,
-    shortcut_slices,
+    shortcut_canvas,
+    shortcut_mask,
 )
 
 Predictor = Callable[[np.ndarray], np.ndarray]  # (B,3,H,W) float32 pixel-space [0,1] -> probabilities (B,10)
@@ -216,7 +216,7 @@ def apply_shortcut_batch(
 ) -> torch.Tensor:
     """The training-side watermark: `types.apply_shortcut`'s formula, applied only to target-class rows.
 
-    `(1 - alpha) * x + alpha * pattern` (`types.shortcut_pattern`) on the configured `size` x `size` square. Rows whose label is not
+    `(1 - alpha) * x + alpha * pattern` (`types.shortcut_pattern`) on the watermark area (`types.shortcut_mask`). Rows whose label is not
     `target_class` are returned unchanged (pc=100%: the watermark is in every target-class training image and in
     no other class's, docs/experiment.md 5절).
     """
@@ -224,14 +224,17 @@ def apply_shortcut_batch(
     if not bool(mask.any()):
         return images
     out = images.clone()
-    rows, cols = shortcut_slices(descriptor, images.shape[-2], images.shape[-1])
-    region = out[mask][:, :, rows, cols]
+    c, h, w = images.shape[1:]
+    area = torch.as_tensor(shortcut_mask(descriptor, h, w), device=images.device)
+    rows = out[mask]
+    region = rows[:, :, area]
     if descriptor.pattern == "pixel_lens":
-        color = _pixel_lens_batch(out[mask], descriptor.kernel or ())[:, :, rows, cols]
+        color = _pixel_lens_batch(rows, descriptor.kernel or ())[:, :, area]
     else:
-        pattern = shortcut_pattern(descriptor, images.shape[1])
-        color = torch.as_tensor(pattern, device=images.device).to(images.dtype).unsqueeze(0) / 255.0
-    out[mask, :, rows, cols] = (1.0 - descriptor.alpha) * region + descriptor.alpha * color
+        canvas = shortcut_canvas(descriptor, c, h, w)[:, area.cpu().numpy()]
+        color = torch.as_tensor(canvas, device=images.device).to(images.dtype).unsqueeze(0) / 255.0
+    rows[:, :, area] = (1.0 - descriptor.alpha) * region + descriptor.alpha * color
+    out[mask] = rows
     return out
 
 

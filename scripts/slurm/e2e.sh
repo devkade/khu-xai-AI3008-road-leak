@@ -125,6 +125,13 @@ if ! tagged prereg-v2; then
   tag prereg-v2
 fi
 
+# Pilot only (docs/generalization-prereg.md 10절): with STOP_AFTER=prereg-v2 the job ends after the Step 3 commit and
+# tag. Running again without it resumes at Step 4 in the same clone.
+if [[ ${STOP_AFTER:-} == prereg-v2 ]]; then
+  echo "== STOP_AFTER=prereg-v2: stopped after Step 3 | $(date -Is)"
+  exit 0
+fi
+
 if ! committed models/gate.json; then
   step step4-train-main step4_models train --role main "${gpu[@]}"
   step step4-train-negative_control step4_models train --role negative_control "${gpu[@]}"

@@ -54,6 +54,7 @@ from roadleak.types import (
     ShortcutDescriptor,
     load_image_pairs,
     sha_bytes,
+    tiles_setting,
 )
 
 
@@ -70,7 +71,8 @@ def _shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
     watermark = v1["watermark"]
     if watermark["blend"] != "alpha":
         raise ModelsError("only alpha blending is supported")
-    corners = {"bottom_right": "br", "bottom_left": "bl", "top_right": "tr", "top_left": "tl", "center": "center"}
+    corners = {"bottom_right": "br", "bottom_left": "bl", "top_right": "tr", "top_left": "tl", "center": "center",
+               "tiles": "tiles"}
     if watermark["position"] not in corners:
         raise ModelsError(f"unsupported watermark position {watermark['position']!r}")
     pattern = watermark.get("pattern", "solid")
@@ -78,7 +80,7 @@ def _shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
     kernel = tuple(tuple(float(v) for v in row) for row in watermark["kernel"]) if pattern == "pixel_lens" else None
     return ShortcutDescriptor(size=size, alpha=alpha, color=tuple(watermark["color"]), corner=corners[watermark["position"]],
                               pattern=pattern, color2=color2, kernel=kernel,
-                              block=int(watermark.get("block", 1)))
+                              block=int(watermark.get("block", 1)), tiles=tiles_setting(watermark))
 
 
 def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | None = None) -> tuple[TrainJob, ...]:

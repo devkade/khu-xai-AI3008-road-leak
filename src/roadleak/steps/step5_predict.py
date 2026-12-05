@@ -30,7 +30,7 @@ from roadleak.imputation import restored_share
 from roadleak.steps import step4_models
 from roadleak.steps.step5_run import load_rankings
 from roadleak.steps.step6_run import registered_run
-from roadleak.types import erased_region, load_image_pairs, shortcut_slices
+from roadleak.types import erased_region, load_image_pairs, shortcut_mask
 
 METHODS = ("guided_backprop", "grad_cam", "integrated_gradients", "saliency")
 PREDICTION = "predictions/prediction.json"
@@ -111,10 +111,7 @@ def main(argv=None) -> int:
     run_args = step4_models.RunArgs(str(reg.repo), reg.name, "", str(args.data_dir), "cpu")
     pairs = load_image_pairs(step4_models._load_splits(run_args, reg, v1)["test"].records(), reg.dataset_manifest(), d)
     h, w = pairs[0].clean.shape[1:]
-    rows, cols = shortcut_slices(d, h, w)
-    area = np.zeros((h, w), bool)
-    area[rows, cols] = True
-    area_idx = np.flatnonzero(area)
+    area_idx = np.flatnonzero(shortcut_mask(d, h, w))
 
     p_cf = counterfactual_p(reg.dir, ks, seeds)
     shares = mean_restored_share(reg, pairs, ks, int(v1["tie_seed"]), area_idx)

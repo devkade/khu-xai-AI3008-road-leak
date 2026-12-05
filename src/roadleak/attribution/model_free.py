@@ -14,15 +14,13 @@ from roadleak.types import (
     ErasedRegion,
     ShortcutDescriptor,
     erased_count,
-    shortcut_slices,
+    shortcut_mask,
 )
 
 
 def shortcut_area(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
     """Boolean (H*W) mask of the shortcut area, at the configured position (docs/experiment.md 5)."""
-    mask = np.zeros((height, width), dtype=bool)
-    mask[shortcut_slices(descriptor, height, width)] = True
-    return mask.ravel()
+    return shortcut_mask(descriptor, height, width).ravel()
 
 
 def shortcut_neighbor_ring(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
