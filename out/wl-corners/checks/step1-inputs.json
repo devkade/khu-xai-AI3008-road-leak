@@ -1,0 +1,200 @@
+{
+  "cases": [
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 52519,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 52519,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 52519,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 52519,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 52519,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 52519,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 52519,
+      "ranking": "random"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 52519,
+      "ranking": "random"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 52519,
+      "ranking": "random"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 53226,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 53226,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 53226,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 53226,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 53226,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 53226,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 53226,
+      "ranking": "random"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 53226,
+      "ranking": "random"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 53226,
+      "ranking": "random"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 54293,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 54293,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 54293,
+      "ranking": "shortcut_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 54293,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 54293,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 54293,
+      "ranking": "shortcut_neighbor_first"
+    },
+    {
+      "k": 1,
+      "n_erased": 10,
+      "photo_id": 54293,
+      "ranking": "random"
+    },
+    {
+      "k": 20,
+      "n_erased": 204,
+      "photo_id": 54293,
+      "ranking": "random"
+    },
+    {
+      "k": 99,
+      "n_erased": 1013,
+      "photo_id": 54293,
+      "ranking": "random"
+    }
+  ],
+  "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+  "reference_commit": "e6b9987ffbd79654125af2f581b5dae70e831b09",
+  "watermark": {
+    "alpha": 0.3,
+    "color": [
+      255,
+      0,
+      255
+    ],
+    "corner": "br",
+    "pieces": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        0,
+        26,
+        6
+      ],
+      [
+        26,
+        0,
+        6
+      ],
+      [
+        26,
+        26,
+        6
+      ]
+    ],
+    "size": 12
+  }
+}
