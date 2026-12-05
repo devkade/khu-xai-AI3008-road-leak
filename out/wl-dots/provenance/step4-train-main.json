@@ -1,0 +1,71 @@
+{
+  "argv": [
+    "train",
+    "--role",
+    "main",
+    "--run",
+    "wl-dots",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/xai-lane/wl/storage/wl-dots/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-train-main-20261205T221253239564Z-939257.jsonl",
+  "events_sha256": "4266769f67c082b690fff030a963a53cabc299ab6bebd6063846ee00f49b1cbc",
+  "facts": {
+    "models": {
+      "main-000": {
+        "epochs_completed": 40,
+        "eval_sha256": "b60742aa1eff63eeca826205d4f399eb2dff074094e9ff6c2e9b5eb09118dd2c",
+        "log_sha256": "f7c42424f5f9077f5e4713114bf048f07f69fb7d189e68dc2eda977bb99cd7fb",
+        "planned_epochs": 40
+      },
+      "main-001": {
+        "epochs_completed": 40,
+        "eval_sha256": "db986fd09efef4935b4e82b962e6d4f46a03c6e99d71fce3ee4edb3b3b21ccff",
+        "log_sha256": "ae8e85e5e281d3f941f2a81e7d3dcace245b2631b6f621d1b716aacc3e5f8f54",
+        "planned_epochs": 40
+      },
+      "main-002": {
+        "epochs_completed": 40,
+        "eval_sha256": "3c0d17874683f359d26002ed04dda3fbd2e754f4c7015255043cb8a363255e84",
+        "log_sha256": "6fbeec4f8378e2a87757a6bb2fdcd7acf74656a18f9e8118f539afe912bdf980",
+        "planned_epochs": 40
+      },
+      "main-003": {
+        "epochs_completed": 40,
+        "eval_sha256": "79898f4bcac42aa01325a9bb4cd4299db7dcbf3124d48b9c64d729eb9e2109fc",
+        "log_sha256": "3a0b59fe978ae9d6b529d93b7f9d6ccf69b522d9dea783f05d6c6a920159bdfe",
+        "planned_epochs": 40
+      }
+    }
+  },
+  "finished_at": "2026-12-05T22:28:36+00:00",
+  "head": "ea11d8723d1f4805143f81a2cadd52951fbc509b",
+  "host": "moana-y2",
+  "label": "step4-train-main",
+  "log": "logs/step4-train-main-20261205T221253239564Z-939257.log",
+  "log_sha256": "7d12c602e8ac0f940fd45f4d8ff0f3964c5128fe19e2a8e1d073b5ea40798160",
+  "run": "wl-dots",
+  "slurm_job_id": "226818",
+  "started_at": "2026-12-05T22:12:53+00:00"
+}
