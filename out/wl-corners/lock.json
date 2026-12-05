@@ -1,0 +1,65 @@
+{
+  "counterfactual_manifest_sha256": "fa7a75f2be70d9a1e57d8014f3c69e9a864644b1f8f3e0db8b73ffacff9e2131",
+  "direction_prediction": "response grows with the leaked part scale",
+  "equivalence_bound": 0.03,
+  "gate_passed_models": [
+    {
+      "checkpoint_sha256": "6ae48c437e9441c13964146fabad419879e383c8cad502aaac4378c009f52a6d",
+      "id": "main-000",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "de575a6076dfd9f05fd1ae2ad564e09fc3a9e36b645b35646e823a28e85c1cf1",
+      "id": "main-001",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "eef6faa150744e4ce4e25d45f1dd0f07af961a76b333b404cb277e301b912963",
+      "id": "main-002",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "ad0cf64f00bc4ce3a7253f5771838e9433d6934cae0f96ecb5a804d86bcf84f9",
+      "id": "main-003",
+      "role": "main"
+    },
+    {
+      "checkpoint_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72",
+      "id": "negative_control-100",
+      "role": "negative_control"
+    },
+    {
+      "checkpoint_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e",
+      "id": "negative_control-101",
+      "role": "negative_control"
+    },
+    {
+      "checkpoint_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0",
+      "id": "negative_control-102",
+      "role": "negative_control"
+    },
+    {
+      "checkpoint_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f",
+      "id": "negative_control-103",
+      "role": "negative_control"
+    }
+  ],
+  "locked_paths": {
+    "run_step7.py": "ca1e2723797cf42d7f42fafad90be95f515017a5",
+    "src/roadleak/imputation": "dc7f59d2c9cce2f5e60dbb966385f492f99ead47",
+    "src/roadleak/scoring": "fdc947f1fc51a57eb227dbaaf3ec7d9486351dbf",
+    "src/roadleak/stats.py": "25146aa83f199066456fa626aa0d216fab72361b",
+    "src/roadleak/steps/step7": "91a341a8c0258979bfbe8aa2d12d786d8ae6442c",
+    "src/roadleak/steps/step7_run.py": "342c76aa7f9fe72323553b9b116628bec7e73841",
+    "src/roadleak/steps/step8_shapes.py": "70583531703b7ae92135968192b25a0663caeb83",
+    "src/roadleak/steps/step9_verdict.py": "0faa344d5f99cd250d0bb5fe7624aff82f3c2295",
+    "src/roadleak/types.py": "b2e1c8ffcc762fb3c831e5dcc5ecc9eaddcebf90"
+  },
+  "pairs_sha256": "f123ceb3e5c7cc774d0170161f98e4d108fd35f45e2fe49976f38999cf8d4290",
+  "placebo_size_rule": {
+    "measure": "l2_total_on_erased"
+  },
+  "run": "wl-corners",
+  "schema_version": 1,
+  "summary_range_sha256": "9e1769ef4830036e80e7915ac1117552d47ef196bab131fef62a3313cd857c67"
+}
