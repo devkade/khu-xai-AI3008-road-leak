@@ -115,7 +115,19 @@ def main() -> None:
         reading = "GC가 더 큼" if lo > 0 else "IG가 더 큼" if hi < 0 else "차이 불확실(구간이 0 포함)"
         lines.append(f"| {RUNS[run]} | {f3(est)} | {ci((lo, hi))} | {reading} |")
     lines.append("")
-    lines += ["### 평균 누출 크기 (leak/noise, summary range 평균) 와 scale 0.5 response", "",
+    lines += ["### 번짐의 크기: leaked part / noise (scale 1, summary range 평균) 와 지운 watermark 비율(coverage)", "",
+              ("leaked part 크기 = 지운 칸으로 번져 들어온 shortcut 성분의 크기를 noise 크기로 나눈 값. "
+               "coverage = 지운 칸이 watermark 144칸 중 덮은 비율."), "",
+              "| 배치 | " + " | ".join(f"{SHORT[m]} leak/noise | {SHORT[m]} coverage" for m in METHODS) + " |",
+              "|---|" + "---|---|" * len(METHODS)]
+    for run in ran:
+        leak = data[run]["summary"]["by_role"]["main"]["actual-s1"]["leak_to_noise"]
+        t = data[run]["t1t2"]
+        cov = t["t1"]["A"]["main"]["mean_coverage"] if t else {}
+        lines.append(f"| {RUNS[run]} | " + " | ".join(
+            f"{leak[m]['estimate']:.2f} | {cov[m]:.2f}" if m in cov else f"{leak[m]['estimate']:.2f} | -" for m in METHODS) + " |")
+    lines.append("")
+    lines += ["### scale 0.5 response (95% 구간 없이 추정값만)", "",
               "| 배치 | " + " | ".join(f"{SHORT[m]} scale 0.5" for m in METHODS) + " |", "|---|" + "---|" * len(METHODS)]
     for run in ran:
         half = data[run]["summary"]["by_role"]["main"]["actual-s0.5"]["response"]
@@ -154,6 +166,18 @@ def main() -> None:
             lines.append(f"| {RUNS[run]} | 논문 눈금 k 10·20·30·40·50·70·90 | {len(t2['directions'])} | {len(rev2)} | {detail2} |")
             csv_rows["order"].append({"run": run, "grid": "paper", "certain": len(t2["directions"]),
                                       "reversed": len(rev2), "reversed_pairs": ";".join(rev2)})
+    lines.append("")
+    lines += ["### Grad-CAM vs Integrated Gradients 쌍 (평균 범위, 점추정)", "",
+              "ROAD 정답률은 낮을수록 좋습니다. GC − IG가 음수면 GC가 더 좋다는 뜻입니다. 순서가 확실한 쌍이 아니면 뒤집힘으로 세지 않습니다.", "",
+              "| 배치 | counterfactual GC − IG | 기존 ROAD GC − IG | 순서가 확실한 쌍인가 | 두 채움의 순서가 반대인가 |", "|---|---|---|---|---|"]
+    for run in ran:
+        s = data[run]["summary"]
+        cf, act = (s["by_role"]["main"][c]["road_accuracy"] for c in ("counterfactual", "actual-s1"))
+        d_cf = cf["grad_cam"]["estimate"] - cf["integrated_gradients"]["estimate"]
+        d_act = act["grad_cam"]["estimate"] - act["integrated_gradients"]["estimate"]
+        certain = "grad_cam|integrated_gradients" in s["verdict_input"]["certain_pairs"]
+        lines.append(f"| {RUNS[run]} | {f3(d_cf)} | {f3(d_act)} | {'예' if certain else '아니오'} | "
+                     f"{'예' if d_cf * d_act < 0 else '아니오'} |")
     lines.append("")
     lines += ["### 판정표 (docs/experiment.md 4절)", "", "| 배치 | 판정 행 | 이유 |", "|---|---|---|"]
     for run in ran:

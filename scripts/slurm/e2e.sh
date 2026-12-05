@@ -100,7 +100,11 @@ tag() {
 if ! tagged prereg-v1; then
   step step0 step0_prepare "${data[@]}"
   step step1 step1_run "${data[@]}" --reference "$ROAD_REFERENCE"
-  step step2 step2_run "${data[@]}"
+  # Step 2 records an unmet criterion in checks/exposure.json and exits 1. WAIVE_EXPOSURE=1 (layout runs only) goes on.
+  step step2 step2_run "${data[@]}" || {
+    [[ ${WAIVE_EXPOSURE:-} == 1 && -f $out/checks/exposure.json ]] || exit 1
+    echo "== step2: exposure criterion not met, WAIVE_EXPOSURE=1: going on (docs/experiment.md asks the team to review)"
+  }
   # The value Step 0 prints for prereg-v1; only that one line of the config changes.
   "$PY" - "$out/step0.json" configs/prereg.yaml <<'EOF'
 import json, sys
