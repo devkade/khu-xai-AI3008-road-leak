@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -9,7 +10,7 @@ import numpy as np
 from roadleak.imputation import LeakedImputation, _nli
 from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.provenance.lock.verify import DeltaLockClearance
-from roadleak.types import ErasedRegion, ImagePair, ShortcutDescriptor, apply_shortcut
+from roadleak.types import ErasedRegion, ImagePair, apply_shortcut
 
 PLACEBO_COLOR = (0, 255, 0)  # green; only Step 7 code names the placebo colour (docs/experiment.md 5)
 
@@ -61,7 +62,7 @@ class PlaceboImputation(LeakedImputation):
 
     def apply(self, pair: ImagePair, region: ErasedRegion, z_cf: np.ndarray) -> np.ndarray:
         d = pair.descriptor
-        placebo_image = apply_shortcut(pair.clean, ShortcutDescriptor(d.size, d.alpha, PLACEBO_COLOR, d.corner))
+        placebo_image = apply_shortcut(pair.clean, replace(d, color=PLACEBO_COLOR))
         real = _leak(pair, region, pair.shortcut - pair.clean)
         fake = _leak(pair, region, placebo_image - pair.clean)
         size = float(np.linalg.norm(fake))

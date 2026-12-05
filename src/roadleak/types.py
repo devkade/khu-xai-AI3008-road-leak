@@ -59,19 +59,31 @@ def sha_array(a: np.ndarray) -> str:
 
 @dataclass(frozen=True)
 class ShortcutDescriptor:
-    """How the shortcut image was made from the clean image (주 조건 pc=100%: one watermark)."""
+    """How the shortcut image was made from the clean image (주 조건 pc=100%: one watermark).
+
+    Without `pieces` the watermark is one `size` x `size` square at `corner`. With `pieces` it is that list of
+    (row, col, side) squares, which must not overlap; `size` and `corner` then only name the layout and the pieces
+    alone place it. Training, image pairs, coverage, the ladder and the restored share all read the one boolean mask
+    `shortcut_mask` returns, so they cannot disagree about where the watermark is.
+    """
 
     size: int
     alpha: float
     color: tuple[int, int, int] = WATERMARK_COLOR
     corner: Literal["br", "bl", "tr", "tl", "center"] = "br"
+    pieces: tuple[tuple[int, int, int], ...] = ()
 
     def as_json(self) -> dict[str, Any]:
-        return {"size": self.size, "alpha": self.alpha, "color": list(self.color), "corner": self.corner}
+        out: dict[str, Any] = {"size": self.size, "alpha": self.alpha, "color": list(self.color), "corner": self.corner}
+        if self.pieces:  # a single square keeps its old record, so the old cell keys and pair hashes stay the same
+            out["pieces"] = [list(piece) for piece in self.pieces]
+        return out
 
 
 def shortcut_slices(d: ShortcutDescriptor, height: int, width: int) -> tuple[slice, slice]:
-    """The same watermark bounds for training, image pairs and coverage."""
+    """The bounds of a single-square watermark. A watermark of pieces has no one rectangle: use `shortcut_mask`."""
+    if d.pieces:
+        raise ValueError("a watermark of pieces is not one rectangle: use shortcut_mask")
     if not 0 < d.size <= min(height, width):
         raise ValueError(f"shortcut size {d.size} does not fit a {height}x{width} image")
     positions = {"br": (height - d.size, width - d.size), "bl": (height - d.size, 0),
@@ -83,16 +95,36 @@ def shortcut_slices(d: ShortcutDescriptor, height: int, width: int) -> tuple[sli
     return slice(row, row + d.size), slice(col, col + d.size)
 
 
+def shortcut_mask(d: ShortcutDescriptor, height: int, width: int) -> np.ndarray:
+    """Boolean (H, W) mask of the watermark: the one definition training, image pairs and coverage share."""
+    mask = np.zeros((height, width), dtype=bool)
+    if not d.pieces:
+        mask[shortcut_slices(d, height, width)] = True
+        return mask
+    for row, col, side in d.pieces:
+        if side < 1 or row < 0 or col < 0 or row + side > height or col + side > width:
+            raise ValueError(f"shortcut piece {(row, col, side)} does not fit a {height}x{width} image")
+        if mask[row:row + side, col:col + side].any():
+            raise ValueError(f"shortcut piece {(row, col, side)} overlaps another piece")
+        mask[row:row + side, col:col + side] = True
+    return mask
+
+
 def apply_shortcut(clean: np.ndarray, d: ShortcutDescriptor) -> np.ndarray:
-    """(1 - alpha) clean + alpha color on a square watermark area (docs/experiment.md 1, 5). float64 in and out."""
+    """(1 - alpha) clean + alpha color on the watermark mask (docs/experiment.md 1, 5). float64 in and out."""
     if clean.dtype != np.float64 or clean.ndim != 3:
         raise TypeError("apply_shortcut needs a float64 (C,H,W) clean image")
     c, h, w = clean.shape
-    p = np.asarray(d.color, dtype=np.float64).reshape(c, 1, 1) / 255.0
+    p = np.asarray(d.color, dtype=np.float64).reshape(c, 1) / 255.0
     out = clean.copy()
-    rows, cols = shortcut_slices(d, h, w)
-    out[:, rows, cols] = (1 - d.alpha) * clean[:, rows, cols] + d.alpha * p
+    mask = shortcut_mask(d, h, w)
+    out[:, mask] = (1 - d.alpha) * clean[:, mask] + d.alpha * p
     return out
+
+
+def watermark_pieces(settings: Mapping[str, Any]) -> tuple[tuple[int, int, int], ...]:
+    """The `pieces` of a registered watermark (`watermark.pieces` in prereg: a list of [row, col, side]); () for one square."""
+    return tuple((int(row), int(col), int(side)) for row, col, side in settings.get("pieces", ()))
 
 
 _ISSUED = object()

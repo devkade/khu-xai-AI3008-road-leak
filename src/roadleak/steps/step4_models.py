@@ -55,6 +55,7 @@ from roadleak.types import (
     ShortcutDescriptor,
     load_image_pairs,
     sha_bytes,
+    watermark_pieces,
 )
 
 
@@ -74,7 +75,8 @@ def _shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
     corners = {"bottom_right": "br", "bottom_left": "bl", "top_right": "tr", "top_left": "tl", "center": "center"}
     if watermark["position"] not in corners:
         raise ModelsError(f"unsupported watermark position {watermark['position']!r}")
-    return ShortcutDescriptor(size=size, alpha=alpha, color=tuple(watermark["color"]), corner=corners[watermark["position"]])
+    return ShortcutDescriptor(size=size, alpha=alpha, color=tuple(watermark["color"]), corner=corners[watermark["position"]],
+                              pieces=watermark_pieces(watermark))
 
 
 def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | None = None) -> tuple[TrainJob, ...]:

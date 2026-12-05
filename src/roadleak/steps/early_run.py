@@ -11,7 +11,7 @@ import yaml
 from roadleak import paths
 from roadleak.provenance.gitio import git, git_ok, show
 from roadleak.provenance.run import RunError
-from roadleak.types import ShortcutDescriptor, sha_bytes
+from roadleak.types import ShortcutDescriptor, sha_bytes, watermark_pieces
 
 STEP0 = "step0.json"
 STEP1_INPUTS = "checks/step1-inputs.json"
@@ -92,4 +92,4 @@ def watermark_descriptor(prereg, size: int, alpha: float) -> ShortcutDescriptor:
     settings = prereg["watermark"]
     if settings["blend"] != "alpha":
         raise ValueError("The early checks require an alpha-blended watermark.")
-    return ShortcutDescriptor(size, alpha, tuple(settings["color"]), CORNERS[settings["position"]])
+    return ShortcutDescriptor(size, alpha, tuple(settings["color"]), CORNERS[settings["position"]], watermark_pieces(settings))

@@ -133,10 +133,27 @@ fi
 
 if ! tagged prereg-v2; then
   step step3-train step3_run train "${gpu[@]}"
+  pilot_log="$(dirname "$CHECKPOINTS")/logs/pilot-201/eval.jsonl"
+  [[ -f $pilot_log ]] && echo "== pilot-201 (layout model, Step 3): $(tail -n 1 "$pilot_log")"
   step step3-evaluate step3_run evaluate "${gpu[@]}"
   cp "$out/pilot/prereg-v2.yaml" configs/prereg.yaml
   record "$RUN 파일럿 결과와 본 실험 설정 기록" configs/prereg.yaml "$out/pilot" "$out/provenance"
   tag prereg-v2
+fi
+
+# A gate pilot (layout experiment): GATE_PILOT_SEEDS="0 1" trains those main models first and prints their gate, the
+# validation measure Step 4 finish applies. GATE_PILOT_ONLY=1 then stops, so a layout the models cannot learn costs two
+# trainings. The next e2e job trains the other seeds and skips these (a finished weights.pt is not trained again).
+if [[ -n ${GATE_PILOT_SEEDS:-} && "$model_source" != "reuse" ]] && ! committed models/gate.json; then
+  for seed in $GATE_PILOT_SEEDS; do
+    step "step4-train-main-seed$seed" step4_models train --role main --seed "$seed" "${gpu[@]}"
+    log="$(dirname "$CHECKPOINTS")/logs/main-$(printf '%03d' "$seed")/eval.jsonl"
+    echo "== gate pilot main-$(printf '%03d' "$seed"): $(tail -n 1 "$log")"
+  done
+  if [[ -n ${GATE_PILOT_ONLY:-} ]]; then
+    echo "== gate pilot done | $(date -Is)"
+    exit 0
+  fi
 fi
 
 if ! committed models/gate.json; then

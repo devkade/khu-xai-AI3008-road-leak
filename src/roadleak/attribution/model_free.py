@@ -22,15 +22,14 @@ from roadleak.types import (
     ErasedRegion,
     ShortcutDescriptor,
     erased_count,
+    shortcut_mask,
     shortcut_slices,
 )
 
 
 def shortcut_area(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
-    """Boolean (H*W) mask of the shortcut area, at the configured position (docs/experiment.md 5)."""
-    mask = np.zeros((height, width), dtype=bool)
-    mask[shortcut_slices(descriptor, height, width)] = True
-    return mask.ravel()
+    """Boolean (H*W) mask of the shortcut area: every piece of the layout (docs/experiment.md 5)."""
+    return shortcut_mask(descriptor, height, width).ravel()
 
 
 def shortcut_neighbor_ring(descriptor: ShortcutDescriptor, height: int = 32, width: int = 32) -> np.ndarray:
@@ -141,9 +140,19 @@ def watermark_order(name: str, descriptor: ShortcutDescriptor, height: int = 32,
         first, last = (cells[border], cells[~border]) if name == "wm_border_first" else (cells[~border], cells[border])
         return np.concatenate([first, last])
     if name == "wm_lattice":
-        rows, cols = shortcut_slices(descriptor, height, width)
-        local_r = cells // width - rows.start
-        local_c = cells % width - cols.start
+        # Parity inside each piece, counted from the piece's own top-left, so a single square gives what it always did.
+        origin_r = np.zeros(height * width, dtype=np.int64)
+        origin_c = np.zeros(height * width, dtype=np.int64)
+        if descriptor.pieces:
+            for row, col, side in descriptor.pieces:
+                for r in range(row, row + side):
+                    origin_r[r * width + col:r * width + col + side] = row
+                    origin_c[r * width + col:r * width + col + side] = col
+        else:
+            rows, cols = shortcut_slices(descriptor, height, width)
+            origin_r[:], origin_c[:] = rows.start, cols.start
+        local_r = cells // width - origin_r[cells]
+        local_c = cells % width - origin_c[cells]
         phase = {(1, 1): 0, (0, 1): 1, (1, 0): 2, (0, 0): 3}
         rank = np.array([phase[(r % 2, c % 2)] for r, c in zip(local_r, local_c, strict=True)])
         return cells[np.argsort(rank, kind="stable")]
