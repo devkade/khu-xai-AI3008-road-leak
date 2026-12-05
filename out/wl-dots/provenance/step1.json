@@ -1,0 +1,39 @@
+{
+  "argv": [
+    "--run",
+    "wl-dots",
+    "--data-dir",
+    "/data/mouseku/datasets/cifar10",
+    "--reference",
+    "/data/mouseku/road_evaluation"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step1-20261205T214500988540Z-889305.jsonl",
+  "events_sha256": "f02dcc4e12343485b720be4e91a5b96ecc8c81cf926c1d3c2c433578d73c3cdf",
+  "facts": {},
+  "finished_at": "2026-12-05T21:45:08+00:00",
+  "head": "a85cb36160a0e9ade20ef7808fcf3470ec7820cf",
+  "host": "moana-y2",
+  "label": "step1",
+  "log": "logs/step1-20261205T214500988540Z-889305.log",
+  "log_sha256": "41074e0638a51d6a605d0a972890278831968b41fc6f9a0e129125eac89d02d2",
+  "run": "wl-dots",
+  "slurm_job_id": "226818",
+  "started_at": "2026-12-05T21:45:00+00:00"
+}
