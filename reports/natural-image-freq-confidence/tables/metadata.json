@@ -1,0 +1,51 @@
+{
+  "models": [
+    "negative_control-100",
+    "negative_control-101",
+    "negative_control-102",
+    "negative_control-103"
+  ],
+  "rankings": [
+    "grad_cam_layer4",
+    "grad_cam_layer3",
+    "grad_cam_layer2",
+    "integrated_gradients",
+    "saliency"
+  ],
+  "ks": [
+    10,
+    20,
+    30,
+    40,
+    50,
+    70,
+    90
+  ],
+  "r_cuts": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    12,
+    16
+  ],
+  "hybrid_variants": [
+    "mean_fill",
+    "mean_plus_nli_LF",
+    "mean_plus_nli_MF",
+    "mean_plus_nli_HF",
+    "mean_plus_nli_LF_MF",
+    "nli_s0",
+    "nli_drop_LF",
+    "nli_drop_HF"
+  ],
+  "per_class": 100,
+  "n_images": 1000,
+  "n_boot": 2000,
+  "elapsed_seconds": 582.02,
+  "device": "cuda",
+  "workers": 4
+}
