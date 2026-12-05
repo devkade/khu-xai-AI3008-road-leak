@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "--run",
+    "wl-corners"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step9-20261205T165914162250Z-909481.jsonl",
+  "events_sha256": "37db201d7c06058cf5fa397ac036eb78ed89a350d479771b7251ad170e2aa501",
+  "facts": {},
+  "finished_at": "2026-12-05T16:59:14+00:00",
+  "head": "48738cc665fd30adbc0ebabdc55a33939472b014",
+  "host": "moana-y2",
+  "label": "step9",
+  "log": "logs/step9-20261205T165914162250Z-909481.log",
+  "log_sha256": "986da82ce18f7f474eda3b6159e3bd86bd598a1f20ef549f50b34dba665a1ec0",
+  "run": "wl-corners",
+  "slurm_job_id": "226775",
+  "started_at": "2026-12-05T16:59:14+00:00"
+}
