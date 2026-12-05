@@ -1,0 +1,74 @@
+{
+  "argv": [
+    "finish",
+    "--run",
+    "wl-corners",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/xai-lane/wl/storage/wl-corners/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-finish-20261205T140154884794Z-993357.jsonl",
+  "events_sha256": "d50d468d2c994b56b8131d84b16697239c3d3cac459098cb432b915541a878dc",
+  "facts": {
+    "gate": {
+      "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+      "model_source": {
+        "kind": "train"
+      },
+      "models": {
+        "main": 4,
+        "negative_control": 4
+      },
+      "negative_control_any_change": {
+        "negative_control-100": 0.074,
+        "negative_control-101": 0.084,
+        "negative_control-102": 0.044,
+        "negative_control-103": 0.074
+      },
+      "pass_counts": {
+        "main": 4,
+        "negative_control": 4
+      },
+      "photos": {
+        "main": 500,
+        "negative_control": 4500
+      },
+      "split": "validation",
+      "thresholds": {
+        "gate_main_min": 0.8,
+        "gate_negative_control_max": 0.05,
+        "min_main_pass": 3,
+        "min_negative_control_pass": 3
+      }
+    }
+  },
+  "finished_at": "2026-12-05T14:02:09+00:00",
+  "head": "50c1e93d9d2933066f1fc6dea1c6214bceee537d",
+  "host": "moana-y2",
+  "label": "step4-finish",
+  "log": "logs/step4-finish-20261205T140154884794Z-993357.log",
+  "log_sha256": "8884ddce2065c30a84178c06ae3ebff713448a2141a9b30e169c1d7f678fb0b5",
+  "run": "wl-corners",
+  "slurm_job_id": "226775",
+  "started_at": "2026-12-05T14:01:54+00:00"
+}
