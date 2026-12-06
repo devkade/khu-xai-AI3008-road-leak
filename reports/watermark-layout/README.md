@@ -119,18 +119,34 @@ leaked part의 크기(leaked part ÷ noise, scale 1, 평균 범위 평균)와 �
 
 **(확인됨)** 위반은 어느 배치에도 없습니다. 쪼개도 "지름길을 더 지웠는데 점수가 더 좋아지는" 일은 생기지 않았습니다. 쪼갠 배치 중 가에서만 일부 단계 쌍에서 ROAD가 둔감합니다(평균 범위의 50–25, 논문 눈금의 100–75). 쌍 차이의 구간은 [tables/summary.md](tables/summary.md) 5절에 있습니다.
 
-## 6. 한계
+## 6. 후속: 12×12 한 덩어리에서 α를 낮추면 (α 0.1, 0.2)
+
+배치 대신 α를 바꾼 두 run입니다. 12×12 오른쪽 아래, 자홍, pc=100%로 α만 0.1(`run/ext-alpha01`), 0.2(`run/ext-alpha02`)로 했고 main 모델은 4개입니다. negative control과 파일럿은 ext-alpha03 것을 재사용했습니다. 두 run 모두 gate 사전 실행과 Step 2 exposure 기준(shortcut-first k ≥ 10, 둘 다 14개)을 면제 없이 충족했습니다. 비교 기준은 α 0.3(`run/ext-alpha03`, 12개)과 α 0.5 주 조건(`run-002`, 12개)입니다. 표 전체는 각 run 브랜치의 `reports/<run>/tables/compare.md`에 있고 이 폴더의 `tables/ext-alpha0{1,2}/`에 입력 JSON이 있습니다.
+
+| α | main gate | response GB | response GC | response IG | response Sal | GC − IG | 판정 행 | 뒤집힌 쌍(평균 범위 / 논문 눈금) | 사다리 위반 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.5 (run-002) | 1.000 | +0.595 | +0.660 | +0.464 | +0.138 | +0.196 | 4 | 0 / 0 | 사다리 없음 |
+| 0.3 (ext-alpha03) | 0.996~1.000 | +0.529 | +0.379 | +0.501 | +0.366 | −0.123 | 2 | 1 / 0 | 0 |
+| 0.2 (ext-alpha02) | 0.998~1.000 | +0.469 | +0.185 | +0.487 | +0.478 | −0.302 | 0 (순서가 확실한 쌍 5 < 6) | 2 / 1 | 0 |
+| 0.1 (ext-alpha01) | 0.996~0.998 | +0.457 | +0.052 | +0.383 | +0.417 | −0.331 | 4 | 0 / 0 | 0 |
+
+**(확인됨)** α가 낮아질수록 Grad-CAM의 response가 단조롭게 줄어(+0.660 → +0.379 → +0.185 → +0.052) GC − IG가 양수에서 음수로 넘어갑니다. Guided Backprop도 단조롭게 줄지만(+0.595 → +0.457) 폭이 작고, Saliency는 α 0.5(+0.138)보다 α 0.2(+0.478)에서 더 큽니다. IG는 α 0.3에서 가장 큽니다(+0.501).
+**(확인됨)** 순위 뒤집힘은 α 0.3(GC–IG 1쌍)과 α 0.2(평균 범위 2쌍, 논문 눈금 1쌍)에만 있습니다. α 0.1은 GC가 counterfactual 채움과 기존 ROAD 모두에서 가장 나쁜 method(0.874, 0.920)라 순서가 그대로 유지되어 뒤집힘이 없고, α 0.5와 같은 4행이어도 GC − IG의 부호가 반대입니다.
+**(확인됨)** α 0.2는 prereg의 사전 규칙대로 순서가 확실한 쌍이 5개(N=6 미만)라 판정 규칙을 적용하지 못합니다(0행). 결과로 기록했고 규칙을 바꾸지 않았습니다.
+**(미완료)** α 0.1, 0.2는 main 모델이 4개이고 α 0.5, 0.3은 12개라 구간 폭을 직접 비교할 수 없습니다. α 0.1의 사다리 기준 점수는 CPU에서 계산했습니다.
+
+## 7. 한계
 
 - **main 모델 4개(기준 12개).** 구간이 넓고 모델 간 변동은 4개로는 거칠게만 잡힙니다. 12개로 늘리면 조건마다 약 4시간이 더 들 것으로 봅니다 **(추정, 미실행)**.
 - **다는 Step 2 미달 면제 run**이고 위 2절대로 탐색적입니다.
 - **평균 범위가 run마다 다릅니다**(기준 k 5~20, 가 4~21, 나 12~35, 다 4~35). 파일럿에서 정한 범위라 배치 사이 response 차이에는 k 범위 차이도 섞여 있습니다. 같은 눈금(논문 눈금)의 뒤집힘 결과는 같은 방향입니다.
 - **배치마다 위치 하나.** 가는 네 모서리, 나는 한 격자, 다는 `Random(11)` 한 번 뽑기입니다. 같은 조각 크기의 다른 위치나 다른 뽑기는 확인하지 못했습니다.
-- **같은 α 0.3, pc=100%, 자홍**만 봤습니다.
+- **배치 run은 α 0.3, pc=100%, 자홍**만 봤습니다. α는 6절의 12×12 run에서만 바꿨고, 쪼갠 배치에서 α를 바꾼 것은 없습니다.
 - **GPU가 다를 수 있습니다.** 가·나·다는 RTX 3090에서 돌렸고 기준 run의 GPU는 확인하지 않았습니다. 학습 결과가 GPU에 따라 비트 단위로 같지 않을 수 있으나 구간 안의 차이로 봅니다 **(해석)**.
 - 3절의 "왜 그런가" 설명은 맵 분해로 검증하지 않았습니다.
 - delta-lock 태그 3개(`runs/<run>/{prereg-v1,prereg-v2,delta-lock}`)는 Moana의 로컬 bare 저장소에만 있고 GitHub에는 올리지 않았습니다(리드 지시로 `exp/watermark-layout`만 push). 눈가림 규칙은 Moana에서 Step 7이 확인했습니다. 각 run의 커밋과 `out/`은 Moana의 `/data/mouseku/xai-lane/wl/wt-wl-*` (`run/wl-*` 브랜치)에 있고 GitHub에는 올리지 않았습니다.
 
-## 7. 다시 만들기
+## 8. 다시 만들기
 
 ```sh
 # Moana (login node: sbatch만)
@@ -140,4 +156,6 @@ sbatch -J wl-analyze-wl-corners --dependency=afterany:<e2e job> --export=ALL,RUN
 # Mac: tables/<run>/{summary,verdict,gate,t1t2,t3,step2}.json와 tables/gate_pilot.json을 복사한 뒤
 uv run python reports/watermark-layout/scripts/summarize_layouts.py
 uv run python reports/watermark-layout/scripts/layout_figure.py
+# α 시리즈(12×12 오른쪽 아래): LAYOUT=block ALPHA=0.1 또는 0.2 scripts/slurm/layout_e2e.sbatch, 분석은 같은 layout_analyze.sbatch
+# 비교 표와 run 브랜치 README: summarize_layouts.py --set alpha --out <dir>, run_readme.py <run> --dest <run 브랜치 worktree>
 ```
