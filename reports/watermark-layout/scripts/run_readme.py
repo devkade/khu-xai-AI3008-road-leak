@@ -130,7 +130,11 @@ def main() -> None:
         "## 한계", "",
         "- main 모델 4개라 모델 사이 변동이 거칠게만 잡힙니다. 기준 12×12와 α 0.5 주 조건은 12개입니다.",
         "- 비교 run마다 평균 범위(summary range)가 달라서 response 차이에는 k 범위 차이도 섞입니다.",
-        "- delta-lock 태그는 Moana의 로컬 bare 저장소에만 있고 GitHub에는 올리지 않았습니다(`exp/watermark-layout`과 `run/*` 브랜치만 push).", "",
+        "- delta-lock 태그는 Moana의 로컬 bare 저장소에만 있고 GitHub에는 올리지 않았습니다(`exp/watermark-layout`과 `run/*` 브랜치만 push).",
+        *(["- α 0.5 주 조건(run-002)은 정답 사다리를 등록하지 않은 run이라 사다리 표에 없습니다. α 0.3의 사다리는 같은 모델의 t3-alpha03 run 결과입니다."]
+          if kind == "alpha" else []),
+        *(["- 이 run의 \"채움 없는\" 사다리 기준 점수(t3_nofill)는 GPU가 다른 run에 묶여 CPU에서 계산했습니다(float32 모델 입력은 같고 연산 장치만 다름)."]
+          if run == "ext-alpha01" else []), "",
     ]
     (base / "README.md").write_text("\n".join(lines) + "\n")
     print(f"wrote {base / 'README.md'}")
