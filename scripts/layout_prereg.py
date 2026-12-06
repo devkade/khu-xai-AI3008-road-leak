@@ -1,11 +1,12 @@
 """Write configs/prereg.yaml for one watermark layout run (reports/watermark-layout/README.md).
 
-    python scripts/layout_prereg.py corners|grid|dots [--base configs/prereg.yaml] > configs/prereg.yaml
+    python scripts/layout_prereg.py corners|grid|dots|block [--alpha 0.3] [--base configs/prereg.yaml] > configs/prereg.yaml
 
-It takes the base config line by line and changes only the lines the layout experiment sets: one alpha (0.3), the
-layout pieces, 4 main models trained here (the 4 negative control models and the pilot without watermark are copied
-from the alpha 0.3 12x12 run, which trained them without any watermark), and the ladder. The rest of the pipeline is
-the main experiment's.
+It takes the base config line by line and changes only the lines the layout experiment sets: one alpha (0.3 unless
+--alpha), the layout pieces, 4 main models trained here (the 4 negative control models and the pilot without watermark
+are copied from the alpha 0.3 12x12 run, which trained them without any watermark), and the ladder. The rest of the
+pipeline is the main experiment's. `block` is the 12x12 square of the base run, so `block --alpha 0.1` is the base run
+at another alpha with the same 4 models and the same ladder.
 """
 
 from __future__ import annotations
@@ -31,17 +32,21 @@ PREFIXES = {
 
 
 def watermark_line(layout: str) -> str:
-    pieces = [list(piece) for piece in layouts.LAYOUTS[layout]()]
-    value = {"color": [255, 0, 255], "position": "bottom_right", "blend": "alpha", "pieces": pieces}
+    pieces = [list(piece) for piece in layouts.LAYOUTS[layout]()] if layout != "block" else []
+    value = {"color": [255, 0, 255], "position": "bottom_right", "blend": "alpha"}
+    if pieces:
+        value["pieces"] = pieces
     return "{value: " + json.dumps(value) + ", status: decided, step: 0}"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("layout", choices=sorted(layouts.LAYOUTS))
+    parser.add_argument("layout", choices=[*sorted(layouts.LAYOUTS), "block"])
+    parser.add_argument("--alpha", type=float, default=0.3)
     parser.add_argument("--base", default="configs/prereg.yaml")
     args = parser.parse_args()
-    changes = {**PREFIXES, "watermark": watermark_line(args.layout)}
+    alpha = "{value: [" + repr(args.alpha) + "], status: decided, step: 0}"
+    changes = {**PREFIXES, "alpha_candidates": alpha, "watermark": watermark_line(args.layout)}
     seen: set[str] = set()
     out: list[str] = []
     for line in Path(args.base).read_text(encoding="utf-8").splitlines(keepends=True):

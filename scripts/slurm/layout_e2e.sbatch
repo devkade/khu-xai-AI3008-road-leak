@@ -39,10 +39,10 @@ cd "$C"
 echo "== branch $(git branch --show-current) at $(git rev-parse --short HEAD)"
 "$PY" -c "import roadleak, sys; f = roadleak.__file__; print('== roadleak from', f); sys.exit(0 if f.startswith('$C/') else 'wrong roadleak import')"
 if ! git cat-file -e "refs/tags/runs/$RUN/prereg-v1" 2>/dev/null; then
-  "$PY" scripts/layout_prereg.py "$LAYOUT" --base configs/prereg.yaml > "$TMPDIR/prereg-$RUN.yaml"
+  "$PY" scripts/layout_prereg.py "$LAYOUT" --alpha "${ALPHA:-0.3}" --base configs/prereg.yaml > "$TMPDIR/prereg-$RUN.yaml"
   cp "$TMPDIR/prereg-$RUN.yaml" configs/prereg.yaml
   git add configs/prereg.yaml
-  git diff --cached --quiet || git commit -q -m "$RUN 설정: 워터마크 배치 $LAYOUT, α 0.3, 모델 4개 (reports/watermark-layout/README.md)"
+  git diff --cached --quiet || git commit -q -m "$RUN 설정: 워터마크 배치 $LAYOUT, α ${ALPHA:-0.3}, 모델 4개 (reports/watermark-layout/README.md)"
 fi
 if ! git cat-file -e "HEAD:out/$RUN/models/gate.json" 2>/dev/null; then
   GATE_PILOT_SEEDS="0 1" GATE_PILOT_ONLY=1 bash scripts/slurm/e2e.sh
