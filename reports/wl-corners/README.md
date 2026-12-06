@@ -7,7 +7,35 @@
 - 아래 숫자는 모두 `tables/compare.md`(`exp/watermark-layout`의 `reports/watermark-layout/tables/`에 있는 이 run과 비교 run의 JSON에서 `scripts/summarize_layouts.py`가 만듦)와 `tables/summary.md`(이 브랜치의 `scripts/summarize.py`가 `out/wl-corners/`에서 만듦)에서 옮겼습니다.
 - 결론의 범위는 이 조건(pc=100%, σ 0.01, 평가 사진 1000장, main 모델 4개)입니다.
 
-![layouts](figures/0_layouts.png)
+## 그림: 이 run을 다른 조건과 나란히 (`scripts/visual_summary.py`가 `exp/watermark-layout`의 표 JSON에서 만듦)
+
+![0_summary](figures/overview/0_summary.png)
+
+읽는 법: 한 줄이 한 조건입니다. 칸이 진할수록 ROAD의 채움이 shortcut을 더 되살렸다는 뜻이고, 옅으면 되살리지 않았습니다. 뒤집힌 쌍 칸이 빨가면 순위가 뒤집힌 조건입니다.
+
+![0_layouts](figures/overview/0_layouts.png)
+
+읽는 법: 파란 선은 Grad-CAM(layer4)의 4×4 칸 경계(칸 하나가 8×8 픽셀)입니다.
+
+![10_examples_layout](figures/overview/10_examples_layout.png)
+
+읽는 법: 왼쪽부터 원본, shortcut을 입힌 사진, 설명 방법이 지운 칸(검정), 그 칸을 NLI로 채운 결과 두 가지입니다. actual(기존 ROAD)에서 자홍이 counterfactual(누출 없음)보다 진하게 되살아 있으면 누출입니다. 기준 12×12 줄은 같은 모델 가중치로 돌린 t3-alpha03 run에서 만들었습니다.
+
+![5_trend_layout](figures/overview/5_trend_layout.png)
+
+읽는 법: 왼쪽: 조각이 작아질수록(오른쪽) 선이 0으로 내려가면 되살림이 사라진 것입니다. 오른쪽: 0보다 아래면 IG가 Grad-CAM보다 더 되살립니다. 세로선은 95% 구간입니다.
+
+![7_rank_slope](figures/overview/7_rank_slope.png)
+
+읽는 법: 선이 엇갈리면 두 채움에서 method 순위가 바뀐 것입니다. 제목의 뒤집힘은 순서가 확실한 쌍 중 Holm 보정을 통과한 것만 센 값이라, 선이 엇갈려도 0일 수 있습니다.
+
+![9_ladder_scores](figures/overview/9_ladder_scores.png)
+
+읽는 법: 정답이 있는 사다리입니다. 왼쪽(많이 지움)일수록 점수가 낮아야 하고, 빨간 선(기존 ROAD)이 파란 선·검은 점선(누출 없는 기준)과 벌어질수록 ROAD가 shortcut에 속은 것입니다. 선이 겹치면 누출이 없는 것입니다.
+
+![8_verdict_grid](figures/overview/8_verdict_grid.png)
+
+읽는 법: 초록은 문제 없음, 빨강은 미달·뒤집힘·위반, 노랑은 판정 불가·둔감, 회색은 해당 없음입니다.
 
 ## 표: 기준 12×12 (α 0.3, ext-alpha03)와 나란히
 
@@ -116,11 +144,11 @@ ROAD 정답률은 낮을수록 좋습니다. GC − IG가 음수면 GC가 더 �
 | 가. 6×6 ×4 | 평균 범위 | -0.225 [-0.226, -0.223] | -0.270 [-0.274, -0.266] | -0.003 [-0.004, -0.002] | -0.000 [-0.001, +0.000] |
 | 가. 6×6 ×4 | 논문 눈금 | -0.001 [-0.002, -0.001] | -0.140 [-0.141, -0.139] | -0.374 [-0.393, -0.353] | -0.123 [-0.130, -0.116] |
 
-## 그림 (`scripts/make_figures.py`가 `out/wl-corners/`에서 만듦)
+## 이 run의 그림 (`scripts/make_figures.py`가 `out/wl-corners/`에서 만듦)
 
 ![curves by fill](figures/1_curves_by_fill.png)
 
-ROAD 정답률을 k에 대해 그린 것(fill마다 한 선). 빨간 실선(기존 ROAD)과 검은 선(counterfactual) 사이가 leaked part의 효과입니다.
+읽는 법: ROAD 정답률을 k에 대해 그린 것(fill마다 한 선). 빨간 실선(기존 ROAD)과 검은 선(counterfactual) 사이가 leaked part의 효과입니다.
 
 ![scores](figures/2_scores.png)
 
