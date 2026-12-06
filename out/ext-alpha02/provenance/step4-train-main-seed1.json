@@ -1,0 +1,55 @@
+{
+  "argv": [
+    "train",
+    "--role",
+    "main",
+    "--seed",
+    "1",
+    "--run",
+    "ext-alpha02",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/xai-lane/wl/storage/ext-alpha02/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-train-main-seed1-20261206T084827213595Z-125777.jsonl",
+  "events_sha256": "b34724f99682b4e2892169c6b159ba4c57ad54ee76f77cc20426969eb65b384d",
+  "facts": {
+    "models": {
+      "main-001": {
+        "epochs_completed": 40,
+        "eval_sha256": "6f9731dba5b1a0857cb804ccff4da03cf6b0c88bec8d750563fefcbd9cedb6ea",
+        "log_sha256": "e2f412a351e63095a62cdfec4850cefef12ff44af348364b93f35767d047c50f",
+        "planned_epochs": 40
+      }
+    }
+  },
+  "finished_at": "2026-12-06T08:55:45+00:00",
+  "head": "d6a329b2d1b952fcaa05584bb5bea6b1d4a8a749",
+  "host": "moana-y4",
+  "label": "step4-train-main-seed1",
+  "log": "logs/step4-train-main-seed1-20261206T084827213595Z-125777.log",
+  "log_sha256": "098644e71f2486d2715856ee0d43973f8746917feb73609c22754cb1eca92021",
+  "run": "ext-alpha02",
+  "slurm_job_id": "226895",
+  "started_at": "2026-12-06T08:48:27+00:00"
+}
