@@ -10,6 +10,7 @@ every number in the README comes from tables/summary.md, which this script write
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -25,13 +26,24 @@ plt.rcParams["axes.unicode_minus"] = False
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "tables"
 FIGURES = ROOT / "figures"
-RUNS = {  # run -> label (the comparison run first)
-    "ext-alpha03": "기준 12×12",
-    "wl-corners": "가. 6×6 ×4",
-    "wl-grid": "나. 3×3 ×16",
-    "wl-dots": "다. 1×1 ×144",
+RUN_SETS = {  # set -> {run: label}, the comparison run first
+    "layout": {
+        "ext-alpha03": "기준 12×12",
+        "wl-corners": "가. 6×6 ×4",
+        "wl-grid": "나. 3×3 ×16",
+        "wl-dots": "다. 1×1 ×144",
+    },
+    "alpha": {  # 12x12 bottom right, only alpha changes; run-002 is the alpha 0.5 main condition (12 models)
+        "run-002": "α 0.5 (주 조건)",
+        "ext-alpha03": "α 0.3",
+        "ext-alpha02": "α 0.2",
+        "ext-alpha01": "α 0.1",
+    },
 }
-COLORS = {"ext-alpha03": "#555555", "wl-corners": "#d62728", "wl-grid": "#1f77b4", "wl-dots": "#2ca02c"}
+RUNS = dict(RUN_SETS["layout"])
+COLORS = {"ext-alpha03": "#555555", "wl-corners": "#d62728", "wl-grid": "#1f77b4", "wl-dots": "#2ca02c",
+          "run-002": "#000000", "ext-alpha02": "#ff7f0e", "ext-alpha01": "#9467bd"}
+OUT_TABLES, OUT_FIGURES = TABLES, FIGURES
 METHODS = ("guided_backprop", "grad_cam", "integrated_gradients", "saliency")
 SHORT = {"grad_cam": "GC", "guided_backprop": "GB", "integrated_gradients": "IG", "saliency": "Sal"}
 NAME = {"guided_backprop": "Guided Backprop", "grad_cam": "Grad-CAM", "integrated_gradients": "Integrated Gradients",
@@ -59,10 +71,22 @@ def pair_name(pair: str) -> str:
 
 
 def main() -> None:
+    global RUNS, OUT_TABLES, OUT_FIGURES
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--set", choices=sorted(RUN_SETS), default="layout")
+    parser.add_argument("--runs", help="comma-separated subset of the set")
+    parser.add_argument("--out", type=Path, help="folder that gets tables/ and figures/ (default: this report)")
+    args = parser.parse_args()
+    RUNS = {run: label for run, label in RUN_SETS[args.set].items() if not args.runs or run in args.runs.split(",")}
+    if args.out:
+        OUT_TABLES, OUT_FIGURES = args.out / "tables", args.out / "figures" / "vs_baseline"  # next to a run report's own files
+    OUT_TABLES.mkdir(parents=True, exist_ok=True)
     data = {}
     for run in RUNS:
         data[run] = {key: load(run, f"{key}.json") for key in ("summary", "verdict", "gate", "t1t2", "t3", "gate_failed")}
     lines = ["# 워터마크 배치 실험: 표 (reports/watermark-layout/scripts/summarize_layouts.py가 만듦)", ""]
+    if args.set == "alpha":
+        lines[0] = "# α 비교 표 (reports/watermark-layout/scripts/summarize_layouts.py --set alpha가 만듦)"
     csv_rows: dict[str, list[dict]] = {"response": [], "order": [], "ladder": [], "gate": []}
 
     # 1. gate
@@ -92,10 +116,11 @@ def main() -> None:
         for run, label in RUNS.items():
             if step2[run]:
                 s2 = step2[run]
-                lines.append(f"| {label} | {s2['shortcut_first_k_count']} | {'충족' if s2['criterion_met'] else '**미달** (면제하고 진행)'} |")
+                waived = "**미달** (면제하고 진행)" if data[run]["summary"] else "**미달** (여기서 멈춤)"
+                lines.append(f"| {label} | {s2['shortcut_first_k_count']} | {'충족' if s2['criterion_met'] else waived} |")
         lines.append("")
     pilot = TABLES / "gate_pilot.json"
-    if pilot.exists():
+    if pilot.exists() and any(run in json.loads(pilot.read_text()) for run in RUNS):
         gp = json.loads(pilot.read_text())
         lines += ["gate 사전 실행(조건마다 파일럿 1개 + main 2개를 먼저 학습, 기준 ≥ 0.8):", "",
                   "| 배치 | 파일럿(seed 201) | main seed 0 | main seed 1 | 결과 |", "|---|---|---|---|---|"]
@@ -237,18 +262,21 @@ def main() -> None:
                                            "ci95_lo": pairs[p]["ci95"][0], "ci95_hi": pairs[p]["ci95"][1]})
     lines.append("")
 
-    (TABLES / "summary.md").write_text("\n".join(lines))
+    text = "\n".join(lines)
+    (OUT_TABLES / ("compare.md" if args.out else "summary.md")).write_text(
+        text.replace("| 배치 |", "| 조건 |") if args.set == "alpha" else text)
     for name, rows in csv_rows.items():
         if rows:
-            with open(TABLES / f"{name}_by_layout.csv", "w", newline="") as f:
+            with open(OUT_TABLES / f"{name}_by_{args.set}.csv", "w", newline="") as f:
                 w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
                 w.writeheader()
                 w.writerows(rows)
     print("\n".join(lines))
-    figures(data, ran, gc_ig)
+    figures(data, ran, gc_ig, args.set)
 
 
-def figures(data, ran, gc_ig) -> None:
+def figures(data, ran, gc_ig, run_set) -> None:
+    FIGURES = OUT_FIGURES
     FIGURES.mkdir(parents=True, exist_ok=True)
     width = 0.8 / max(len(ran), 1)
 
@@ -278,7 +306,7 @@ def figures(data, ran, gc_ig) -> None:
     ax.axhline(0, color="k", lw=0.8)
     ax.set_xticks(range(len(ran)), [RUNS[r] for r in ran], fontsize=8)
     ax.set_ylabel("response(Grad-CAM) − response(IG), 95% 구간")
-    ax.set_title("GC와 IG의 누출 효과 차이는 조각 크기에 따라 어떻게 변하나")
+    ax.set_title("GC와 IG의 누출 효과 차이는 " + ("α에 따라" if run_set == "alpha" else "조각 크기에 따라") + " 어떻게 변하나")
     fig.tight_layout()
     fig.savefig(FIGURES / "2_gc_minus_ig.png", dpi=150)
     plt.close(fig)
