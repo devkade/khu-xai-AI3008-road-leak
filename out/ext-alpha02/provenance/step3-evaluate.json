@@ -1,0 +1,106 @@
+{
+  "argv": [
+    "evaluate",
+    "--run",
+    "ext-alpha02",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/xai-lane/wl/storage/ext-alpha02/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step3-evaluate-20261206T083904748012Z-84283.jsonl",
+  "events_sha256": "11fac2f46a6c9f79e9599c3401c35e65e0b184af28fa83e97344ddaaebe16059",
+  "facts": {
+    "alpha_denominators": {
+      "pilot-201": {
+        "accuracy_photos": 4500,
+        "gate_photos": 500,
+        "role": "pilot"
+      },
+      "pilot-202": {
+        "accuracy_photos": 4500,
+        "gate_photos": 4500,
+        "role": "negative_control"
+      }
+    },
+    "summary_range": {
+      "ks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        35,
+        40,
+        45,
+        50,
+        60,
+        70,
+        80,
+        90,
+        99
+      ],
+      "min_methods": 2,
+      "noise_seed": 1,
+      "probability_window": [
+        0.1,
+        0.9
+      ],
+      "sigma": 0.01,
+      "validation_photos": 5000
+    }
+  },
+  "finished_at": "2026-12-06T08:41:03+00:00",
+  "head": "78da0e7dd4408aa26f6e5a9b085da6f858952bc9",
+  "host": "moana-y4",
+  "label": "step3-evaluate",
+  "log": "logs/step3-evaluate-20261206T083904748012Z-84283.log",
+  "log_sha256": "2a972cb33fdea97c6e14c4f1ba2f18bbfb533673c8eddb6cb8861a873d521a7a",
+  "run": "ext-alpha02",
+  "slurm_job_id": "226895",
+  "started_at": "2026-12-06T08:39:04+00:00"
+}
