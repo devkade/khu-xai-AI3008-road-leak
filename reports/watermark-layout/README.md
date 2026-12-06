@@ -216,6 +216,7 @@ uv run python reports/watermark-layout/scripts/summarize_layouts.py
 uv run python reports/watermark-layout/scripts/layout_figure.py
 # α 시리즈(12×12 오른쪽 아래): LAYOUT=block ALPHA=0.1 또는 0.2 scripts/slurm/layout_e2e.sbatch, 분석은 같은 layout_analyze.sbatch
 # 예시 사진 배열(Moana, run worktree 안에서): example_fills_data.py <run> <CIFAR-10 dir> tables/example_fills/<run>.npz
-# 그림 전부: uv run python reports/watermark-layout/scripts/visual_summary.py   (표 JSON과 example_fills/*.npz에서)
+# 지운 픽셀 중 watermark 안 비율(같은 방식): wm_precision.py <run> <CIFAR-10 dir> tables/wm_precision/<run>.json
+# 그림 전부: uv run python reports/watermark-layout/scripts/visual_summary.py   (표 JSON, example_fills/*.npz, wm_precision/*.json에서)
 # run 브랜치 README와 비교 표: run_readme.py <run> --dest <run 브랜치 worktree>   (summarize_layouts.py --set alpha --out <dir>도 같은 표를 냄)
 ```
