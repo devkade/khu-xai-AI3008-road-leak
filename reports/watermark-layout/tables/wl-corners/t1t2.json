@@ -1,0 +1,784 @@
+{
+ "status": "computed",
+ "actual_label": "actual-s1",
+ "n_models": 4,
+ "n_photos": 1000,
+ "noise_seeds": [
+  2,
+  3
+ ],
+ "grids": {
+  "A": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21
+  ],
+  "B": [
+   10,
+   20,
+   30,
+   40,
+   50,
+   70,
+   90
+  ]
+ },
+ "t1": {
+  "A": {
+   "main": {
+    "reference_order": [
+     "guided_backprop",
+     "grad_cam",
+     "integrated_gradients",
+     "saliency"
+    ],
+    "mean_coverage": {
+     "grad_cam": 0.49480169753086234,
+     "guided_backprop": 0.6526632908950599,
+     "integrated_gradients": 0.30871392746913573,
+     "saliency": 0.2674877507716055
+    },
+    "pairs": [
+     {
+      "a": "grad_cam",
+      "b": "guided_backprop",
+      "estimate": -0.15786159336419758,
+      "ci90": [
+       -0.17884264081790122,
+       -0.13769023919753084
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "grad_cam",
+      "b": "integrated_gradients",
+      "estimate": 0.1860877700617266,
+      "ci90": [
+       0.17849608892746915,
+       0.19250403163580246
+      ],
+      "certain": true,
+      "higher_coverage": "grad_cam"
+     },
+     {
+      "a": "grad_cam",
+      "b": "saliency",
+      "estimate": 0.2273139467592568,
+      "ci90": [
+       0.21916106288580248,
+       0.2355462673611111
+      ],
+      "certain": true,
+      "higher_coverage": "grad_cam"
+     },
+     {
+      "a": "guided_backprop",
+      "b": "integrated_gradients",
+      "estimate": 0.3439493634259242,
+      "ci90": [
+       0.3209596161265432,
+       0.37085802951388896
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "guided_backprop",
+      "b": "saliency",
+      "estimate": 0.3851755401234544,
+      "ci90": [
+       0.3656357060185185,
+       0.4079962287808642
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "integrated_gradients",
+      "b": "saliency",
+      "estimate": 0.041226176697530204,
+      "ci90": [
+       0.03384375964506173,
+       0.048558651620370374
+      ],
+      "certain": true,
+      "higher_coverage": "integrated_gradients"
+     }
+    ],
+    "n_certain": 6,
+    "counterfactual_agreement": 0.8333333333333333,
+    "actual_agreement": 0.8333333333333333,
+    "damage": 0.0,
+    "damage_ci95": [
+     -0.16666666666666674,
+     0.16666666666666674
+    ],
+    "verdict": "판정 불가"
+   },
+   "with_random": {
+    "reference_order": [
+     "guided_backprop",
+     "grad_cam",
+     "integrated_gradients",
+     "saliency",
+     "random"
+    ],
+    "mean_coverage": {
+     "grad_cam": 0.49480169753086234,
+     "guided_backprop": 0.6526632908950599,
+     "integrated_gradients": 0.30871392746913573,
+     "random": 0.12558989197530865,
+     "saliency": 0.2674877507716055
+    },
+    "pairs": [
+     {
+      "a": "grad_cam",
+      "b": "guided_backprop",
+      "estimate": -0.15786159336419758,
+      "ci90": [
+       -0.17884264081790122,
+       -0.13769023919753084
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "grad_cam",
+      "b": "integrated_gradients",
+      "estimate": 0.1860877700617266,
+      "ci90": [
+       0.17849608892746915,
+       0.19250403163580246
+      ],
+      "certain": true,
+      "higher_coverage": "grad_cam"
+     },
+     {
+      "a": "grad_cam",
+      "b": "random",
+      "estimate": 0.36921180555555366,
+      "ci90": [
+       0.3647519338348765,
+       0.37283451003086415
+      ],
+      "certain": true,
+      "higher_coverage": "grad_cam"
+     },
+     {
+      "a": "grad_cam",
+      "b": "saliency",
+      "estimate": 0.2273139467592568,
+      "ci90": [
+       0.21916106288580248,
+       0.2355462673611111
+      ],
+      "certain": true,
+      "higher_coverage": "grad_cam"
+     },
+     {
+      "a": "guided_backprop",
+      "b": "integrated_gradients",
+      "estimate": 0.3439493634259242,
+      "ci90": [
+       0.3209596161265432,
+       0.37085802951388896
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "guided_backprop",
+      "b": "random",
+      "estimate": 0.5270733989197512,
+      "ci90": [
+       0.5056195408950618,
+       0.550619000771605
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "guided_backprop",
+      "b": "saliency",
+      "estimate": 0.3851755401234544,
+      "ci90": [
+       0.3656357060185185,
+       0.4079962287808642
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "integrated_gradients",
+      "b": "random",
+      "estimate": 0.18312403549382708,
+      "ci90": [
+       0.17402736304012345,
+       0.1927988811728395
+      ],
+      "certain": true,
+      "higher_coverage": "integrated_gradients"
+     },
+     {
+      "a": "integrated_gradients",
+      "b": "saliency",
+      "estimate": 0.041226176697530204,
+      "ci90": [
+       0.03384375964506173,
+       0.048558651620370374
+      ],
+      "certain": true,
+      "higher_coverage": "integrated_gradients"
+     },
+     {
+      "a": "random",
+      "b": "saliency",
+      "estimate": -0.14189785879629688,
+      "ci90": [
+       -0.1502922550154321,
+       -0.13425207368827163
+      ],
+      "certain": true,
+      "higher_coverage": "saliency"
+     }
+    ],
+    "n_certain": 10,
+    "counterfactual_agreement": 0.9,
+    "actual_agreement": 0.9,
+    "damage": 0.0,
+    "damage_ci95": [
+     -0.09999999999999998,
+     0.09999999999999998
+    ],
+    "verdict": "판정 불가"
+   }
+  },
+  "B": {
+   "main": {
+    "reference_order": [
+     "guided_backprop",
+     "grad_cam",
+     "integrated_gradients",
+     "saliency"
+    ],
+    "mean_coverage": {
+     "grad_cam": 0.8745409226190073,
+     "guided_backprop": 0.8999094742063452,
+     "integrated_gradients": 0.6282624007936504,
+     "saliency": 0.5668901289682536
+    },
+    "pairs": [
+     {
+      "a": "grad_cam",
+      "b": "guided_backprop",
+      "estimate": -0.025368551587337862,
+      "ci90": [
+       -0.044461458333333335,
+       -0.007872705853174603
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "grad_cam",
+      "b": "integrated_gradients",
+      "estimate": 0.24627852182535692,
+      "ci90": [
+       0.23499326636904763,
+       0.25930808531746036
+      ],
+      "certain": true,
+      "higher_coverage": "grad_cam"
+     },
+     {
+      "a": "grad_cam",
+      "b": "saliency",
+      "estimate": 0.30765079365075365,
+      "ci90": [
+       0.29684433283730155,
+       0.3186155629960318
+      ],
+      "certain": true,
+      "higher_coverage": "grad_cam"
+     },
+     {
+      "a": "guided_backprop",
+      "b": "integrated_gradients",
+      "estimate": 0.2716470734126948,
+      "ci90": [
+       0.24639923115079365,
+       0.2975225818452381
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "guided_backprop",
+      "b": "saliency",
+      "estimate": 0.3330193452380915,
+      "ci90": [
+       0.3129125,
+       0.3542643353174604
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "integrated_gradients",
+      "b": "saliency",
+      "estimate": 0.06137227182539673,
+      "ci90": [
+       0.054863702876984125,
+       0.06816055307539683
+      ],
+      "certain": true,
+      "higher_coverage": "integrated_gradients"
+     }
+    ],
+    "n_certain": 6,
+    "counterfactual_agreement": 1.0,
+    "actual_agreement": 1.0,
+    "damage": 0.0,
+    "damage_ci95": [
+     -0.16666666666666674,
+     0.0
+    ],
+    "verdict": "판정 불가"
+   },
+   "with_random": {
+    "reference_order": [
+     "guided_backprop",
+     "grad_cam",
+     "integrated_gradients",
+     "saliency",
+     "random"
+    ],
+    "mean_coverage": {
+     "grad_cam": 0.8745409226190073,
+     "guided_backprop": 0.8999094742063452,
+     "integrated_gradients": 0.6282624007936504,
+     "random": 0.4432807539682544,
+     "saliency": 0.5668901289682536
+    },
+    "pairs": [
+     {
+      "a": "grad_cam",
+      "b": "guided_backprop",
+      "estimate": -0.025368551587337862,
+      "ci90": [
+       -0.044461458333333335,
+       -0.007872705853174603
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "grad_cam",
+      "b": "integrated_gradients",
+      "estimate": 0.24627852182535692,
+      "ci90": [
+       0.23499326636904763,
+       0.25930808531746036
+      ],
+      "certain": true,
+      "higher_coverage": "grad_cam"
+     },
+     {
+      "a": "grad_cam",
+      "b": "random",
+      "estimate": 0.4312601686507529,
+      "ci90": [
+       0.4172160962301587,
+       0.4408756448412699
+      ],
+      "certain": true,
+      "higher_coverage": "grad_cam"
+     },
+     {
+      "a": "grad_cam",
+      "b": "saliency",
+      "estimate": 0.30765079365075365,
+      "ci90": [
+       0.29684433283730155,
+       0.3186155629960318
+      ],
+      "certain": true,
+      "higher_coverage": "grad_cam"
+     },
+     {
+      "a": "guided_backprop",
+      "b": "integrated_gradients",
+      "estimate": 0.2716470734126948,
+      "ci90": [
+       0.24639923115079365,
+       0.2975225818452381
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "guided_backprop",
+      "b": "random",
+      "estimate": 0.45662872023809076,
+      "ci90": [
+       0.4440137896825397,
+       0.47021156994047625
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "guided_backprop",
+      "b": "saliency",
+      "estimate": 0.3330193452380915,
+      "ci90": [
+       0.3129125,
+       0.3542643353174604
+      ],
+      "certain": true,
+      "higher_coverage": "guided_backprop"
+     },
+     {
+      "a": "integrated_gradients",
+      "b": "random",
+      "estimate": 0.18498164682539597,
+      "ci90": [
+       0.17145148809523808,
+       0.1983524181547619
+      ],
+      "certain": true,
+      "higher_coverage": "integrated_gradients"
+     },
+     {
+      "a": "integrated_gradients",
+      "b": "saliency",
+      "estimate": 0.06137227182539673,
+      "ci90": [
+       0.054863702876984125,
+       0.06816055307539683
+      ],
+      "certain": true,
+      "higher_coverage": "integrated_gradients"
+     },
+     {
+      "a": "random",
+      "b": "saliency",
+      "estimate": -0.12360937499999924,
+      "ci90": [
+       -0.13430225694444445,
+       -0.11394737103174604
+      ],
+      "certain": true,
+      "higher_coverage": "saliency"
+     }
+    ],
+    "n_certain": 10,
+    "counterfactual_agreement": 1.0,
+    "actual_agreement": 1.0,
+    "damage": 0.0,
+    "damage_ci95": [
+     -0.09999999999999998,
+     0.0
+    ],
+    "verdict": "판정 불가"
+   }
+  }
+ },
+ "t2_baseline": {
+  "pairs": [
+   {
+    "a": "grad_cam",
+    "b": "guided_backprop",
+    "certain": true,
+    "counterfactual_diff_ci95": [
+     0.3461309027777778,
+     0.48994444444444446
+    ]
+   },
+   {
+    "a": "grad_cam",
+    "b": "integrated_gradients",
+    "certain": false,
+    "counterfactual_diff_ci95": [
+     -0.03852795138888889,
+     0.09598124999999987
+    ]
+   },
+   {
+    "a": "grad_cam",
+    "b": "saliency",
+    "certain": true,
+    "counterfactual_diff_ci95": [
+     -0.2008529513888889,
+     -0.07093506944444448
+    ]
+   },
+   {
+    "a": "guided_backprop",
+    "b": "integrated_gradients",
+    "certain": true,
+    "counterfactual_diff_ci95": [
+     -0.4519326388888889,
+     -0.35170312500000006
+    ]
+   },
+   {
+    "a": "guided_backprop",
+    "b": "saliency",
+    "certain": true,
+    "counterfactual_diff_ci95": [
+     -0.6141135416666667,
+     -0.505077951388889
+    ]
+   },
+   {
+    "a": "integrated_gradients",
+    "b": "saliency",
+    "certain": true,
+    "counterfactual_diff_ci95": [
+     -0.18410503472222223,
+     -0.12781753472222224
+    ]
+   }
+  ],
+  "directions": {
+   "grad_cam|guided_backprop": 1,
+   "grad_cam|saliency": -1,
+   "guided_backprop|integrated_gradients": -1,
+   "guided_backprop|saliency": -1,
+   "integrated_gradients|saliency": -1
+  },
+  "margins": {
+   "grad_cam|guided_backprop": {
+    "estimate": 0.11535416666666666,
+    "ci95": [
+     0.022642708333333338,
+     0.21727829861111111
+    ],
+    "p": 0.008,
+    "holm": true
+   },
+   "grad_cam|saliency": {
+    "estimate": 0.42018055555555556,
+    "ci95": [
+     0.3451909722222222,
+     0.5047644097222223
+    ],
+    "p": 0.0001999600079984003,
+    "holm": true
+   },
+   "guided_backprop|integrated_gradients": {
+    "estimate": 0.5356527777777779,
+    "ci95": [
+     0.44714149305555556,
+     0.6083694444444445
+    ],
+    "p": 0.0001999600079984003,
+    "holm": true
+   },
+   "guided_backprop|saliency": {
+    "estimate": 0.5355347222222222,
+    "ci95": [
+     0.4457532986111112,
+     0.609642013888889
+    ],
+    "p": 0.0001999600079984003,
+    "holm": true
+   },
+   "integrated_gradients|saliency": {
+    "estimate": -0.00011805555555555544,
+    "ci95": [
+     -0.005284895833333332,
+     0.005833680555555549
+    ],
+    "p": 0.932,
+    "holm": false
+   }
+  },
+  "reversed_pairs": [],
+  "ceiling": {
+   "grad_cam|integrated_gradients": {
+    "estimate": -0.4202986111111111,
+    "ci90": [
+     -0.4804138888888889,
+     -0.3637142361111111
+    ],
+    "inside_bound": false
+   },
+   "grad_cam|saliency": {
+    "estimate": -0.42018055555555556,
+    "ci90": [
+     -0.4824333333333333,
+     -0.36103298611111106
+    ],
+    "inside_bound": false
+   },
+   "integrated_gradients|saliency": {
+    "estimate": 0.00011805555555555546,
+    "ci90": [
+     -0.004743402777777777,
+     0.004576388888888889
+    ],
+    "inside_bound": true
+   }
+  },
+  "indistinguishable": false
+ },
+ "t2_baseline_mismatches": {},
+ "t2": {
+  "pairs": [
+   {
+    "a": "grad_cam",
+    "b": "guided_backprop",
+    "certain": true,
+    "counterfactual_diff_ci95": [
+     0.07308839285714283,
+     0.1178776785714285
+    ]
+   },
+   {
+    "a": "grad_cam",
+    "b": "integrated_gradients",
+    "certain": false,
+    "counterfactual_diff_ci95": [
+     -0.018035714285714283,
+     0.019322767857142837
+    ]
+   },
+   {
+    "a": "grad_cam",
+    "b": "saliency",
+    "certain": true,
+    "counterfactual_diff_ci95": [
+     -0.10224999999999998,
+     -0.06396339285714286
+    ]
+   },
+   {
+    "a": "guided_backprop",
+    "b": "integrated_gradients",
+    "certain": true,
+    "counterfactual_diff_ci95": [
+     -0.12071473214285712,
+     -0.08080267857142857
+    ]
+   },
+   {
+    "a": "guided_backprop",
+    "b": "saliency",
+    "certain": true,
+    "counterfactual_diff_ci95": [
+     -0.20866160714285711,
+     -0.15039196428571427
+    ]
+   },
+   {
+    "a": "integrated_gradients",
+    "b": "saliency",
+    "certain": true,
+    "counterfactual_diff_ci95": [
+     -0.09644687499999999,
+     -0.061570535714285723
+    ]
+   }
+  ],
+  "directions": {
+   "grad_cam|guided_backprop": 1,
+   "grad_cam|saliency": -1,
+   "guided_backprop|integrated_gradients": -1,
+   "guided_backprop|saliency": -1,
+   "integrated_gradients|saliency": -1
+  },
+  "margins": {
+   "grad_cam|guided_backprop": {
+    "estimate": 0.03680357142857142,
+    "ci95": [
+     0.008104464285714284,
+     0.0574111607142857
+    ],
+    "p": 0.008,
+    "holm": true
+   },
+   "grad_cam|saliency": {
+    "estimate": 0.6119285714285714,
+    "ci95": [
+     0.5718928571428571,
+     0.661430357142857
+    ],
+    "p": 0.0001999600079984003,
+    "holm": true
+   },
+   "guided_backprop|integrated_gradients": {
+    "estimate": 0.5455178571428572,
+    "ci95": [
+     0.49558794642857146,
+     0.6204504464285713
+    ],
+    "p": 0.0001999600079984003,
+    "holm": true
+   },
+   "guided_backprop|saliency": {
+    "estimate": 0.6487321428571428,
+    "ci95": [
+     0.6068571428571429,
+     0.7149464285714286
+    ],
+    "p": 0.0001999600079984003,
+    "holm": true
+   },
+   "integrated_gradients|saliency": {
+    "estimate": 0.1032142857142857,
+    "ci95": [
+     0.08571428571428572,
+     0.12201830357142854
+    ],
+    "p": 0.0001999600079984003,
+    "holm": true
+   }
+  },
+  "reversed_pairs": [],
+  "ceiling": {
+   "grad_cam|integrated_gradients": {
+    "estimate": -0.5087142857142857,
+    "ci90": [
+     -0.5528669642857144,
+     -0.46824999999999994
+    ],
+    "inside_bound": false
+   },
+   "grad_cam|saliency": {
+    "estimate": -0.6119285714285714,
+    "ci90": [
+     -0.6530919642857143,
+     -0.5762669642857142
+    ],
+    "inside_bound": false
+   },
+   "integrated_gradients|saliency": {
+    "estimate": -0.1032142857142857,
+    "ci90": [
+     -0.11857142857142855,
+     -0.08833839285714283
+    ],
+    "inside_bound": false
+   }
+  },
+  "indistinguishable": false
+ }
+}

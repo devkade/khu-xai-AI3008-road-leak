@@ -1,2 +1,5 @@
 run,main_min,main_max,negative_max,passed
 ext-alpha03,0.996,1.0,0.013555555555555555,True
+wl-corners,0.998,1.0,0.016666666666666666,True
+wl-grid,0.998,1.0,0.01,True
+wl-dots,0.998,1.0,0.027333333333333334,True

@@ -85,6 +85,26 @@ def main() -> None:
         else:
             lines.append(f"| {label} | - | - | - | - | 결과 없음 |")
     lines.append("")
+    step2 = {run: load(run, "step2.json") for run in RUNS}
+    if any(step2.values()):
+        lines += ["Step 2 (모델 없는 사전 확인): watermark 칸부터 지우는 ranking(shortcut-first)에서 exposure인 k(leaked part ÷ noise ≥ 1)의 개수입니다. 10개 이상이어야 기준 충족입니다.", "",
+                  "| 배치 | shortcut-first 노출 k 개수 | 기준 (≥10) |", "|---|---|---|"]
+        for run, label in RUNS.items():
+            if step2[run]:
+                s2 = step2[run]
+                lines.append(f"| {label} | {s2['shortcut_first_k_count']} | {'충족' if s2['criterion_met'] else '**미달** (면제하고 진행)'} |")
+        lines.append("")
+    pilot = TABLES / "gate_pilot.json"
+    if pilot.exists():
+        gp = json.loads(pilot.read_text())
+        lines += ["gate 사전 실행(조건마다 파일럿 1개 + main 2개를 먼저 학습, 기준 ≥ 0.8):", "",
+                  "| 배치 | 파일럿(seed 201) | main seed 0 | main seed 1 | 결과 |", "|---|---|---|---|---|"]
+        for run, label in RUNS.items():
+            if run in gp:
+                g = gp[run]
+                lines.append(f"| {label} | {g['pilot-201']:.3f} | {g['main-000']:.3f} | {g['main-001']:.3f} | "
+                             f"{'통과' if min(g.values()) >= 0.8 else '미통과'} |")
+        lines.append("")
 
     ran = [run for run in RUNS if data[run]["summary"]]
 
