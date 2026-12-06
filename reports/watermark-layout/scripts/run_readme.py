@@ -16,6 +16,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from visual_summary import READING
+
 HERE = Path(__file__).resolve().parent
 TABLES = HERE.parent / "tables"
 SUMMARY_SCRIPT = HERE / "summarize_layouts.py"
@@ -82,11 +85,13 @@ def main() -> None:
         series = [r for r in ("run-002", "ext-alpha03", "ext-alpha02", "ext-alpha01")
                   if (TABLES / r / "summary.json").exists() or r == run]
         compare_args = ["--set", "alpha", "--runs", ",".join(series)]
-        compare_label = "α 0.5(주 조건, run-002), 0.3(ext-alpha03)과 나란히"
+        compare_label = "α 0.5(주 조건, run-002), 0.3(ext-alpha03)과 이 시리즈의 다른 α 전부와 나란히"
     subprocess.run([sys.executable, str(SUMMARY_SCRIPT), *compare_args, "--out", str(base)], check=True, capture_output=True)
-    (base / "figures").mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(base / "figures" / "vs_baseline", ignore_errors=True)  # figures of an earlier version of this script
+    only = "0_summary,7_rank_slope,9_ladder_scores,8_verdict_grid," + ("10_examples_layout,5_trend_layout" if kind == "layout" else "11_examples_alpha,6_trend_alpha")
+    subprocess.run([sys.executable, str(HERE / "visual_summary.py"), "--out", str(base / "figures" / "overview"), "--only", only], check=True, capture_output=True)
     if kind == "layout":
-        shutil.copy(HERE.parent / "figures" / "0_layouts.png", base / "figures" / "0_layouts.png")
+        shutil.copy(HERE.parent / "figures" / "0_layouts.png", base / "figures" / "overview" / "0_layouts.png")
     body = (base / "tables" / "compare.md").read_text().split("\n")[2:]
     compare = "\n".join("#" + line if line.startswith("#") else line for line in body)  # sections go one level down
     own = (base / "tables" / "summary.md").exists()
@@ -115,13 +120,19 @@ def main() -> None:
              "이 run은 **기준 규칙의 사전 확인을 통과하지 못한 탐색적 결과**입니다. 같은 이유로 분석 요약(`analysis/summary.json`)의 `missing_exposure`에 shortcut-first가 들어 있어, "
              "negative control model의 shortcut-first ranking response는 측정되지 않았고 random ranking 하나만 측정했습니다."), "",
         ]
-    if kind == "layout":
-        lines += ["![layouts](figures/0_layouts.png)", ""]
-    lines += [f"## 표: {compare_label}", "", compare.rstrip(), "", f"## 그림 (`scripts/make_figures.py`가 `out/{run}/`에서 만듦)", ""]
+    overview = ["0_layouts", "10_examples_layout", "5_trend_layout"] if kind == "layout" else ["11_examples_alpha", "6_trend_alpha"]
+    overview += ["7_rank_slope", "9_ladder_scores", "8_verdict_grid"]
+    lines += ["## 그림: 이 run을 다른 조건과 나란히 (`scripts/visual_summary.py`가 `exp/watermark-layout`의 표 JSON에서 만듦)", "",
+              "![0_summary](figures/overview/0_summary.png)", "", f"읽는 법: {READING['0_summary']}", ""]
+    for name in overview:
+        reading = READING.get(name, "파란 선은 Grad-CAM(layer4)의 4×4 칸 경계(칸 하나가 8×8 픽셀)입니다.")
+        lines += [f"![{name}](figures/overview/{name}.png)", "", f"읽는 법: {reading}", ""]
+    lines += [f"## 표: {compare_label}", "", compare.rstrip(), ""]
     if own:
         lines += [
+            f"## 이 run의 그림 (`scripts/make_figures.py`가 `out/{run}/`에서 만듦)", "",
             "![curves by fill](figures/1_curves_by_fill.png)", "",
-            "ROAD 정답률을 k에 대해 그린 것(fill마다 한 선). 빨간 실선(기존 ROAD)과 검은 선(counterfactual) 사이가 leaked part의 효과입니다.", "",
+            "읽는 법: ROAD 정답률을 k에 대해 그린 것(fill마다 한 선). 빨간 실선(기존 ROAD)과 검은 선(counterfactual) 사이가 leaked part의 효과입니다.", "",
             "![scores](figures/2_scores.png)", "", "![responses](figures/3_responses.png)", "",
             "![order margins](figures/4_order_margins.png)", "", "![example fills](figures/5_example_fills.png)", "",
             "예시 채움은 delta-lock 뒤 이 run의 Step 7 코드로 만든 것이고 모델에 들어가지 않습니다.", "",

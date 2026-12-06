@@ -152,11 +152,9 @@ def main() -> None:
     lines.append("")
     lines += ["### Grad-CAM − Integrated Gradients (response 차이, 95% 구간)", "",
               "| 배치 | GC − IG | 95% 구간 | 해석 |", "|---|---|---|---|"]
-    gc_ig = {}
     for run in ran:
         diff = data[run]["summary"]["differential_at_scale_one"]["integrated_gradients|grad_cam"]  # IG − GC
         est, lo, hi = -diff["estimate"], -diff["ci95"][1], -diff["ci95"][0]
-        gc_ig[run] = (est, lo, hi)
         reading = "GC가 더 큼" if lo > 0 else "IG가 더 큼" if hi < 0 else "차이 불확실(구간이 0 포함)"
         lines.append(f"| {RUNS[run]} | {f3(est)} | {ci((lo, hi))} | {reading} |")
     lines.append("")
@@ -272,44 +270,14 @@ def main() -> None:
                 w.writeheader()
                 w.writerows(rows)
     print("\n".join(lines))
-    figures(data, ran, gc_ig, args.set)
+    if not args.out:  # a run report gets its figures from visual_summary.py
+        figures(data, ran)
 
 
-def figures(data, ran, gc_ig, run_set) -> None:
+def figures(data, ran) -> None:
     FIGURES = OUT_FIGURES
     FIGURES.mkdir(parents=True, exist_ok=True)
     width = 0.8 / max(len(ran), 1)
-
-    # 1. response by method
-    fig, ax = plt.subplots(figsize=(8, 4))
-    for j, run in enumerate(ran):
-        resp = data[run]["summary"]["by_role"]["main"]["actual-s1"]["response"]
-        for i, m in enumerate(METHODS):
-            x = i - 0.4 + width * (j + 0.5)
-            est, (lo, hi) = resp[m]["estimate"], resp[m]["ci95"]
-            ax.errorbar(x, est, yerr=[[est - lo], [hi - est]], fmt="o", color=COLORS[run], capsize=3,
-                        label=RUNS[run] if i == 0 else None)
-    ax.axhline(0, color="k", lw=0.8)
-    ax.set_xticks(range(len(METHODS)), [NAME[m] for m in METHODS])
-    ax.set_ylabel("response: 정답(고양이) 확률 변화 (95% 구간)")
-    ax.set_title("누출 효과: 같은 지운 칸에서 actual − counterfactual")
-    ax.legend(fontsize=8)
-    fig.tight_layout()
-    fig.savefig(FIGURES / "1_response_by_method.png", dpi=150)
-    plt.close(fig)
-
-    # 2. GC − IG
-    fig, ax = plt.subplots(figsize=(6, 3.6))
-    for i, run in enumerate(ran):
-        est, lo, hi = gc_ig[run]
-        ax.errorbar(i, est, yerr=[[est - lo], [hi - est]], fmt="o", color=COLORS[run], capsize=4)
-    ax.axhline(0, color="k", lw=0.8)
-    ax.set_xticks(range(len(ran)), [RUNS[r] for r in ran], fontsize=8)
-    ax.set_ylabel("response(Grad-CAM) − response(IG), 95% 구간")
-    ax.set_title("GC와 IG의 누출 효과 차이는 " + ("α에 따라" if run_set == "alpha" else "조각 크기에 따라") + " 어떻게 변하나")
-    fig.tight_layout()
-    fig.savefig(FIGURES / "2_gc_minus_ig.png", dpi=150)
-    plt.close(fig)
 
     # 3. order margins: summary range and paper grid
     fig, axes = plt.subplots(2, 1, figsize=(10, 7), sharex=True)

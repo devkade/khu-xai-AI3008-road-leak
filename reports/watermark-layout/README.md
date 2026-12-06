@@ -1,8 +1,16 @@
 # watermark를 쪼개 흩어 놓으면 ROAD의 NLI 채움이 되살리는 shortcut은 어떻게 달라지는가
 
-**한 줄 요약.** 같은 144픽셀 watermark를 6×6 조각 4개, 3×3 조각 16개, 1×1 점 144개로 쪼개면 **Grad-CAM이 되살리는 leaked part가 먼저 사라지고(조각 3×3에서 response +0.006), Integrated Gradients(IG)와 Saliency는 3×3까지 남다가 1×1에서 거의 사라집니다(IG +0.029).** 쪼갠 세 배치 모두 순위 뒤집힘은 0쌍이고(기준 12×12는 Grad-CAM–IG 1쌍이 뒤집힘), 정답 사다리 위반도 0입니다. 즉 쪼개면 ROAD가 더 정직해지는 방향이지, 새로운 뒤집힘이 생기지 않았습니다 **(확인됨, 이 4모델·고정 위치 실험의 범위에서)**. 다(1×1)는 Step 2 사전 확인이 기준 미달이었고 면제하고 진행했습니다.
+![summary](figures/0_summary.png)
 
-숫자는 모두 `tables/`의 파일에서 `scripts/summarize_layouts.py`가 뽑은 것입니다. 전체 표는 [tables/summary.md](tables/summary.md), 조건별 원자료는 `tables/<run>/`입니다.
+읽는 법: 한 줄이 한 조건입니다. 칸이 진할수록 ROAD의 채움이 shortcut을 더 되살렸다는 뜻이고, 옅으면 되살리지 않았습니다. 뒤집힌 쌍 칸이 빨가면 순위가 뒤집힌 조건입니다.
+
+**한 줄 요약.** 같은 144픽셀 watermark를 6×6 조각 4개, 3×3 조각 16개, 1×1 점 144개로 쪼개면 **Grad-CAM이 되살리는 leaked part가 먼저 사라지고(조각 3×3에서 response +0.006), Integrated Gradients(IG)와 Saliency는 3×3까지 남다가 1×1에서 거의 사라집니다(IG +0.029).** 쪼갠 세 배치 모두 순위 뒤집힘은 0쌍이고, 정답 사다리 위반도 0입니다. 12×12 한 덩어리에서 α만 낮추면 Grad-CAM의 response가 단조롭게 줄고(α 0.5 +0.660 → 0.1 +0.052) 순위 뒤집힘은 α 0.3(1쌍)과 α 0.2(2쌍)에서만 납니다 **(확인됨, 이 4모델·고정 위치 실험의 범위에서)**. 다(1×1)는 Step 2 사전 확인이 기준 미달이었고 면제하고 진행했습니다.
+
+![verdict grid](figures/8_verdict_grid.png)
+
+읽는 법: 초록은 문제 없음, 빨강은 미달·뒤집힘·위반, 노랑은 판정 불가·둔감, 회색은 해당 없음입니다.
+
+숫자는 모두 `tables/`의 파일에서 `scripts/visual_summary.py`(그림)와 `scripts/summarize_layouts.py`(표)가 뽑은 것입니다. 전체 표는 [tables/summary.md](tables/summary.md), 조건별 원자료는 `tables/<run>/`입니다.
 
 ## 1. 무엇을 했나
 
@@ -12,7 +20,11 @@
 
 ![layouts](figures/0_layouts.png)
 
-파란 선은 Grad-CAM(layer4)의 4×4 칸 경계(칸 하나가 8×8 픽셀)입니다.
+읽는 법: 자홍 칸이 watermark이고 파란 선은 Grad-CAM(layer4)의 4×4 칸 경계(칸 하나가 8×8 픽셀)입니다.
+
+![examples](figures/10_examples_layout.png)
+
+읽는 법: 왼쪽부터 원본, shortcut을 입힌 사진, 설명 방법이 지운 칸(검정), 그 칸을 NLI로 채운 결과 두 가지입니다. actual(기존 ROAD)에서 자홍이 counterfactual(누출 없음)보다 진하게 되살아 있으면 누출입니다. 기준 12×12 줄은 같은 모델 가중치로 돌린 t3-alpha03 run에서 만들었습니다.
 
 | 조건 | 배치 | run |
 |---|---|---|
@@ -42,7 +54,11 @@
 
 ## 3. 누출 효과: 조각이 작아질수록 method별로 어떻게 달라지는가
 
-response는 같은 지운 칸에서 actual imputation(leaked part 포함)과 counterfactual imputation(leaked part 없음)의 정답 class 확률 차이입니다. 0이면 NLI 채움이 shortcut을 되살리지 않았다는 뜻입니다. main 모델 4개, 평균 범위(summary range)에서 그 method가 exposure인 k만, 95% 구간입니다(그림 [1](figures/1_response_by_method.png)).
+response는 같은 지운 칸에서 actual imputation(leaked part 포함)과 counterfactual imputation(leaked part 없음)의 정답 class 확률 차이입니다. 0이면 NLI 채움이 shortcut을 되살리지 않았다는 뜻입니다. main 모델 4개, 평균 범위(summary range)에서 그 method가 exposure인 k만, 95% 구간입니다.
+
+![layout trend](figures/5_trend_layout.png)
+
+읽는 법: 왼쪽은 조각이 작아질수록(오른쪽) 선이 0으로 내려가면 되살림이 사라진 것이고, 오른쪽은 GC − IG가 0보다 아래면 IG가 Grad-CAM보다 더 되살린다는 뜻입니다. 세로선은 95% 구간입니다.
 
 | 배치 | Guided Backprop | Grad-CAM | Integrated Gradients | Saliency |
 |---|---|---|---|---|
@@ -51,7 +67,7 @@ response는 같은 지운 칸에서 actual imputation(leaked part 포함)과 cou
 | 나. 3×3 ×16 | +0.037 [+0.023, +0.052] | +0.006 [+0.004, +0.008] | +0.295 [+0.249, +0.350] | +0.281 [+0.262, +0.299] |
 | 다. 1×1 ×144 | +0.012 [+0.005, +0.018] | +0.000 [-0.004, +0.004] | +0.029 [+0.025, +0.032] | +0.050 [+0.035, +0.062] |
 
-**Grad-CAM(GC)과 IG의 차이** (GC response − IG response, 그림 [2](figures/2_gc_minus_ig.png)). 음수면 IG 쪽이 더 많이 되살립니다.
+**Grad-CAM(GC)과 IG의 차이** (GC response − IG response, 위 그림 오른쪽). 음수면 IG 쪽이 더 많이 되살립니다.
 
 | 배치 | GC − IG | 95% 구간 |
 |---|---|---|
@@ -78,7 +94,15 @@ leaked part의 크기(leaked part ÷ noise, scale 1, 평균 범위 평균)와 �
 
 ## 4. 순위 뒤집힘
 
-뒤집힘의 정의는 기준 실험과 같습니다. counterfactual imputation에서 순서가 확실한 method 쌍만 세고, 기존 ROAD(actual imputation)가 그 순서를 거꾸로 만들며 Holm 보정 후 95% 구간 상한이 0 미만이면 뒤집힘입니다(그림 [3](figures/3_order_margins.png)).
+뒤집힘의 정의는 기준 실험과 같습니다. counterfactual imputation에서 순서가 확실한 method 쌍만 세고, 기존 ROAD(actual imputation)가 그 순서를 거꾸로 만들며 Holm 보정 후 95% 구간 상한이 0 미만이면 뒤집힘입니다.
+
+![rank slope](figures/7_rank_slope.png)
+
+읽는 법: 선이 엇갈리면 두 채움에서 method 순위가 바뀐 것입니다. 제목의 뒤집힘은 순서가 확실한 쌍 중 Holm 보정을 통과한 것만 센 값이라, 선이 엇갈려도 0일 수 있습니다(가).
+
+![order margins](figures/3_order_margins.png)
+
+읽는 법: 점이 0 아래면 뒤집힘이고 회색 칸은 순서가 불확실해 세지 않은 쌍입니다. 세로선은 95% 구간입니다.
 
 | 배치 | 눈금 | 순서가 확실한 쌍 | 뒤집힌 쌍 | 뒤집힌 쌍의 order margin (95% 구간) |
 |---|---|---|---|---|
@@ -104,7 +128,15 @@ leaked part의 크기(leaked part ÷ noise, scale 1, 평균 범위 평균)와 �
 
 ## 5. 정답이 있는 사다리 (T3)
 
-사다리 5단(ladder_100 > 75 > 50 > 25 > chance)은 지운 watermark 칸이 위 단계가 아래 단계를 포함하도록 만든 ranking이라, 위 단계가 더 나쁜 점수를 받으면 위반입니다. 쌍의 차이 = 위 단계 점수 − 아래 단계 점수(기존 ROAD)로 음수여야 정상입니다. 둔감은 90% 구간이 ±0.03 안에 들어서 ROAD가 단계를 못 가르는데 채움 없는 기준 점수는 가를 수 있는 경우, 보존은 모든 쌍의 95% 구간 상한이 0 미만인 경우입니다(그림 [4](figures/4_ladder.png)).
+사다리 5단(ladder_100 > 75 > 50 > 25 > chance)은 지운 watermark 칸이 위 단계가 아래 단계를 포함하도록 만든 ranking이라, 위 단계가 더 나쁜 점수를 받으면 위반입니다. 둔감은 ROAD가 단계를 못 가르는데(쌍 차이의 90% 구간이 ±0.03 안) 채움 없는 기준 점수는 가를 수 있는 경우, 보존은 모든 쌍의 95% 구간 상한이 0 미만인 경우입니다.
+
+![ladder scores](figures/9_ladder_scores.png)
+
+읽는 법: 왼쪽(많이 지움)일수록 점수가 낮아야 하고, 빨간 선(기존 ROAD)이 파란 선·검은 점선(누출 없는 기준)과 벌어질수록 ROAD가 shortcut에 속은 것입니다. 선이 겹치면 누출이 없는 것입니다(1×1 점).
+
+![ladder pairs](figures/4_ladder.png)
+
+읽는 법: 점이 0 아래면 정상(지름길을 더 지운 쪽이 더 낮은 점수), 0 위면 위반입니다. 세로선은 95% 구간입니다.
 
 | 배치 | 눈금 | 위반 쌍 | 둔감 쌍 | 보존 | 판정 |
 |---|---|---|---|---|---|
@@ -121,7 +153,15 @@ leaked part의 크기(leaked part ÷ noise, scale 1, 평균 범위 평균)와 �
 
 ## 6. 후속: 12×12 한 덩어리에서 α를 낮추면 (α 0.1, 0.2)
 
-배치 대신 α를 바꾼 두 run입니다. 12×12 오른쪽 아래, 자홍, pc=100%로 α만 0.1(`run/ext-alpha01`), 0.2(`run/ext-alpha02`)로 했고 main 모델은 4개입니다. negative control과 파일럿은 ext-alpha03 것을 재사용했습니다. 두 run 모두 gate 사전 실행과 Step 2 exposure 기준(shortcut-first k ≥ 10, 둘 다 14개)을 면제 없이 충족했습니다. 비교 기준은 α 0.3(`run/ext-alpha03`, 12개)과 α 0.5 주 조건(`run-002`, 12개)입니다. 표 전체는 각 run 브랜치의 `reports/<run>/tables/compare.md`에 있고 이 폴더의 `tables/ext-alpha0{1,2}/`에 입력 JSON이 있습니다.
+배치 대신 α만 바꾼 두 run입니다. 12×12 오른쪽 아래, 자홍, pc=100%에서 α 0.1(`run/ext-alpha01`), 0.2(`run/ext-alpha02`), main 모델 4개이고, negative control과 파일럿은 ext-alpha03 것을 재사용했습니다. 두 run 모두 gate 사전 실행과 Step 2 exposure 기준(shortcut-first k ≥ 10, 둘 다 14개)을 면제 없이 충족했습니다. 비교 기준은 α 0.3(`run/ext-alpha03`, 12개)과 α 0.5 주 조건(`run-002`, 12개)입니다. 표 전체는 각 run 브랜치의 `reports/<run>/tables/compare.md`, 입력 JSON은 이 폴더의 `tables/ext-alpha0{1,2}/`에 있습니다.
+
+![alpha trend](figures/6_trend_alpha.png)
+
+읽는 법: 왼쪽은 α가 작을수록(왼쪽) 선이 0으로 내려가면 되살림이 줄어든 것이고, 오른쪽은 GC − IG가 0보다 아래면 IG가 Grad-CAM보다 더 되살린다는 뜻입니다. 세로선은 95% 구간이고, 모델 수가 달라(α 0.1·0.2는 4개, 0.3·0.5는 12개) 구간 폭은 직접 비교하지 않습니다.
+
+![alpha examples](figures/11_examples_alpha.png)
+
+읽는 법: 왼쪽부터 원본, shortcut을 입힌 사진, 설명 방법이 지운 칸(검정), 그 칸의 채움입니다. α가 작을수록 입힌 색 자체가 옅고, α 0.3 줄은 같은 모델 가중치로 돌린 t3-alpha03 run에서 만들었습니다.
 
 | α | main gate | response GB | response GC | response IG | response Sal | GC − IG | 판정 행 | 뒤집힌 쌍(평균 범위 / 논문 눈금) | 사다리 위반 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -157,5 +197,7 @@ sbatch -J wl-analyze-wl-corners --dependency=afterany:<e2e job> --export=ALL,RUN
 uv run python reports/watermark-layout/scripts/summarize_layouts.py
 uv run python reports/watermark-layout/scripts/layout_figure.py
 # α 시리즈(12×12 오른쪽 아래): LAYOUT=block ALPHA=0.1 또는 0.2 scripts/slurm/layout_e2e.sbatch, 분석은 같은 layout_analyze.sbatch
-# 비교 표와 run 브랜치 README: summarize_layouts.py --set alpha --out <dir>, run_readme.py <run> --dest <run 브랜치 worktree>
+# 예시 사진 배열(Moana, run worktree 안에서): example_fills_data.py <run> <CIFAR-10 dir> tables/example_fills/<run>.npz
+# 그림 전부: uv run python reports/watermark-layout/scripts/visual_summary.py   (표 JSON과 example_fills/*.npz에서)
+# run 브랜치 README와 비교 표: run_readme.py <run> --dest <run 브랜치 worktree>   (summarize_layouts.py --set alpha --out <dir>도 같은 표를 냄)
 ```
