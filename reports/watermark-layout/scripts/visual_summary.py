@@ -14,6 +14,8 @@ Writes PNGs into reports/watermark-layout/figures/ (or DIR). Every number is rea
 9_ladder_scores     ladder rung scores per condition: no fill, counterfactual, existing ROAD
 10_examples_layout  one photo through the four layouts (clean, shortcut image, erased pixels, fills)
 11_examples_alpha   the same photo for alpha 0.1, 0.2, 0.3
+12_wm_inside        share of the erased pixels that lie inside the watermark, per method and k, for each alpha
+                    (tables/wm_precision/<run>.json, made by wm_precision.py on Moana)
 """
 
 from __future__ import annotations
@@ -63,6 +65,7 @@ READING = {  # one line under each figure, here once so the exp report and the r
     "8_verdict_grid": "초록은 문제 없음, 빨강은 미달·뒤집힘·위반, 노랑은 판정 불가·둔감, 회색은 해당 없음입니다.",
     "9_ladder_scores": "정답이 있는 사다리입니다. 왼쪽(많이 지움)일수록 점수가 낮아야 하고, 빨간 선(기존 ROAD)이 파란 선·검은 점선(누출 없는 기준)과 벌어질수록 ROAD가 shortcut에 속은 것입니다. 선이 겹치면 누출이 없는 것입니다.",
     "10_examples_layout": "왼쪽부터 원본, shortcut을 입힌 사진, 설명 방법이 지운 칸(검정), 그 칸을 NLI로 채운 결과 두 가지입니다. actual(기존 ROAD)에서 자홍이 counterfactual(누출 없음)보다 진하게 되살아 있으면 누출입니다. 기준 12×12 줄은 같은 모델 가중치로 돌린 t3-alpha03 run에서 만들었습니다.",
+    "12_wm_inside": "높을수록 설명 방법이 지운 칸이 watermark 안에 몰려 있고, 1 − 값이 watermark 밖 픽셀의 비율입니다. 점선(무작위로 고르면 144/1024)보다 위면 watermark를 골라 지운 것입니다. main 모델 4개, 사진 1000장 평균입니다.",
     "11_examples_alpha": "왼쪽부터 원본, shortcut을 입힌 사진, 설명 방법이 지운 칸(검정), 그 칸을 NLI로 채운 결과 두 가지(counterfactual = 누출 없음, actual = 기존 ROAD)입니다. α가 작을수록 입힌 색 자체가 옅습니다. α 0.3 줄은 같은 모델 가중치로 돌린 t3-alpha03 run에서 만들었습니다.",
 }
 
@@ -300,6 +303,30 @@ def fig_examples(out: Path, name: str, runs: tuple[tuple[str, str], ...]) -> Non
     save(fig, out, name)
 
 
+# 12. share of erased pixels inside the watermark --------------------------------------------------------------------
+def fig_wm_inside(out: Path) -> None:
+    runs = [(run, f"α {alpha}") for run, alpha in reversed(ALPHAS)]
+    data = {run: json.loads((TABLES / "wm_precision" / f"{run}.json").read_text()) for run, _ in runs}
+    fig, axes = plt.subplots(1, len(runs), figsize=(3.3 * len(runs), 3.6), sharey=True)
+    for ax, (run, label) in zip(axes, runs, strict=True):
+        d = data[run]
+        ks = [int(k) for k in d["ks"]]
+        for m in METHODS:
+            ax.plot(ks, [d["inside"][m][str(k)] for k in ks], "o-", color=COLOR[m], ms=3.5, lw=1.6, label=NAME[m])
+        ax.axhline(d["watermark_pixels"] / 1024, color="0.4", ls="--", lw=1, label="무작위로 고르면")
+        ax.set_xscale("log")
+        ax.set_xticks([1, 3, 10, 30, 50], ["1", "3", "10", "30", "50"])
+        ax.set_title(label, fontsize=10)
+        ax.set_xlabel("지운 픽셀 비율 k (%)")
+        ax.set_ylim(0, 1.03)
+        ax.grid(alpha=0.25)
+    axes[0].set_ylabel("지운 픽셀 중 watermark 안의 비율")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), fontsize=8, bbox_to_anchor=(0.5, -0.07))
+    fig.tight_layout()
+    save(fig, out, "12_wm_inside")
+
+
 FIGURES = {
     "0_summary": fig_summary,
     "5_trend_layout": lambda out: trend(out, "5_trend_layout", LAYOUTS, "watermark 배치 (조각 크기 × 개수, α 0.3)", False),
@@ -307,6 +334,7 @@ FIGURES = {
     "7_rank_slope": fig_rank_slope,
     "8_verdict_grid": fig_verdict_grid,
     "9_ladder_scores": fig_ladder,
+    "12_wm_inside": fig_wm_inside,
     "10_examples_layout": lambda out: fig_examples(out, "10_examples_layout", (("ext-alpha03", "기준 12×12"), ("wl-corners", "가. 6×6 ×4"),
                                                                                   ("wl-grid", "나. 3×3 ×16"), ("wl-dots", "다. 1×1 ×144"))),
     "11_examples_alpha": lambda out: fig_examples(out, "11_examples_alpha", (("ext-alpha01", "α 0.1"), ("ext-alpha02", "α 0.2"),

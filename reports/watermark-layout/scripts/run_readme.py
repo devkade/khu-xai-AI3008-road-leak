@@ -88,7 +88,7 @@ def main() -> None:
         compare_label = "α 0.5(주 조건, run-002), 0.3(ext-alpha03)과 이 시리즈의 다른 α 전부와 나란히"
     subprocess.run([sys.executable, str(SUMMARY_SCRIPT), *compare_args, "--out", str(base)], check=True, capture_output=True)
     shutil.rmtree(base / "figures" / "vs_baseline", ignore_errors=True)  # figures of an earlier version of this script
-    only = "0_summary,7_rank_slope,9_ladder_scores,8_verdict_grid," + ("10_examples_layout,5_trend_layout" if kind == "layout" else "11_examples_alpha,6_trend_alpha")
+    only = "0_summary,7_rank_slope,9_ladder_scores,8_verdict_grid," + ("10_examples_layout,5_trend_layout" if kind == "layout" else "11_examples_alpha,6_trend_alpha,12_wm_inside")
     subprocess.run([sys.executable, str(HERE / "visual_summary.py"), "--out", str(base / "figures" / "overview"), "--only", only], check=True, capture_output=True)
     if kind == "layout":
         shutil.copy(HERE.parent / "figures" / "0_layouts.png", base / "figures" / "overview" / "0_layouts.png")
@@ -120,7 +120,7 @@ def main() -> None:
              "이 run은 **기준 규칙의 사전 확인을 통과하지 못한 탐색적 결과**입니다. 같은 이유로 분석 요약(`analysis/summary.json`)의 `missing_exposure`에 shortcut-first가 들어 있어, "
              "negative control model의 shortcut-first ranking response는 측정되지 않았고 random ranking 하나만 측정했습니다."), "",
         ]
-    overview = ["0_layouts", "10_examples_layout", "5_trend_layout"] if kind == "layout" else ["11_examples_alpha", "6_trend_alpha"]
+    overview = ["0_layouts", "10_examples_layout", "5_trend_layout"] if kind == "layout" else ["11_examples_alpha", "6_trend_alpha", "12_wm_inside"]
     overview += ["7_rank_slope", "9_ladder_scores", "8_verdict_grid"]
     lines += ["## 그림: 이 run을 다른 조건과 나란히 (`scripts/visual_summary.py`가 `exp/watermark-layout`의 표 JSON에서 만듦)", "",
               "![0_summary](figures/overview/0_summary.png)", "", f"읽는 법: {READING['0_summary']}", ""]
