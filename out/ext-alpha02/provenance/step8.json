@@ -1,0 +1,229 @@
+{
+  "argv": [
+    "--run",
+    "ext-alpha02",
+    "--data-dir",
+    "/data/mouseku/datasets/cifar10"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step8-20261206T111900385349Z-33588.jsonl",
+  "events_sha256": "7ff6628b5a9077b955c26c8425db91061286d01cdafa3156556b471cfd1d7f64",
+  "facts": {
+    "condition_failures": {
+      "monotone": {
+        "failures": [],
+        "passed": true
+      },
+      "negative_control_flat": {
+        "failures": [],
+        "passed": true
+      },
+      "placebo_flat": {
+        "failures": [
+          {
+            "checks": {
+              "control_inside_bound": {
+                "interval": {
+                  "ci90": [
+                    -0.16845152858560578,
+                    -0.07432523686704401
+                  ],
+                  "ci95": [
+                    -0.18428317341806347,
+                    -0.05707498832413632
+                  ],
+                  "estimate": -0.12088866145074664,
+                  "p": 0.0001999600079984003
+                },
+                "passed": false
+              },
+              "scale_one_minus_control_above_zero": {
+                "interval": {
+                  "ci90": [
+                    0.5441217326453602,
+                    0.6706187533309981
+                  ],
+                  "ci95": [
+                    0.5334248307464832,
+                    0.6789187200315108
+                  ],
+                  "estimate": 0.6077952326018272,
+                  "p": 0.0001999600079984003
+                },
+                "passed": true
+              }
+            },
+            "failed": [
+              "control_inside_bound"
+            ],
+            "method": "integrated_gradients"
+          },
+          {
+            "checks": {
+              "control_inside_bound": {
+                "interval": {
+                  "ci90": [
+                    -0.06850454960726043,
+                    -0.013179987206058735
+                  ],
+                  "ci95": [
+                    -0.0784948682371207,
+                    -0.009859697902757102
+                  ],
+                  "estimate": -0.03948077607255591,
+                  "p": 0.0008
+                },
+                "passed": false
+              },
+              "scale_one_minus_control_above_zero": {
+                "interval": {
+                  "ci90": [
+                    0.41730840800456176,
+                    0.6072834762535885
+                  ],
+                  "ci95": [
+                    0.40598997274944976,
+                    0.6269440951592434
+                  ],
+                  "estimate": 0.508882959469302,
+                  "p": 0.0001999600079984003
+                },
+                "passed": true
+              }
+            },
+            "failed": [
+              "control_inside_bound"
+            ],
+            "method": "guided_backprop"
+          },
+          {
+            "checks": {
+              "control_inside_bound": {
+                "interval": {
+                  "ci90": [
+                    -0.19070922499667706,
+                    -0.08395534980446026
+                  ],
+                  "ci95": [
+                    -0.1959443754509665,
+                    -0.07869175935396747
+                  ],
+                  "estimate": -0.1405678940973894,
+                  "p": 0.0001999600079984003
+                },
+                "passed": false
+              },
+              "scale_one_minus_control_above_zero": {
+                "interval": {
+                  "ci90": [
+                    0.5473038991933831,
+                    0.6906364371890253
+                  ],
+                  "ci95": [
+                    0.5375069151057958,
+                    0.6982137719739199
+                  ],
+                  "estimate": 0.6182562472327914,
+                  "p": 0.0001999600079984003
+                },
+                "passed": true
+              }
+            },
+            "failed": [
+              "control_inside_bound"
+            ],
+            "method": "saliency"
+          },
+          {
+            "checks": {
+              "control_inside_bound": {
+                "interval": {
+                  "ci90": [
+                    -0.09280521611651786,
+                    -0.03705537145502701
+                  ],
+                  "ci95": [
+                    -0.09630549063463184,
+                    -0.02867023362235233
+                  ],
+                  "estimate": -0.06650878893017785,
+                  "p": 0.0001999600079984003
+                },
+                "passed": false
+              },
+              "scale_one_minus_control_above_zero": {
+                "interval": {
+                  "ci90": [
+                    0.18979530337092296,
+                    0.3016039530619464
+                  ],
+                  "ci95": [
+                    0.17160985076308805,
+                    0.3085276416376024
+                  ],
+                  "estimate": 0.25131881908221115,
+                  "p": 0.0001999600079984003
+                },
+                "passed": true
+              }
+            },
+            "failed": [
+              "control_inside_bound"
+            ],
+            "method": "grad_cam"
+          }
+        ],
+        "passed": false
+      }
+    },
+    "leak_size_zeroed": {
+      "cells": 6000,
+      "definition": "Leak size replaced by 0 for a photo and k whose erased region covers the whole watermark patch, so no leaked part is left. Counted once per distinct attribution map set.",
+      "k": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "photos": 1000
+    },
+    "mean_response_omitted": [],
+    "result_cells": {
+      "missing": [],
+      "total": 134,
+      "with_interval": 134
+    },
+    "source_blobs_at_head": {
+      "src/roadleak/stats.py": "25146aa83f199066456fa626aa0d216fab72361b",
+      "src/roadleak/steps/step8_analysis.py": "1d470b08ab26b05e712165a964b3d320e4846fea",
+      "src/roadleak/steps/step9_verdict.py": "0faa344d5f99cd250d0bb5fe7624aff82f3c2295"
+    }
+  },
+  "finished_at": "2026-12-06T11:19:51+00:00",
+  "head": "7369338e29985e6c2a1ec18824c9990c51b2a87f",
+  "host": "moana-y4",
+  "label": "step8",
+  "log": "logs/step8-20261206T111900385349Z-33588.log",
+  "log_sha256": "cb2272682ba00f2d9d678271dfd88f4d250092e866ed28651969b6a33da174af",
+  "run": "ext-alpha02",
+  "slurm_job_id": "226895",
+  "started_at": "2026-12-06T11:19:00+00:00"
+}
