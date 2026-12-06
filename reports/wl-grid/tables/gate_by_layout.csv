@@ -1,0 +1,3 @@
+run,main_min,main_max,negative_max,passed
+ext-alpha03,0.996,1.0,0.013555555555555555,True
+wl-grid,0.998,1.0,0.01,True
