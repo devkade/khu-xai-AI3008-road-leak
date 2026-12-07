@@ -1,0 +1,235 @@
+{
+  "run": "ext-alpha005",
+  "lock_commit": "6ca3a6e0b51fb9d35dc1605d004afdffb4826dc0",
+  "counterfactual_manifest_sha256": "6dad775e7c3a28cb3951d41cc02e55e7a05aae41bf326f4dc73e00b81e74b1fe",
+  "actual_manifest_sha256": "e5d2081a19b3da2d9b8a90a4d9085e884cdbab7df5a98b1ad63d85e1798ebb07",
+  "status": "judged",
+  "row": 4,
+  "reason": "at least one method's response is above zero with Holm, and no order-certain pair reversed",
+  "responses_outside_equivalence_bound": [
+    "integrated_gradients",
+    "guided_backprop",
+    "saliency",
+    "grad_cam"
+  ],
+  "positive_responses_after_holm": [
+    "integrated_gradients",
+    "guided_backprop",
+    "saliency",
+    "grad_cam"
+  ],
+  "step8_summary_sha256": "a44a54787b8ebeca59d3fb0595133ff69aef57aaa42a64629c5bf7f9d1e8ec43",
+  "step7_selfcheck": {
+    "lock_commit": "6ca3a6e0b51fb9d35dc1605d004afdffb4826dc0",
+    "max_gap": 5.551115123125783e-16,
+    "rows_checked": 100,
+    "tolerance": 1e-09,
+    "worst_at": "pair=60503 ranking=ladder_chance k=90 seed=3"
+  },
+  "locked_rules": {
+    "direction_prediction": "response grows with the leaked part scale",
+    "placebo_size_rule": {
+      "measure": "l2_total_on_erased"
+    },
+    "order_certain_min_n": 5,
+    "equivalence_bound": 0.03,
+    "holm_family_size": 4
+  },
+  "verdict_inputs": {
+    "summary_range_ks": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "min_summary_range_ks": 8,
+    "gate_ok": true,
+    "min_certain_pairs": 5,
+    "equivalence_bound": 0.03,
+    "interval_alpha": 0.05,
+    "methods": [
+      "integrated_gradients",
+      "guided_backprop",
+      "saliency",
+      "grad_cam"
+    ],
+    "certain_pairs": [
+      "grad_cam|guided_backprop",
+      "grad_cam|integrated_gradients",
+      "grad_cam|saliency",
+      "guided_backprop|integrated_gradients",
+      "guided_backprop|saliency",
+      "integrated_gradients|saliency"
+    ],
+    "responses": {
+      "integrated_gradients": {
+        "estimate": 0.31135636829833163,
+        "ci90": [
+          0.3007395099457899,
+          0.32289726248848055
+        ],
+        "ci95": [
+          0.29853136324015295,
+          0.3250889396475155
+        ],
+        "p": 0.0001999600079984003
+      },
+      "guided_backprop": {
+        "estimate": 0.4631562429873153,
+        "ci90": [
+          0.42438962404749386,
+          0.5037916883317752
+        ],
+        "ci95": [
+          0.41622439791832555,
+          0.5108598811596264
+        ],
+        "p": 0.0001999600079984003
+      },
+      "saliency": {
+        "estimate": 0.3497094503552519,
+        "ci90": [
+          0.33469579189687004,
+          0.3644038253297775
+        ],
+        "ci95": [
+          0.331885000895132,
+          0.36694865393631093
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam": {
+        "estimate": 0.02689073865622181,
+        "ci90": [
+          0.021773057454465703,
+          0.03233707488962626
+        ],
+        "ci95": [
+          0.02090849892432207,
+          0.03343189760963467
+        ],
+        "p": 0.0001999600079984003
+      }
+    },
+    "order_margins": {
+      "grad_cam|guided_backprop": {
+        "estimate": 0.2572916666666667,
+        "ci90": [
+          0.18658194444444443,
+          0.32150069444444446
+        ],
+        "ci95": [
+          0.17385104166666665,
+          0.33045937499999994
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam|integrated_gradients": {
+        "estimate": 0.23429166666666665,
+        "ci90": [
+          0.18752569444444445,
+          0.2777805555555556
+        ],
+        "ci95": [
+          0.17868055555555554,
+          0.28491666666666665
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam|saliency": {
+        "estimate": 0.24161111111111108,
+        "ci90": [
+          0.2005819444444444,
+          0.2764729166666667
+        ],
+        "ci95": [
+          0.19036840277777778,
+          0.28122326388888885
+        ],
+        "p": 0.0001999600079984003
+      },
+      "guided_backprop|integrated_gradients": {
+        "estimate": 0.023,
+        "ci90": [
+          -0.002419444444444442,
+          0.04612569444444445
+        ],
+        "ci95": [
+          -0.007979166666666664,
+          0.05031979166666667
+        ],
+        "p": 0.1444
+      },
+      "guided_backprop|saliency": {
+        "estimate": 0.015680555555555555,
+        "ci90": [
+          -0.019588194444444443,
+          0.048809722222222234
+        ],
+        "ci95": [
+          -0.025918055555555552,
+          0.055890277777777754
+        ],
+        "p": 0.4848
+      },
+      "integrated_gradients|saliency": {
+        "estimate": 0.007319444444444444,
+        "ci90": [
+          -0.008431944444444443,
+          0.024750694444444443
+        ],
+        "ci95": [
+          -0.011097569444444445,
+          0.02836145833333333
+        ],
+        "p": 0.4936
+      }
+    },
+    "reversed_pairs": [],
+    "monotone": true,
+    "placebo_flat": false,
+    "negative_control_flat": true
+  },
+  "uncertain_pairs": [],
+  "scope": {
+    "target_class": 3,
+    "watermark_size": 12,
+    "alpha": 0.05,
+    "sigma": 0.01,
+    "n_photos": 1000
+  },
+  "plan_and_execution": {
+    "main": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "main-000",
+        "main-001",
+        "main-002",
+        "main-003"
+      ]
+    },
+    "negative_control": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "negative_control-100",
+        "negative_control-101",
+        "negative_control-102",
+        "negative_control-103"
+      ]
+    },
+    "files_changed_since_lock": [
+      "out/ext-alpha005/analysis/summary.json",
+      "out/ext-alpha005/provenance/step7.json",
+      "out/ext-alpha005/provenance/step8.json",
+      "out/ext-alpha005/scores/actual/manifest.json"
+    ],
+    "deviation_notes": []
+  }
+}
