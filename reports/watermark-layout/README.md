@@ -193,6 +193,34 @@ method에 따라 다릅니다. 설명 방법이 지운 픽셀 중 watermark 안�
 **(확인됨)** Grad-CAM과 Guided Backprop은 α가 낮을수록 지운 픽셀 중 watermark 밖 비율이 늘어납니다(Grad-CAM은 k=5%에서 0 → 6% → 46% → 56%). IG는 0.38~0.49로 거의 그대로이고, Saliency는 반대로 α가 낮을수록 watermark를 더 많이 고릅니다(α 0.5에서는 무작위 수준 0.14). 그래도 α 0.1에서 네 method 모두 k=5%에서 0.44 이상이라 무작위(0.14)보다 watermark를 훨씬 많이 고릅니다.
 **(해석)** α 0.3 → 0.1에서 Grad-CAM response가 줄어드는 것과 Grad-CAM이 watermark 밖을 더 고르는 것이 같이 일어납니다. 다만 α 0.5 → 0.3에서는 고르는 비율이 같은데(k=10%에서 0.75) response가 줄었고(+0.660 → +0.379), leaked part ÷ noise도 α와 함께 줄었으므로(Grad-CAM 23.08 → 12.49 → 6.95 → 3.20, `tables/summary.md`와 α 비교 표) 선택만으로는 설명이 안 됩니다. 두 효과를 분해해서 확인하지는 않았습니다.
 
+### α가 낮을수록 watermark가 상위 일반 픽셀과 희석되는가
+
+앞 절은 지운 픽셀 중 watermark 밖 **비율**을 쟀다. 이 절은 물음이 다릅니다. watermark는 강조된 특징이므로, 비교 대상은 일반 픽셀 전체가 아니라 설명 방법이 **가장 중요하다고 매긴 일반 픽셀**이어야 합니다.
+
+사진마다 방법마다 모델마다 픽셀을 attribution 내림차순(등록된 tie-break 포함)으로 줄 세우고, W = watermark 144픽셀, N = 일반 픽셀 중 상위 144개로 잡았습니다. **dilution AUC**는 P(rank(w)가 rank(n)보다 앞)의 W×N 평균입니다(순위가 순열이라 동점 없음). 1이면 watermark가 가장 강한 일반 픽셀 전부보다 위, 0.5면 상위 144 일반 픽셀과 같은 높이로 섞인 것, 0.082면 모든 픽셀의 attribution이 교환 가능할 때의 기대값입니다((n_top+1)/(2(M+1)) = 145/1762). 기준선은 0.5나 0.082가 아니라 watermark 없이 학습한 대조 모델의 측정값입니다. watermark는 고정된 가장자리에 있고 상위 144 일반 픽셀은 모델이 고른 가장 강한 표본이라, 대조 모델은 그 144픽셀에 체계적으로 지고 0.082보다 낮습니다.
+
+![dilution](figures/13_dilution.png)
+
+읽는 법: 점은 사진 500장 평균, 세로선은 모델(4개)을 cluster로 다시 뽑은 95% 구간입니다. 빨간 선이 main 모델, 검은 선이 watermark 없이 학습한 대조 모델입니다. 회색 점선 0.5는 "상위 일반 픽셀과 같은 높이"의 엄격한 기준이고, 갈색 점선 0.082는 "watermark가 순위에서 이득 없음"입니다.
+
+표 전체는 `tables/dilution/summary.md`이고 입력 JSON은 `tables/dilution/<run>.json`입니다. `scripts/dilution_auc.py`가 maps에서, `scripts/dilution_summary.py`와 `scripts/dilution_figure.py`가 JSON에서 냅니다.
+
+α 0.3은 같은 가중치의 t3-alpha03 run(12×12 한 덩어리, main 12개 중 앞 4개)에서 쟀습니다. α 0.1·0.2의 대조 모델은 Step 5 아카이브에 방법별 map이 없어 저장된 체크포인트에서 CPU로 다시 만들었습니다(학습·GPU 없음, 같은 사진·같은 Step 5 코드). α가 다르면 학습된 모델 집합도 다르므로(α 0.1·0.2 각 main 4개, α 0.3은 12개 중 앞 4개) α 사이 비교는 서로 다른 모델 사이의 비교입니다.
+
+| dilution AUC (상위 144 일반 픽셀) | α 0.1 | α 0.2 | α 0.3 |
+|---|---|---|---|
+| Guided Backprop | 0.424 [0.392, 0.448] | 0.469 [0.419, 0.518] | 0.610 [0.471, 0.694] |
+| Grad-CAM | 0.512 [0.448, 0.574] | 0.592 [0.551, 0.653] | 0.744 [0.728, 0.761] |
+| Integrated Gradients | 0.375 [0.361, 0.390] | 0.312 [0.292, 0.329] | 0.302 [0.285, 0.318] |
+| Saliency | 0.443 [0.423, 0.461] | 0.325 [0.296, 0.347] | 0.222 [0.173, 0.265] |
+| 대조 모델 (GB / GC / IG / Sal) | 0.021 / 0.056 / 0.021 / 0.023 | 0.010 / 0.043 / 0.013 / 0.012 | 0.006 / 0.036 / 0.009 / 0.005 |
+
+**(확인됨) watermark는 일반 픽셀에 묻히지 않습니다.** 모든 α, 모든 방법에서 main AUC가 대조 모델의 9~107배입니다(0.222~0.744 대 0.005~0.056). watermark 픽셀의 전체 순위 중앙 백분위도 main 0.09~0.28, 대조 0.59~0.82입니다. 즉 α 0.1에서도 watermark 픽셀은 일반 픽셀과 구별되지 않게 된 것이 아니라, 여전히 상위 일반 픽셀과 경쟁하는 위치에 있습니다.
+
+**(확인됨) α에 따른 방향은 방법마다 반대입니다.** Grad-CAM(0.51 → 0.59 → 0.74)과 Guided Backprop(0.42 → 0.47 → 0.61)은 α가 커질수록 상위 일반 픽셀보다 더 위로 올라갑니다. 반대로 Integrated Gradients(0.38 → 0.31 → 0.30)와 Saliency(0.44 → 0.33 → 0.22)는 α가 커져도 오히려 상위 일반 픽셀과의 경쟁에서 더 밀립니다. Saliency가 가장 크게 떨어집니다.
+
+**(해석) α 0.1에서 희석은 '일반 픽셀과 섞임'이 아니라 '최강 일반 픽셀과 비슷해짐'입니다.** 엄격한 0.5 기준으로 보면 Grad-CAM만 α 0.1에서 0.5를 살짝 넘고(0.512), GB·IG·Sal은 0.37~0.44로 그 아래입니다. 그래도 대조 값(0.02~0.06)에서는 멀리 떨어져 있습니다.
+
 ## 7. 한계
 
 - **main 모델 4개(기준 12개).** 구간이 넓고 모델 간 변동은 4개로는 거칠게만 잡힙니다. 12개로 늘리면 조건마다 약 4시간이 더 들 것으로 봅니다 **(추정, 미실행)**.
@@ -219,4 +247,8 @@ uv run python reports/watermark-layout/scripts/layout_figure.py
 # 지운 픽셀 중 watermark 안 비율(같은 방식): wm_precision.py <run> <CIFAR-10 dir> tables/wm_precision/<run>.json
 # 그림 전부: uv run python reports/watermark-layout/scripts/visual_summary.py   (표 JSON, example_fills/*.npz, wm_precision/*.json에서)
 # run 브랜치 README와 비교 표: run_readme.py <run> --dest <run 브랜치 worktree>   (summarize_layouts.py --set alpha --out <dir>도 같은 표를 냄)
+# 상위 일반 픽셀과의 희석(dilution AUC): Moana에서 sbatch -J wl-dil --export=ALL,NAME=<run>,REPO=<worktree>,MAPS=<out/<run>/maps>,OUTKEY=<key>,CKPT=<checkpoints> dilution.sbatch
+#   (dilution_auc.py; α 0.1·0.2의 대조 모델은 체크포인트에서 방법별 map을 CPU로 다시 만듦) → 테이블 JSON을 테이블 폴더로 복사한 뒤
+uv run python reports/watermark-layout/scripts/dilution_summary.py
+uv run python reports/watermark-layout/scripts/dilution_figure.py reports/watermark-layout/tables/dilution reports/watermark-layout/figures/13_dilution.png
 ```

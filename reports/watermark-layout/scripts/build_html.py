@@ -90,6 +90,21 @@ def inside_table() -> str:
     return table(["k=5%, watermark 안 비율", *(f"α {alpha}" for _, alpha in reversed(ALPHAS))], rows)
 
 
+DILUTION = (("ext-alpha01", 0.1), ("ext-alpha02", 0.2), ("ext-alpha03", 0.3))  # α 0.5는 caption에서 제외(측정 안 함)
+
+
+def dilution_table() -> str:
+    data = {run: json.loads((TABLES / "dilution" / f"{run}.json").read_text()) for run, _ in DILUTION}
+    rows = []
+    for m in METHODS:
+        main_cells = [f"{data[run]['roles']['main']['summary'][m]['auc144']['mean']:.2f}" for run, _ in DILUTION]
+        ctl_cells = [f"{data[run]['roles']['negative_control']['summary'][m]['auc144']['mean']:.3f}" for run, _ in DILUTION]
+        rows.append([NAME[m], *main_cells, *ctl_cells])
+    return table(["dilution AUC (1=전부 위, 0.5=같은 높이, 0.08=이득 없음)",
+                  *(f"main α {alpha}" for _, alpha in DILUTION),
+                  *(f"대조 α {alpha}" for _, alpha in DILUTION)], rows)
+
+
 def leak_table() -> str:
     rows = []
     for _, run, label in ROWS:
@@ -129,6 +144,13 @@ def main() -> None:
         ("<p>method에 따라 다릅니다. Grad-CAM과 Guided Backprop은 α가 낮을수록 밖 픽셀이 늘고, IG는 거의 그대로, Saliency는 반대입니다. 그래도 α 0.1에서 네 method 모두 무작위보다 watermark를 훨씬 많이 고릅니다 "
          "<span class='tag'>(확인됨)</span>. α 0.5와 0.3은 12개 중 앞 4개 모델로 쟀습니다.</p>"),
         inside_table(), img("12_wm_inside"),
+        "<h2>3b. α가 낮을수록 watermark가 상위 일반 픽셀과 희석되는가</h2>",
+        ("<p>일반 픽셀 전체가 아니라 설명 방법이 가장 중요하다고 매긴 일반 픽셀과 비교합니다. W = watermark 144픽셀, N = 일반 픽셀 중 "
+         "상위 144개, 값은 P(rank(w)가 rank(n)보다 앞)의 평균입니다. 0.5는 상위 일반 픽셀과 같은 높이, 0.08은 attribution 순위에서 "
+         "이득이 없을 때(교환 가능한 순열)의 기대값입니다. 기준선은 watermark 없이 학습한 대조 모델입니다. "
+         "<span class='tag'>(확인됨)</span> 모든 α·방법에서 main이 대조의 9~107배로 watermark는 일반 픽셀에 묻히지 않았고, "
+         "α 방향은 방법마다 반대입니다(GC·GB는 α와 함께 상승, IG·Sal은 하강).</p>"),
+        dilution_table(), img("13_dilution", "점은 사진 500장 평균, 세로선은 모델 4개를 cluster로 다시 뽑은 95% 구간입니다. 빨간 선 main, 검은 선 대조 모델. 회색 점선 0.5와 갈색 점선 0.082는 각각 '상위 일반 픽셀과 같은 높이'와 '순위 이득 없음'입니다."),
         "<h2>4. 순위 뒤집힘과 판정</h2>", verdict_table(), img("7_rank_slope"), img("3_order_margins", READING.get("3_order_margins", "점이 0 아래면 뒤집힘이고 회색 칸은 순서가 불확실해 세지 않은 쌍입니다. 세로선은 95% 구간입니다.")),
         img("8_verdict_grid"),
         "<p>판정 행: 2 = 순서 바뀜, 4 = response는 있으나 순서 유지, 0 = 판정 불가(순서가 확실한 쌍 5개 &lt; 6). 4행이어도 점수는 편향되어 있습니다.</p>",
