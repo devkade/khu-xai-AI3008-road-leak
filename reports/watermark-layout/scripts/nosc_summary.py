@@ -10,13 +10,14 @@ Table 2: for the closest alpha, per k the order-certain pairs and the pairs whos
 
 from __future__ import annotations
 
+import itertools
 import json
 from pathlib import Path
 
 import numpy as np
 
 TABLES = Path(__file__).resolve().parents[1] / "tables" / "nosc"
-RUNS = (("ext-alpha01", "α 0.1"), ("ext-alpha02", "α 0.2"), ("ext-alpha03", "α 0.3"))
+RUNS = (("ext-alpha005", "α 0.05"), ("ext-alpha01", "α 0.1"), ("ext-alpha02", "α 0.2"), ("ext-alpha03", "α 0.3"))
 METHODS = ("guided_backprop", "grad_cam", "integrated_gradients", "saliency")
 SHORT = {"guided_backprop": "GB", "grad_cam": "GC", "integrated_gradients": "IG", "saliency": "Sal"}
 SHOW_KS = (5, 10, 20, 30, 50, 70, 90, 99)
@@ -51,7 +52,9 @@ def pair_name(pair: str) -> str:
 
 def main() -> None:
     inside = {run: load_inside(run) for run, _ in RUNS}
-    lines = ["# 지운 픽셀 중 일반 픽셀(watermark 밖) 비율과 shortcut 없는 기준과의 거리", ""]
+    reference = "ext-alpha01"  # the control models' maps of the alpha 0.1 photos: the reference row of table 1
+    lines = ["# 지운 픽셀 중 일반 픽셀(watermark 밖) 비율과 shortcut 없는 기준과의 거리", "",
+             "α 0.01은 Step 2 노출 k가 0개라 등록한 중단 규칙대로 멈춘 run이라 모델·점수가 없다(표에 없음).", ""]
     ks_all = inside[RUNS[0][0]]["ks"]
     lines += [(f"기준 = 대조 모델(watermark 없이 학습, 4개)이 같은 사진에서 같은 방법·같은 k로 지우는 픽셀 중 watermark 밖 비율. 사진 {inside[RUNS[0][0]]['n_photos']}장, main 모델 4개. "
                f"k {len(ks_all)}개 전부(전체 표는 아래 2)."), ""]
@@ -61,8 +64,8 @@ def main() -> None:
         for run, label in RUNS:
             d = inside[run]
             lines.append(f"| {SHORT[m]} | {label} | " + " | ".join(f"{outside(d, 'main', m, k):.2f}" for k in SHOW_KS) + " |")
-        d = inside[RUNS[0][0]]
-        lines.append(f"| {SHORT[m]} | 기준(대조 모델, α 0.1 사진) | " + " | ".join(f"{outside(d, 'negative_control', m, k):.2f}" for k in SHOW_KS) + " |")
+        d = inside[reference]
+        lines.append(f"| {SHORT[m]} | 기준(대조 모델, {dict(RUNS)[reference]} 사진) | " + " | ".join(f"{outside(d, 'negative_control', m, k):.2f}" for k in SHOW_KS) + " |")
     lines += ["", "## 거리 (작을수록 기준에 가까움)", "", "| 조건 | " + " | ".join(SHORT[m] for m in METHODS) + " | 평균 |", "|---|" + "---|" * (len(METHODS) + 1)]
     dist = {}
     for run, label in RUNS:
@@ -76,21 +79,41 @@ def main() -> None:
         for m in METHODS:
             for role, name in (("main", "main"), ("negative_control", "기준")):
                 lines.append(f"| {label} | {SHORT[m]} | {name} | " + " | ".join(f"{outside(inside[run], role, m, k):.2f}" for k in ks_all) + " |")
-    lines += ["", f"## 3. 순위 뒤집힘 ({dict(RUNS)[closest]}, k별, main 모델 4개)", "",
-              "| k(%) | 순서가 확실한 쌍 | 뒤집힌 쌍 (order margin [95% 구간]) |", "|---|---|---|"]
-    flips = json.loads((TABLES / f"{closest}-flips.json").read_text())["flips"]
+    all_flips = {run: json.loads((TABLES / f"{run}-flips.json").read_text())["flips"] for run, _ in RUNS}
+    lines += ["", "## 3. 순위 뒤집힘 (k별, main 모델 4개): 모든 α를 나란히", "",
+              "칸 = 뒤집힌 쌍 (Holm 보정 뒤 95% 상한 < 0, 순서가 확실한 쌍만). `-`는 뒤집힘 없음.", "",
+              "| k(%) | " + " | ".join(label for _, label in RUNS) + " |", "|---|" + "---|" * len(RUNS)]
     for k in ks_all:
-        row = flips[str(k)]
-        if "error" in row:
-            lines.append(f"| {k} | 계산 불가 | {row['error']} |")
-            continue
-        rev = "; ".join(f"{pair_name(p)} {row['margins'][p]['estimate']:+.3f} [{row['margins'][p]['ci95'][0]:+.3f}, {row['margins'][p]['ci95'][1]:+.3f}]"
-                        for p in row["reversed_pairs"]) or "-"
-        lines.append(f"| {k} | {len(row['directions'])} | {rev} |")
-    lines += ["", "## 4. 세 조건의 k별 뒤집힌 쌍 개수", "", "| 조건 | " + " | ".join(str(k) for k in ks_all) + " |", "|---|" + "---|" * len(ks_all)]
+        cells = []
+        for run, _ in RUNS:
+            row = all_flips[run][str(k)]
+            if "error" in row:
+                cells.append("계산 불가")
+                continue
+            rev = "; ".join(f"{pair_name(p)} {row['margins'][p]['estimate']:+.3f} "
+                            f"[{row['margins'][p]['ci95'][0]:+.3f}, {row['margins'][p]['ci95'][1]:+.3f}]"
+                            for p in row["reversed_pairs"]) or "-"
+            cells.append(rev)
+        lines.append(f"| {k} | " + " | ".join(cells) + " |")
+    total = {run: sum(len(row["reversed_pairs"]) for row in all_flips[run].values() if "error" not in row) for run, _ in RUNS}
+    lines += ["", "k 39개를 모두 더한 뒤집힌 쌍 수: " + ", ".join(f"{label} {total[run]}" for run, label in RUNS) + ".", ""]
+    lines += ["", "## 4. α별 k마다 뒤집힌 쌍 개수", "", "| 조건 | " + " | ".join(str(k) for k in ks_all) + " |", "|---|" + "---|" * len(ks_all)]
     for run, label in RUNS:
         f = json.loads((TABLES / f"{run}-flips.json").read_text())["flips"]
         lines.append(f"| {label} | " + " | ".join("x" if "error" in f[str(k)] else str(len(f[str(k)]["reversed_pairs"])) for k in ks_all) + " |")
+    lines += ["", "## 5. \"α가 작을수록 일반 픽셀을 더 지운다\"가 방법마다 성립하는가", "",
+              ("인접한 두 α(0.05→0.1, 0.1→0.2, 0.2→0.3)에서 α가 작은 쪽의 일반 픽셀 비율이 큰 쪽보다 크거나 같은 k의 수입니다. "
+               "k 39개 × 3단계가 전부 성립해야 그 방법에서 성립합니다."), "",
+              "| 방법 | 0.05 ≥ 0.1 | 0.1 ≥ 0.2 | 0.2 ≥ 0.3 | 성립 |", "|---|---|---|---|---|"]
+    ordered = [run for run, _ in RUNS]  # smallest alpha first
+    for m in METHODS:
+        cells, all_ok = [], True
+        for small, large in itertools.pairwise(ordered):
+            holds = sum(outside(inside[small], "main", m, k) >= outside(inside[large], "main", m, k) for k in ks_all)
+            cells.append(f"{holds}/{len(ks_all)}")
+            all_ok = all_ok and holds == len(ks_all)
+        lines.append(f"| {SHORT[m]} | " + " | ".join(cells) + f" | {'성립' if all_ok else '아니오'} |")
+    lines.append("")
     out = TABLES / "summary.md"
     out.write_text("\n".join(lines) + "\n")
     print("\n".join(lines))

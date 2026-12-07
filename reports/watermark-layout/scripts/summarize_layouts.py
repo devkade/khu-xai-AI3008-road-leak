@@ -38,11 +38,13 @@ RUN_SETS = {  # set -> {run: label}, the comparison run first
         "ext-alpha03": "α 0.3",
         "ext-alpha02": "α 0.2",
         "ext-alpha01": "α 0.1",
+        "ext-alpha005": "α 0.05",
+        # α 0.01 has no row: Step 2 found no exposed k and the run stopped at the registered rule (no models, no scores).
     },
 }
 RUNS = dict(RUN_SETS["layout"])
 COLORS = {"ext-alpha03": "#555555", "wl-corners": "#d62728", "wl-grid": "#1f77b4", "wl-dots": "#2ca02c",
-          "run-002": "#000000", "ext-alpha02": "#ff7f0e", "ext-alpha01": "#9467bd"}
+          "run-002": "#000000", "ext-alpha02": "#ff7f0e", "ext-alpha01": "#9467bd", "ext-alpha005": "#6a3d9a"}
 OUT_TABLES, OUT_FIGURES = TABLES, FIGURES
 METHODS = ("guided_backprop", "grad_cam", "integrated_gradients", "saliency")
 SHORT = {"grad_cam": "GC", "guided_backprop": "GB", "integrated_gradients": "IG", "saliency": "Sal"}
