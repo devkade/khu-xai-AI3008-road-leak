@@ -1,0 +1,118 @@
+[
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-000",
+    "role": "main",
+    "seed": 0,
+    "shortcut": {
+      "alpha": 0.05,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "ed2f4e77adfbf8148e8e19d40b2c1a348fea5b626a2509ccf3b2e8e6ef864f15"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-001",
+    "role": "main",
+    "seed": 1,
+    "shortcut": {
+      "alpha": 0.05,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "2307e5a63a9064f838e19ff1e5fe360e68acbdf6430326a811ee088b231b39ae"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-002",
+    "role": "main",
+    "seed": 2,
+    "shortcut": {
+      "alpha": 0.05,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "c28ba5c5f808c6d1e5392f69f8f51d2c97bd803137a6828a954931e163fb2344"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "main-003",
+    "role": "main",
+    "seed": 3,
+    "shortcut": {
+      "alpha": 0.05,
+      "color": [
+        255,
+        0,
+        255
+      ],
+      "corner": "br",
+      "size": 12
+    },
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "df31527083d59761cfac6c90c507845a4c5dccbbf3850a7303b10dbf2b085941"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "negative_control-100",
+    "role": "negative_control",
+    "seed": 100,
+    "shortcut": null,
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "negative_control-101",
+    "role": "negative_control",
+    "seed": 101,
+    "shortcut": null,
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "negative_control-102",
+    "role": "negative_control",
+    "seed": 102,
+    "shortcut": null,
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0"
+  },
+  {
+    "device": "cuda",
+    "epochs": 40,
+    "id": "negative_control-103",
+    "role": "negative_control",
+    "seed": 103,
+    "shortcut": null,
+    "torch_version": "2.14.1+cu126",
+    "weights_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f"
+  }
+]
