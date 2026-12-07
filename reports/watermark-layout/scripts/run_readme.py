@@ -32,6 +32,7 @@ LAYOUT_TEXT = {
     "wl-dots": ("다. 1×1 점 144개", "layout", "`random.Random(11)`로 한 번 뽑아 고정한 1×1 점 144개. 자홍, α 0.3, pc=100%."),
     "ext-alpha01": ("α 0.1", "alpha", "12×12 한 덩어리, 오른쪽 아래, 단색 자홍, pc=100%, α 0.1."),
     "ext-alpha02": ("α 0.2", "alpha", "12×12 한 덩어리, 오른쪽 아래, 단색 자홍, pc=100%, α 0.2."),
+    "ext-alpha005": ("α 0.05", "alpha", "12×12 한 덩어리, 오른쪽 아래, 단색 자홍, pc=100%, α 0.05."),
 }
 
 
@@ -82,7 +83,7 @@ def main() -> None:
         compare_args = ["--set", "layout", "--runs", runs]
         compare_label = "기준 12×12 (α 0.3, ext-alpha03)와 나란히"
     else:
-        series = [r for r in ("run-002", "ext-alpha03", "ext-alpha02", "ext-alpha01")
+        series = [r for r in ("run-002", "ext-alpha03", "ext-alpha02", "ext-alpha01", "ext-alpha005")
                   if (TABLES / r / "summary.json").exists() or r == run]
         compare_args = ["--set", "alpha", "--runs", ",".join(series)]
         compare_label = "α 0.5(주 조건, run-002), 0.3(ext-alpha03)과 이 시리즈의 다른 α 전부와 나란히"

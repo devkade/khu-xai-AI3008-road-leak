@@ -42,13 +42,14 @@ NAME = {"guided_backprop": "Guided Backprop", "grad_cam": "Grad-CAM", "integrate
         "saliency": "Saliency"}
 COLOR = {"guided_backprop": "#2ca02c", "grad_cam": "#d62728", "integrated_gradients": "#1f77b4", "saliency": "#ff7f0e"}
 # (run, short label), in the order the figures use them
-ALPHAS = (("ext-alpha01", 0.1), ("ext-alpha02", 0.2), ("ext-alpha03", 0.3), ("run-002", 0.5))
+ALPHAS = (("ext-alpha005", 0.05), ("ext-alpha01", 0.1), ("ext-alpha02", 0.2), ("ext-alpha03", 0.3), ("run-002", 0.5))
 LAYOUTS = (("ext-alpha03", "12×12 ×1"), ("wl-corners", "6×6 ×4"), ("wl-grid", "3×3 ×16"), ("wl-dots", "1×1 ×144"))
 ROWS = (  # the rows of the one-page figure and the verdict grid: group, run, label
     ("12×12 한 덩어리, α를 바꿈", "run-002", "α 0.5 (주 조건)"),
     ("12×12 한 덩어리, α를 바꿈", "ext-alpha03", "α 0.3 (기준)"),
     ("12×12 한 덩어리, α를 바꿈", "ext-alpha02", "α 0.2"),
     ("12×12 한 덩어리, α를 바꿈", "ext-alpha01", "α 0.1"),
+    ("12×12 한 덩어리, α를 바꿈", "ext-alpha005", "α 0.05"),
     ("α 0.3, 쪼갠 배치", "wl-corners", "가. 6×6 ×4"),
     ("α 0.3, 쪼갠 배치", "wl-grid", "나. 3×3 ×16"),
     ("α 0.3, 쪼갠 배치", "wl-dots", "다. 1×1 ×144"),
@@ -60,7 +61,7 @@ DPI = 110
 READING = {  # one line under each figure, here once so the exp report and the run reports say the same thing
     "0_summary": "한 줄이 한 조건입니다. 칸이 진할수록 ROAD의 채움이 shortcut을 더 되살렸다는 뜻이고, 옅으면 되살리지 않았습니다. 뒤집힌 쌍 칸이 빨가면 순위가 뒤집힌 조건입니다.",
     "5_trend_layout": "왼쪽: 조각이 작아질수록(오른쪽) 선이 0으로 내려가면 되살림이 사라진 것입니다. 오른쪽: 0보다 아래면 IG가 Grad-CAM보다 더 되살립니다. 세로선은 95% 구간입니다.",
-    "6_trend_alpha": "왼쪽: α가 작을수록(왼쪽) 선이 0으로 내려가면 되살림이 줄어든 것입니다. 오른쪽: 0보다 아래면 IG가 Grad-CAM보다 더 되살립니다. 세로선은 95% 구간이고, 모델 수가 달라(α 0.1·0.2는 4개, 0.3·0.5는 12개) 구간 폭은 직접 비교하지 않습니다.",
+    "6_trend_alpha": "왼쪽: α가 작을수록(왼쪽) 선이 0으로 내려가면 되살림이 줄어든 것입니다. 오른쪽: 0보다 아래면 IG가 Grad-CAM보다 더 되살립니다. 세로선은 95% 구간이고, 모델 수가 달라(α 0.05·0.1·0.2는 4개, 0.3·0.5는 12개) 구간 폭은 직접 비교하지 않습니다.",
     "7_rank_slope": "선이 엇갈리면 두 채움에서 method 순위가 바뀐 것입니다. 제목의 뒤집힘은 순서가 확실한 쌍 중 Holm 보정을 통과한 것만 센 값이라, 선이 엇갈려도 0일 수 있습니다.",
     "8_verdict_grid": "초록은 문제 없음, 빨강은 미달·뒤집힘·위반, 노랑은 판정 불가·둔감, 회색은 해당 없음입니다.",
     "9_ladder_scores": "정답이 있는 사다리입니다. 왼쪽(많이 지움)일수록 점수가 낮아야 하고, 빨간 선(기존 ROAD)이 파란 선·검은 점선(누출 없는 기준)과 벌어질수록 ROAD가 shortcut에 속은 것입니다. 선이 겹치면 누출이 없는 것입니다.",
@@ -337,7 +338,8 @@ FIGURES = {
     "12_wm_inside": fig_wm_inside,
     "10_examples_layout": lambda out: fig_examples(out, "10_examples_layout", (("ext-alpha03", "기준 12×12"), ("wl-corners", "가. 6×6 ×4"),
                                                                                   ("wl-grid", "나. 3×3 ×16"), ("wl-dots", "다. 1×1 ×144"))),
-    "11_examples_alpha": lambda out: fig_examples(out, "11_examples_alpha", (("ext-alpha01", "α 0.1"), ("ext-alpha02", "α 0.2"),
+    "11_examples_alpha": lambda out: fig_examples(out, "11_examples_alpha", (("ext-alpha005", "α 0.05"), ("ext-alpha01", "α 0.1"),
+                                                                              ("ext-alpha02", "α 0.2"),
                                                                               ("ext-alpha03", "α 0.3"))),
 }
 
