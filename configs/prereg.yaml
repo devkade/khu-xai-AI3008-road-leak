@@ -8,10 +8,10 @@ model: {value: {name: resnet18_cifar, stem: 3x3, maxpool: false}, status: propos
 normalization: {value: {mean: [0.4914, 0.4822, 0.4465], std: [0.2470, 0.2435, 0.2616]}, status: proposal, step: 0}
 training: {value: {optimizer: sgd, momentum: 0.9, lr: 0.01, schedule: multistep, lr_milestones: [25], lr_gamma: 0.1, weight_decay: 0.0005, batch_size: 128, epochs: 40, watermark_after_augmentation: true}, status: proposal, step: 0}
 checkpoint_keep_every: {value: 5, status: proposal, step: 0}
-n_main_models: {value: 12, status: proposal, step: 0}
+n_main_models: {value: 4, status: decided, step: 0}
 n_negative_control_models: {value: 4, status: proposal, step: 0}
-n_pilot_models: {value: 3, status: proposal, step: 0}
-min_main_pass: {value: 8, status: proposal, step: 0}
+n_pilot_models: {value: 2, status: decided, step: 0}
+min_main_pass: {value: 3, status: decided, step: 0}
 min_negative_control_pass: {value: 3, status: proposal, step: 0}
 # Where Step 4's model bytes come from. `train` is this run's own training (the default; model_source_run stays "").
 # `reuse` takes the committed checkpoints.json of the run named by model_source_run, read at that run's delta-lock tag.
@@ -22,12 +22,12 @@ min_negative_control_pass: {value: 3, status: proposal, step: 0}
 # Both values are read from the prereg-v1 tag, so they are set before Step 0 ends.
 model_source: {value: train, status: proposal, step: 0}
 model_source_run: {value: "", status: proposal, step: 0}
-train_seeds: {value: {main: [0, 11], negative_control: [100, 103], pilot: [200, 202]}, status: proposal, step: 0}
+train_seeds: {value: {main: [0, 3], negative_control: [100, 103], pilot: [201, 202]}, status: decided, step: 0}
 pc: {value: 1.0, status: source, step: 0}
-watermark: {value: {color: [255, 0, 255], position: bottom_right, blend: alpha}, status: proposal, step: 0}
-watermark_size_candidates: {value: [8, 12, 16], status: proposal, step: 0}
+watermark: {value: {"color": [255, 0, 255], "position": "bottom_right", "blend": "alpha"}, status: decided, step: 0}
+watermark_size_candidates: {value: [12], status: decided, step: 0}
 watermark_size: {value: 12, status: decided, step: 0}
-alpha_candidates: {value: [0.3, 0.5], status: proposal, step: 0}
+alpha_candidates: {value: [0.05], status: decided, step: 0}
 alpha_max_clean_drop: {value: 0.02, status: proposal, step: 0}
 alpha: {value: null, status: undecided, step: 3}
 gate_main_min: {value: 0.8, status: proposal, step: 0}
@@ -44,7 +44,7 @@ watermark_shapes: {value: [], status: proposal, step: 0}
 # so the upper step erased more of the shortcut by construction. [] scores none; a T3 run registers all five in order:
 # [ladder_100, ladder_75, ladder_50, ladder_25, ladder_chance]. Scored by Step 5 and 7 at the registered k grid for
 # main and negative control models, and kept out of the summary range, pairs and verdict like the watermark shapes.
-ladder_rankings: {value: [], status: proposal, step: 0}
+ladder_rankings: {value: [ladder_100, ladder_75, ladder_50, ladder_25, ladder_chance], status: decided, step: 0}
 integrated_gradients: {value: {baselines: 0, steps: 64, fallback_steps: 128, completeness_median_max: 0.05, check_photos: 100}, status: proposal, step: 0}
 channel_sum: {value: {main: abs, auxiliary: signed, grad_cam: as_is}, status: proposal, step: 0}
 grad_cam_layer: {value: layer4, status: proposal, step: 0}
