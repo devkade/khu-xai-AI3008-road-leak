@@ -1,0 +1,22 @@
+{
+  "code_commit": "1ee4de8ae1fa1667f9ffdc0f199966eca68e29eb",
+  "code_sha256": "4683662148ca38de8895b1c8a3b97119bb2d35e7ceae34f8ff6e5b4774588471",
+  "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+  "pending_settings": {
+    "alpha": 3,
+    "order_certain_min_n": 3,
+    "probability_window": 3,
+    "summary_range_ks": 3
+  },
+  "prereg_sha256": "0b646b482d8d704f575f3bae0e7a47fcbfb2a2e7c64508da89b410e2e5d1c2c0",
+  "prereg_v1_tag": "runs/ext-alpha001/prereg-v1",
+  "run": "ext-alpha001",
+  "settings_sha256": "482ad2bec3def9a1fb8405eabb530966694855d9677db41f4436770305e3f8c0",
+  "split_counts": {
+    "test": 1000,
+    "train": 45000,
+    "validation": 5000
+  },
+  "split_seed": 0,
+  "target_class": 3
+}
