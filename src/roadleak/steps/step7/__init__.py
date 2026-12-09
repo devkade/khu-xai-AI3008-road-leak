@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import inspect
 
-ALLOWED_IMPORTERS = ("run_step7",)
+# run_feedback runs on a source run that is already past its delta-lock and verifies it first (docs/feedback-runs.md)
+ALLOWED_IMPORTERS = ("run_step7", "run_feedback")
 
 
 def _importer() -> str:

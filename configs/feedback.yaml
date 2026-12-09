@@ -1,0 +1,20 @@
+# docs/feedback-runs.md (사전 등록, 탐색). 실행 전에 커밋하고 결과를 본 뒤 바꾸지 않는다.
+source_runs: [ext-alpha03, ext-checker2]
+
+fills:  # experiment A, 2절. blur sigma and the wide NLI sigma are constants in steps/step7/feedback/fills.py
+  fills: [nli, nli_s0.1, zero, dataset_mean, image_mean, blur, biharmonic]
+  units: [pixel, patch2, patch4, patch8, slic]
+  paper_grid_ks: [10, 20, 30, 40, 50, 60, 70, 80, 90]  # added to each run's summary range (prereg-v2)
+  noise_seed: 2
+  blur_sigma: 2.0
+  nli_wide_sigma: 0.1
+  slic: {n_segments: 64, compactness: 10.0, iters: 10}
+
+roar:  # experiment B, 3절
+  source_model: main-000
+  rankings: [integrated_gradients, guided_backprop, saliency, grad_cam, random]
+  ks: [10, 30, 50, 70, 90]
+  fills: [dataset_mean, nli, nli_cf]
+  seeds: {ext-alpha03: [0, 1], ext-checker2: [0]}
+  noise_seed: 2
+  random_ranking_seed: 7

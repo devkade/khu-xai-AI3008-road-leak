@@ -90,6 +90,22 @@ counterfactual imputation에서 고양이 확률이 올라갈 수 있는 여지.
 **여유 대비 response (response over room)**:
 response를 여유로 나눈 값. 여유가 작아서 response가 작게 나오는 효과를 뺍니다(#79 5절, docs/generalization-prereg.md).
 
+**채움 방식 (fill method)**:
+erased region에 넣을 값을 정하는 규칙. NLI 외에 검정(0), 데이터셋 평균(ROAR의 기본값), 사진 평균, 흐림(blur), biharmonic 채움을 비교합니다. 어느 방식이든 clean image에서 읽으면 counterfactual 쪽, shortcut image에서 읽으면 actual 쪽이고, 둘의 차이가 그 방식의 leaked part입니다([docs/feedback-runs.md](docs/feedback-runs.md)).
+_Avoid_: masking 방식, baseline (채움을 뜻할 때)
+
+**지우는 단위 (erasure unit)**:
+attribution 순서대로 지울 때 한 번에 지우는 픽셀 묶음. 지금까지는 픽셀 하나이고, 2×2·4×4·8×8 패치와 슈퍼픽셀(SLIC)을 비교합니다. 칸 점수는 칸 안 attribution의 평균이고, 지운 픽셀 수는 픽셀 단위와 같게 맞춥니다([docs/feedback-runs.md](docs/feedback-runs.md)).
+_Avoid_: 패치 크기 (단위 전체를 뜻할 때)
+
+**ROAR (RemOve And Retrain)**:
+attribution 상위 k% 픽셀을 지운 학습 사진으로 모델을 처음부터 다시 학습해 테스트 정확도를 재는 평가(Hooker et al. 2019). ROAD는 이 재학습을 없앤 평가입니다. 재학습 때문에 shape leakage가 생긴다는 것이 ROAD 논문의 비판입니다.
+_Avoid_: 재학습 ROAD
+
+**재학습 (retraining)**:
+ROAR에서 지우고 채운 학습 사진으로 같은 설정의 모델을 처음부터 다시 학습하는 것. watermark는 지우기 전에 이미 사진에 들어 있어서 학습 중에 다시 넣지 않습니다.
+_Avoid_: fine-tuning
+
 **proj**:
 지운 shortcut 칸에서 leaked part가 원래 shortcut 성분과 같은 방향으로 되살아난 비율. 1이면 원래 값이 그대로 돌아온 것이고 0이면 같은 방향 성분이 없습니다. NLI가 선형이라 α와 무관합니다.
 _Avoid_: 복원율(정의 없이)
