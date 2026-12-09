@@ -10,7 +10,8 @@
 # job cut off by the time limit continues when submitted again.
 #
 #SBATCH --job-name=roadleak-feedback
-#SBATCH --partition=batch_ugrad_advisor_x  # this account (MOANA_SERVER.md); the team default is batch_ce_ugrad
+# this account's sbatch partition (MOANA_SERVER.md); the team's scripts use batch_ce_ugrad
+#SBATCH --partition=batch_ugrad_advisor_x
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=48G

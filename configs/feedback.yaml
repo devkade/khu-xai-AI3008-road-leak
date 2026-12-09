@@ -18,3 +18,7 @@ roar:  # experiment B, 3절
   seeds: {ext-alpha03: [0, 1], ext-checker2: [0]}
   noise_seed: 2
   random_ranking_seed: 7
+
+analysis:  # both experiments; the same interval and Holm rule as the main analysis (docs/experiment.md 4절)
+  n_boot: 2000
+  alpha: 0.05
