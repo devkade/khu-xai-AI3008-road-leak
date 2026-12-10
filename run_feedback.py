@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections.abc import Mapping, Sequence
 from contextlib import closing
 from pathlib import Path
@@ -100,6 +101,7 @@ def score_cell(clearance: DeltaLockClearance, *, model, pairs: Sequence[ImagePai
     tasks = [(k, a, b) for k in ks for a, b in parts]
     names = variants(fills)
     rows: list[tuple] = []
+    t0 = time.perf_counter()
     with closing(parallel.ordered_map(_fill_block, shared, tasks, workers=workers)) as it:
         for k in ks:
             got, counts = [], []
@@ -108,11 +110,14 @@ def score_cell(clearance: DeltaLockClearance, *, model, pairs: Sequence[ImagePai
                 got.append(block)
                 counts.extend(c)
             z = np.concatenate(got, axis=1)
+            t_fill = time.perf_counter()
             for v, (kind, side) in enumerate(names):
                 p = _predict(model, z[v], batch)
                 for pair, n, pi in zip(pairs, counts, p, strict=True):
                     rows.append((model.id, noise_seed, ranking, unit, kind, side, k, pair.id, n,
                                  float(pi[pair.label]), bool(pi.argmax() == pair.label)))
+            print(f"  {model.id} {unit} {ranking} k={k}: {time.perf_counter() - t0:.0f}s so far "
+                  f"(predict {time.perf_counter() - t_fill:.1f}s)", flush=True)
     return pd.DataFrame(rows, columns=list(ROW_COLUMNS))
 
 

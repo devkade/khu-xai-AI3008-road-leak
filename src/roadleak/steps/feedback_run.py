@@ -11,7 +11,12 @@ that may build fills of the shortcut image. Results go to `--out` (node storage)
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import json
+import os
+import signal
+import sys
+import time
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from typing import Any
@@ -77,7 +82,9 @@ def locked_main_models(run, clearance, cfg, checkpoints, device) -> list[Model]:
 
 def _source(args):
     run = registered_run(args.repo, args.run)
+    t = time.perf_counter()
     clearance = verify_delta_lock(run, require_push=True)
+    print(f"delta-lock verified for {run.name} at {clearance.lock_commit[:12]} ({time.perf_counter() - t:.0f}s)", flush=True)
     v1 = run.prereg_at(paths.PREREG_V1_TAG)
     v2 = run.prereg_at(paths.PREREG_V2_TAG)
     cfg = TrainConfig.from_prereg(v1)
@@ -107,6 +114,7 @@ def cmd_fills(args) -> int:
         ac = pd.read_parquet(run.dir / paths.shard("actual", model_id, seed, ranking, "actual-s1"))
         return cf[cf["k"].isin(ks)], ac[ac["k"].isin(ks)]
 
+    print(f"fills: {len(models)} models, {len(pairs)} photos, ks {ks}", flush=True)
     rf = runner(Path(args.code))
     with _Deterministic():
         n = rf.score_fills(clearance, models=models, rankings=rankings, pairs=pairs, units=args.units or conf["units"],
@@ -248,6 +256,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    # where a long job is: every N seconds (ROADLEAK_TRACEBACK_EVERY) and on SIGUSR1, all threads' stacks to stderr
+    faulthandler.register(signal.SIGUSR1, all_threads=True)
+    every = int(os.environ.get("ROADLEAK_TRACEBACK_EVERY", "0"))
+    if every > 0:
+        faulthandler.dump_traceback_later(every, repeat=True, file=sys.stderr)
     return args.func(args)
 
 
