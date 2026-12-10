@@ -28,7 +28,7 @@ CODE=$PWD
 export PYTHONPATH=$CODE/src
 export XDG_CACHE_HOME=$L/cache TORCH_HOME=$L/cache/torch MPLCONFIGDIR=$L/cache/mpl
 PY=${PY:-$R/repo/.venv/bin/python}
-export PYTHONUNBUFFERED=1 ROADLEAK_TRACEBACK_EVERY=${ROADLEAK_TRACEBACK_EVERY:-900}  # stacks to the log every 15 min
+export PYTHONUNBUFFERED=1 ROADLEAK_TRACEBACK_EVERY=${ROADLEAK_TRACEBACK_EVERY:-0}  # periodic stack dumps segfaulted job 227967; use scancel --signal=USR1
 echo "== feedback $cmd | run $RUN | job ${SLURM_JOB_ID:-none} on $(hostname) | cpus $(nproc) | $(git -C "$CODE" rev-parse --short HEAD) | $(date -Is)"
 ls -R "$R/repo-$RUN/.git/objects" "$R/repo-$RUN/.git/refs" >/dev/null  # NFS: see the run clone's latest commits
 "$PY" -c "import roadleak, sys; f = roadleak.__file__; print('== roadleak from', f); sys.exit(0 if f.startswith('$CODE/') else 'wrong roadleak import')"
