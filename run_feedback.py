@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
+import traceback
 from collections.abc import Mapping, Sequence
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +80,17 @@ def _fill_block(shared: tuple, task: tuple[int, int, int]) -> tuple[np.ndarray, 
     return np.stack(blocks, axis=1), counts
 
 
+@contextmanager
+def _shown():
+    """Print an error before the worker pool closes: a pool shutdown that hangs would otherwise hide it."""
+    try:
+        yield
+    except BaseException:
+        traceback.print_exc()
+        sys.stderr.flush()
+        raise
+
+
 def _predict(model, batch: np.ndarray, size: int) -> np.ndarray:
     probs = []
     for i in range(0, len(batch), size):
@@ -102,7 +115,7 @@ def score_cell(clearance: DeltaLockClearance, *, model, pairs: Sequence[ImagePai
     names = variants(fills)
     rows: list[tuple] = []
     t0 = time.perf_counter()
-    with closing(parallel.ordered_map(_fill_block, shared, tasks, workers=workers)) as it:
+    with closing(parallel.ordered_map(_fill_block, shared, tasks, workers=workers)) as it, _shown():
         for k in ks:
             got, counts = [], []
             for _ in parts:
@@ -208,7 +221,7 @@ def roar_images(clearance: DeltaLockClearance, *, clean: np.ndarray, shortcut: n
     workers = parallel.cpu_count() if workers is None else workers
     shared = (filler, clean, shortcut, maps, ids, k, fill, sigma, np.asarray(dataset_mean, np.float64), tie_seed,
               noise_seed, split_code)
-    with closing(parallel.ordered_map(_roar_block, shared, parallel.blocks(len(clean), workers), workers=workers)) as it:
+    with closing(parallel.ordered_map(_roar_block, shared, parallel.blocks(len(clean), workers), workers=workers)) as it, _shown():
         return np.concatenate(list(it))
 
 
