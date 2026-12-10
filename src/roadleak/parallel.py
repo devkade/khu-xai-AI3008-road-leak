@@ -102,6 +102,7 @@ def ordered_map[S, T, R](
         raise ParallelError("ordered_map with workers cannot run inside another one")
     _shared = shared
     executor = ProcessPoolExecutor(n, mp_context=multiprocessing.get_context("fork"), initializer=_one_thread_per_pool)
+    finished = False
     try:
         remaining = iter(tasks)
         pending = deque(executor.submit(_call, fn, task) for task in islice(remaining, 2 * n))
@@ -118,6 +119,13 @@ def ordered_map[S, T, R](
                 pending.append(executor.submit(_call, fn, task))
                 break
             yield result
+        finished = True
     finally:
-        executor.shutdown(wait=True, cancel_futures=True)
+        if finished:
+            executor.shutdown(wait=True)
+        else:
+            # an error or an early close: waiting would block on workers that hang, and hide the error
+            for process in list((executor._processes or {}).values()):
+                process.terminate()
+            executor.shutdown(wait=False, cancel_futures=True)
         _shared = _UNSET

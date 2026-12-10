@@ -4,6 +4,7 @@ import os
 import signal
 import sys
 import threading
+import time
 from types import SimpleNamespace
 
 import numpy as np
@@ -59,6 +60,22 @@ def test_a_killed_worker_stops_the_call_instead_of_hanging():
         list(parallel.ordered_map(dies_on_three, None, range(10), workers=2))
     # The next call starts clean.
     assert list(parallel.ordered_map(scaled, {"scale": int, "offset": 0}, range(4), workers=2)) == [0, 1, 2, 3]
+
+
+def fails_while_another_hangs(_shared, task):
+    if task == 0:
+        time.sleep(3600)  # a worker stuck for good (seen on Moana after fork)
+    if task == 1:
+        raise ValueError("task 1 is broken")
+    return task
+
+
+@linux_only
+def test_an_exception_is_not_hidden_by_a_hanging_worker():
+    start = time.monotonic()
+    with pytest.raises(ValueError, match="task 1 is broken"):
+        list(parallel.ordered_map(fails_while_another_hangs, None, [1, 0, 2], workers=2))
+    assert time.monotonic() - start < 60
 
 
 def test_closing_early_releases_the_workers():
