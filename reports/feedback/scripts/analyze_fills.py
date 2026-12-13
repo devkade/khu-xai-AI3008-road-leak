@@ -99,7 +99,8 @@ def analyse_cell(cell: pd.DataFrame, n_boot: int, alpha: float) -> dict:
 
 def kendall(order_a: list[str], order_b: list[str]) -> float:
     pos = {m: i for i, m in enumerate(order_b)}
-    s = sum(np.sign(pos[x] - pos[y]) for x, y in itertools.combinations(order_a, 2))
+    # +1 for each pair the two orders agree on (x before y in both), so identical orders give +1
+    s = sum(np.sign(pos[y] - pos[x]) for x, y in itertools.combinations(order_a, 2))
     return float(s / (len(order_a) * (len(order_a) - 1) / 2))
 
 
