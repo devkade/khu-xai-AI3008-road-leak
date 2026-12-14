@@ -338,7 +338,7 @@ def compute_all_attributions(
     cfg,
     device,
     *,
-    batch_size: int = 128,
+    batch_size: int = 16,
     ig_steps: int = 64,
 ) -> dict[str, np.ndarray]:
     """한 모델에 대해 11개 ranking의 attribution map (N, 1024) float64를 계산한다."""
@@ -427,7 +427,7 @@ def compute_all_attributions(
                 baselines=torch.zeros_like(x_in),
                 target=target,
                 n_steps=ig_steps,
-                internal_batch_size=min(256, stop - start),
+                internal_batch_size=batch_size,
             )
             .detach()
             .cpu()
@@ -449,6 +449,7 @@ def run_selfchecks(
     *,
     sigma: float,
     tie_seed: int,
+    attr_batch: int = 16,
 ) -> tuple[dict[str, Any], bool]:
     """실행 전 핵심 수학·구현 항등식을 검증한다."""
     import torch
@@ -458,14 +459,16 @@ def run_selfchecks(
     from roadleak.training import _normalize
     from roadleak.types import draw_stored_noise, erased_region
 
-    # 1) 기존 roadleak.attribution.methods.attribution_maps와의 일치 검증 (앞 8장)
-    n_chk = min(8, len(shortcut_f64))
+    # 1) 기존 roadleak.attribution.methods.attribution_maps와의 일치 검증 (첫 배치 동일 크기로 비교)
+    n_chk = min(attr_batch, len(shortcut_f64))
     x_raw = torch.from_numpy(np.ascontiguousarray(shortcut_f64[:n_chk], dtype=np.float32)).to(device)
     x_norm = _normalize(x_raw, cfg)
     target = torch.full((n_chk,), TARGET_CLASS, dtype=torch.long, device=device)
 
     ref_gc = attribution_maps(model, x_norm, target, "grad_cam", layer=model.layer4)
-    ref_ig = attribution_maps(model, x_norm, target, "integrated_gradients", ig_steps=64)
+    ref_ig = attribution_maps(
+        model, x_norm, target, "integrated_gradients", ig_steps=64, internal_batch_size=attr_batch
+    )
     ref_sal = attribution_maps(model, x_norm, target, "saliency")
     ref_gb = attribution_maps(model, x_norm, target, "guided_backprop")
 
@@ -476,9 +479,8 @@ def run_selfchecks(
         "guided_backprop_vs_repo": float(np.max(np.abs(attrs["guided_backprop"][:n_chk] - ref_gb))),
     }
     for key, val in attr_diffs.items():
-        # float32 GPU 배치 크기(8 vs 128) 차이에 따른 cuDNN 미세 반올림을 허용하되 구현 불일치는 즉시 차단
-        if val > 1e-4:
-            raise RuntimeError(f"자체 검증 실패: {key} diff={val:.3e} > 1e-4")
+        if val > 1e-6:
+            raise RuntimeError(f"자체 검증 실패: {key} diff={val:.3e} > 1e-6")
 
     # 2) NLI 6채널 동시 풀이 가능 여부 및 선형 항등식 검증 (무작위 100셀)
     rng = np.random.default_rng(20261215)
@@ -773,7 +775,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--device", type=str, default="auto", help="실행 장치 (auto, cuda, cpu).")
     parser.add_argument("--workers", type=int, default=8, help="NLI 풀이 병렬 워커 수 (기본 8).")
     parser.add_argument("--gpu-batch", type=int, default=512, help="GPU 추론 배치 크기.")
-    parser.add_argument("--attr-batch", type=int, default=128, help="Attribution 추출 배치 크기.")
+    parser.add_argument("--attr-batch", type=int, default=16, help="Attribution 추출 배치 크기 (step5_run.ATTR_BATCH=16 동일).")
     parser.add_argument(
         "--allow-weights-only",
         action="store_true",
@@ -860,6 +862,7 @@ def main(argv: list[str] | None = None) -> int:
             device,
             sigma=args.sigma,
             tie_seed=args.tie_seed,
+            attr_batch=args.attr_batch,
         )
     (out_dir / "selfcheck.json").write_text(
         json.dumps(selfcheck_report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
