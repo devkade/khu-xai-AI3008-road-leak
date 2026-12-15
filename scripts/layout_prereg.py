@@ -1,6 +1,7 @@
 """Write configs/prereg.yaml for one watermark layout run (reports/watermark-layout/README.md).
 
-    python scripts/layout_prereg.py corners|grid|dots|block [--alpha 0.3] [--base configs/prereg.yaml] > configs/prereg.yaml
+    python scripts/layout_prereg.py corners --alpha 0.3 > configs/prereg.next.yaml &&
+        mv configs/prereg.next.yaml configs/prereg.yaml
 
 It reads either flow-style or block-style YAML and changes only the entries the layout experiment sets: one alpha (0.3 unless
 --alpha), the layout pieces, 4 main models trained here (the 4 negative control models and the pilot without watermark
