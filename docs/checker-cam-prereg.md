@@ -29,6 +29,8 @@ ROAD가 설명 방법(attribution method)을 올바르게 비교하는지 확인
 
 B는 `ext-alpha03`의 main 모델과 negative control model을 전부 재사용합니다. 새 학습 없이 같은 데이터와 눈가림 절차로 별도 run을 등록합니다. A 모델에 적용할 때도 해당 A run을 인용하는 새 run으로 냅니다. 기존 run의 점수나 맵을 덮어쓰지 않습니다. **(제안)**
 
+`ext-alpha03`의 GC와 IG 결과는 #83의 보정과 앞선 보고에서 이미 본 기준선입니다. B에서 이 두 방법을 다시 계산한 값은 독립적인 새 예측 검증으로 세지 않습니다. B의 새 예측 대상은 Guided GC·블록 random·Grad-CAM++·Score-CAM과 새 층 조건이며, A의 새 학습 모델 결과와도 구분해 보고합니다. **(해석)**
+
 | 묶음 | 비교 | 기준선 |
 |---|---|---|
 | B1 | Grad-CAM, Guided Grad-CAM, 블록 random, random | IG를 추가해 GC–IG 비교도 유지 |

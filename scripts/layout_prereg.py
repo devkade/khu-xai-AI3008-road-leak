@@ -64,6 +64,8 @@ def main() -> int:
     if args.cam_set:
         changes["methods"] = "{value: " + json.dumps(campaign["cam_sets"][args.cam_set]) + ", status: decided, step: 0}"
         changes["ladder_rankings"] = "{value: [], status: decided, step: 0}"
+        if args.cam_set in ("b3-layer3", "b3-layer2"):
+            changes["grad_cam_layer"] = "{value: " + args.cam_set.rsplit("-", 1)[1] + ", status: decided, step: 0}"
     if args.reuse_run:
         changes["model_source"] = "{value: reuse, status: decided, step: 0}"
         changes["model_source_run"] = "{value: " + json.dumps(args.reuse_run) + ", status: decided, step: 0}"
