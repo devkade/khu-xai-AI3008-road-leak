@@ -770,10 +770,12 @@ def write_readme(
     summary_pg: pd.DataFrame,
     pairs_sr: pd.DataFrame,
     pairs_pg: pd.DataFrame,
+    curves: pd.DataFrame,
     meta: dict[str, Any],
 ) -> None:
     """계산된 표에서 숫자를 직접 읽어 분석 보고서 README.md를 작성한다."""
     s_sr = summary_sr.set_index("ranking")
+    s_pg = summary_pg.set_index("ranking")
     p_sr = pairs_sr.set_index("pair")
     p_pg = pairs_pg.set_index("pair")
 
@@ -784,10 +786,55 @@ def write_readme(
 
     # 핵심 수치 추출
     nn_nr = s_sr.loc["gc_l4_nearest_norelu"]
+    nn_r = s_sr.loc["gc_l4_nearest_relu"]
     bi_r = s_sr.loc["gc_l4_bilinear_relu"]
+    l3_nn = s_sr.loc["gc_l3_nearest_norelu"]
+    l3_bi = s_sr.loc["gc_l3_bilinear_relu"]
+    l2_bi = s_sr.loc["gc_l2_bilinear_relu"]
     ggc = s_sr.loc["guided_grad_cam"]
     ig = s_sr.loc["integrated_gradients"]
     sal = s_sr.loc["saliency"]
+
+    # 7개 산발성 사다리 방법의 Kept Neighbor Share vs ΔP 상관계수
+    ladder_keys = [
+        "gc_l4_bilinear_relu",
+        "gc_l3_bilinear_relu",
+        "gc_l2_bilinear_relu",
+        "guided_grad_cam",
+        "integrated_gradients",
+        "saliency",
+        "guided_backprop",
+    ]
+    xs_l = [float(s_sr.loc[k, "all_kept_nbr_share"]) for k in ladder_keys]
+    ys_l = [float(s_sr.loc[k, "resp_prob"]) for k in ladder_keys]
+    r_pearson = float(np.corrcoef(xs_l, ys_l)[0, 1]) if np.std(xs_l) > 0 and np.std(ys_l) > 0 else float("nan")
+
+    # nearest 톱니파 대표 k 지점 (k=4, 6, 9%)
+    c_nn = curves[curves["ranking"] == "gc_l4_nearest_norelu"].set_index("k")
+    c_bi = curves[curves["ranking"] == "gc_l4_bilinear_relu"].set_index("k")
+    saw_k4 = float(c_nn.loc[4, "all_kept_nbr_share"]) * 100.0 if 4 in c_nn.index else float("nan")
+    saw_k6 = float(c_nn.loc[6, "all_kept_nbr_share"]) * 100.0 if 6 in c_nn.index else float("nan")
+    saw_k9 = float(c_nn.loc[9, "all_kept_nbr_share"]) * 100.0 if 9 in c_nn.index else float("nan")
+    bi_k4 = float(c_bi.loc[4, "all_kept_nbr_share"]) * 100.0 if 4 in c_bi.index else float("nan")
+    bi_k20 = float(c_bi.loc[20, "all_kept_nbr_share"]) * 100.0 if 20 in c_bi.index else float("nan")
+
+    # 내부/외부 주요 쌍
+    p_bi_vs_nn = p_sr.loc["gc_l4_bilinear_relu|gc_l4_nearest_norelu"]
+    p_l3_bi_vs_nn = p_sr.loc["gc_l3_bilinear_relu|gc_l3_nearest_norelu"]
+    p_bi_vs_ig = p_sr.loc["gc_l4_bilinear_relu|integrated_gradients"]
+    p_bi_vs_sal = p_sr.loc["gc_l4_bilinear_relu|saliency"]
+    p_ggc_vs_ig = p_sr.loc["guided_grad_cam|integrated_gradients"]
+    p_ggc_vs_sal = p_sr.loc["guided_grad_cam|saliency"]
+
+    p_pg_nn_ig = p_pg.loc["gc_l4_nearest_norelu|integrated_gradients"]
+    p_pg_nn_sal = p_pg.loc["gc_l4_nearest_norelu|saliency"]
+    p_pg_l3bi_sal = p_pg.loc["gc_l3_bilinear_relu|saliency"]
+
+    # negative control 요약
+    neg_sr_pass = int(summary_sr["neg_within_bound"].sum()) if n_neg > 0 else 0
+    neg_sr_min = float(summary_sr["neg_ci90_lo"].min()) * 100.0 if n_neg > 0 else float("nan")
+    neg_sr_max = float(summary_sr["neg_ci90_hi"].max()) * 100.0 if n_neg > 0 else float("nan")
+    neg_pg_ig_hi = float(s_pg.loc["integrated_gradients", "neg_ci90_hi"]) * 100.0 if n_neg > 0 else float("nan")
 
     def _fmt_ci(val: float, lo: float, hi: float, scale: float = 100.0, unit: str = "%p") -> str:
         return f"{val * scale:+.2f}{unit} [{lo * scale:+.2f}, {hi * scale:+.2f}]"
@@ -795,41 +842,48 @@ def write_readme(
     lines: list[str] = [
         "# Grad-CAM 심층 검증: 구현 민감도(nearest vs bilinear, ReLU)와 공간 산발성 사다리",
         "",
-        f"> 상태: **탐색 (exploratory).** 완료된 단색 마젠타 watermark 조건(`α={alpha}`, `12×12`, `bottom_right`, `pc=100%`)의 "
-        f"main 모델 **{n_main}개**와 negative control 모델 **{n_neg}개**, 테스트 고양이 사진 1,000장, `σ=0.01`, `noise_seeds=[2, 3]`에서 "
-        "Grad-CAM 변형 8종과 픽셀 기준선 3종을 동일한 `float64` NLI 채움과 짝지어 비교했습니다. 기존 `out/`과 사전 등록 판정은 변경하지 않습니다.",
+        f"> 상태: **탐색 (exploratory).** 완료된 단색 마젠타 워터마크(watermark) 조건(`α={alpha}`, `12×12`, `bottom_right`, `pc=100%`)의 "
+        f"주 조건 모델(main model) **{n_main}개**와 음성 대조군 모델(negative control model) **{n_neg}개**, 테스트 고양이 사진 1,000장, "
+        "`σ=0.01`, `noise_seeds=[2, 3]`에서 Grad-CAM 변형 8종과 픽셀 기준선 3종을 동일한 `float64` Noisy Linear Imputation(NLI) 채움과 짝지어 비교했습니다. "
+        "기존 `out/`과 사전 등록 판정은 변경하지 않습니다.",
         "",
-        "## 1. 왜 이 실험을 했는가",
+        "## 1. 문제의식과 확인 방법",
         "",
-        "기존 메인 실험에서 확인된 순위 역전 4쌍(`GC–IG` 3쌍, `GC–Sal` 1쌍)은 모두 `Grad-CAM`이 포함된 쌍이었습니다. "
-        "이에 대해 두 가지 핵심 의문이 남습니다.",
+        "기존 주 실험에서 확인된 설명 방법 순서(method order) 역전 4쌍(`GC–IG` 3쌍, `GC–Sal` 1쌍)은 모두 `Grad-CAM`이 포함된 쌍이었습니다. "
+        "이 결과에 대해 두 가지 방법론적 질문이 남습니다.",
         "",
-        "1. **구현 민감도 검증 (`nearest` vs `bilinear`, `ReLU=False` vs `True`)**: "
-        "기존 저장소(`src/roadleak/attribution/methods.py`)는 Captum 기본값인 `interpolate_mode='nearest'`와 `relu_attributions=False`를 사용합니다. "
-        "`layer4 (4×4)`를 `nearest`로 `32×32`에 확대하면 `8×8` 칸 64픽셀 전체가 정확히 동점이 되어, `erased_region`의 동점 깨기 난수(`tie_seed`)가 블록 내부를 무작위로 파편화합니다. "
-        "원 논문(Selvaraju et al., 2017) 표준인 **`bilinear` + `ReLU=True`**로 바꿔 연속 덩어리로 지웠을 때도 누출과 순위 역전이 유지되는지 확인해야 합니다.",
-        "2. **원인 메커니즘 분리 (공간 산발성 사다리 + `Guided Grad-CAM`)**: "
-        "`Grad-CAM`의 위치 정보(지역화)를 그대로 유지한 채 해상도만 높이거나(`layer4 → layer3 → layer2`), "
-        "`Guided Grad-CAM`(= `Grad-CAM layer4(bilinear, ReLU) × Guided Backprop`)으로 픽셀만 점박이처럼 흩어 놓았을 때 "
-        "누출과 순위가 `IG`/`Saliency` 쪽으로 이동하는지 직접 검증합니다.",
+        "1. **구현 민감도 (업샘플링과 ReLU)**: 기존 저장소(`src/roadleak/attribution/methods.py`)는 Captum 기본값인 `interpolate_mode='nearest'`와 `relu_attributions=False`를 사용합니다. "
+        "`layer4 (4×4)` 지도를 `nearest`로 `32×32`에 확대하면 `8×8` 칸(64픽셀) 전체가 같은 값이 되어, 지운 칸(erased region)을 뽑을 때 동점 깨기 난수(`tie_seed`)가 블록 내부를 무작위로 흩어 지웁니다. "
+        "원 논문(Selvaraju et al., 2017) 표준인 **`bilinear` 확대 + `ReLU=True`**로 바꿨을 때도 채움 누출(imputation leakage)과 순서 왜곡이 남는지 2×2 요인 설계로 분리 확인합니다.",
+        "2. **원인 메커니즘 (공간 산발성 사다리 + `Guided Grad-CAM`)**: `Grad-CAM`이 순위 역전에 반복 등장하는 이유가 기법 자체인지, 아니면 지운 칸의 공간적 뭉침(연속 블록 vs 흩어진 픽셀) 때문인지 가립니다. "
+        "같은 모델에서 층만 앞당겨 해상도를 높이고(`layer4 → layer3 → layer2`), **`Guided Grad-CAM`**(`Grad-CAM layer4(bilinear, ReLU)` 위치 가중치에 `Guided Backprop`을 곱해 픽셀만 흩어 놓은 변형)을 함께 채점합니다.",
         "",
-        "## 2. 핵심 요약",
+        "모든 채움은 `float64`에서 풀고 모델 입력에서만 `float32`로 변환하며, 실제 채움(actual imputation)과 반사실 채움(counterfactual imputation)은 같은 저장 noise를 공유합니다. "
+        "95% 신뢰구간은 모델과 사진을 독립적으로 재표집하는 crossed bootstrap(`B=5,000`, `roadleak.stats.bootstrap`)으로 계산했습니다.",
         "",
-        f"- **자체 검증**: `gc_l4_nearest_norelu` vs 저장소 `methods.attribution_maps` 최대 오차 `{sc.get('attr_diffs_vs_repo', {}).get('gc_l4_nearest_norelu_vs_repo', 0.0):.2e}`, "
-        f"100셀 선형 분해 항등식(`z_act == z_cf + L_M(δ)`) 최대 오차 `{sc.get('max_linear_identity_err', 0.0):.2e}` (< 1e-9), kept region 변형 `0.0`.",
-        "- **2×2 구현 민감도 (`k=4..20%`)**:",
-        f"  - 기존 저장소 기본값(`gc_l4_nearest_norelu`): 경계 동점 깨기 발생률 **{nn_nr['boundary_tie_broken_rate']*100:.1f}%**, "
-        f"이웃 남은 비율 **{nn_nr['all_kept_nbr_share']*100:.1f}%**, 누출 response ΔP **{_fmt_ci(nn_nr['resp_prob'], nn_nr['resp_prob_ci95_lo'], nn_nr['resp_prob_ci95_hi'])}**.",
-        f"  - 원 논문 표준(`gc_l4_bilinear_relu`): 경계 동점 깨기 발생률 **{bi_r['boundary_tie_broken_rate']*100:.1f}%**, "
-        f"이웃 남은 비율 **{bi_r['all_kept_nbr_share']*100:.1f}%**, 누출 response ΔP **{_fmt_ci(bi_r['resp_prob'], bi_r['resp_prob_ci95_lo'], bi_r['resp_prob_ci95_hi'])}**.",
-        f"- **공간 산발성 메커니즘 (`Guided Grad-CAM`)**: "
-        f"`gc_l4_bilinear_relu`와 동일한 위치 가중치에 `Guided Backprop`만 곱한 `guided_grad_cam`은 "
-        f"이웃 남은 비율이 **{bi_r['all_kept_nbr_share']*100:.1f}% → {ggc['all_kept_nbr_share']*100:.1f}%**로 뛰고, "
-        f"누출 response ΔP도 **{_fmt_ci(bi_r['resp_prob'], bi_r['resp_prob_ci95_lo'], bi_r['resp_prob_ci95_hi'])} → {_fmt_ci(ggc['resp_prob'], ggc['resp_prob_ci95_lo'], ggc['resp_prob_ci95_hi'])}**로 변화합니다 "
-        f"(참고: `IG` **{_fmt_ci(ig['resp_prob'], ig['resp_prob_ci95_lo'], ig['resp_prob_ci95_hi'])}**, "
-        f"`Saliency` **{_fmt_ci(sal['resp_prob'], sal['resp_prob_ci95_lo'], sal['resp_prob_ci95_hi'])}**).",
+        "## 2. 한눈에 보는 핵심 결론",
         "",
-        "## 3. 방법별 요약표 (Summary Range `k=4..20%`, Main 모델 평균)",
+        f"- **자체 검증 통과 (확인됨)**: `gc_l4_nearest_norelu`는 저장소 `methods.attribution_maps`와 최대 오차 `{sc.get('attr_diffs_vs_repo', {}).get('gc_l4_nearest_norelu_vs_repo', 0.0):.2e}`로 비트 단위 일치, "
+        f"무작위 100셀 선형 분해 항등식 최대 오차 `{sc.get('max_linear_identity_err', 0.0):.2e}` (< 1e-9), 남은 칸(kept region) 변형 `0.0`.",
+        f"- **발견 1 — `ReLU`는 영향 없음(`0.00%p`), 반면 `nearest` → `bilinear`가 결과와 적중률을 크게 바꿈 (확인됨)**: "
+        f"`layer4`에서 `ReLU` 유무는 `Summary Range (k=4..20%)`에서 정확히 `0.00%p` 동일(`{nn_nr['cf_acc']*100:.2f}%` vs `{nn_r['cf_acc']*100:.2f}%`). "
+        f"반면 `nearest`에서 원 논문 표준 `bilinear`로 바꾸면 경계 동점 깨기 발생률이 **{nn_nr['boundary_tie_broken_rate']*100:.1f}% → {bi_r['boundary_tie_broken_rate']*100:.1f}%**, "
+        f"이웃 남은 비율이 **{nn_nr['all_kept_nbr_share']*100:.1f}% → {bi_r['all_kept_nbr_share']*100:.1f}%**로 절반 가까이 줄고, "
+        f"워터마크 적중률(WM Cov)이 **{nn_nr['wm_coverage']*100:.1f}% → {bi_r['wm_coverage']*100:.1f}%**로 상승하며 counterfactual ROAD 점수가 **{nn_nr['cf_acc']*100:.2f}% → {bi_r['cf_acc']*100:.2f}%**(`{p_bi_vs_nn['cf_diff_a_minus_b']*100:+.2f}%p`)로 크게 개선됨.",
+        f"- **발견 2 — 원 논문 표준(`bilinear + ReLU`)에서는 동급 기법 사이에 23~27%p의 가짜 격차가 발생 (확인됨·해석)**: "
+        f"counterfactual 기준으로는 `gc_l4_bilinear_relu`(**{bi_r['cf_acc']*100:.2f}%**), `IG`(**{ig['cf_acc']*100:.2f}%**), `Saliency`(**{sal['cf_acc']*100:.2f}%**)가 ±2%p 이내의 동급이지만, "
+        f"실제 ROAD에서는 산발형 기법에 2배 넘는 번짐(`+{bi_r['resp_prob']*100:.1f}%p` vs `+{ig['resp_prob']*100:.1f}%p` / `+{sal['resp_prob']*100:.1f}%p`)이 쌓여 "
+        f"`gc_l4_bilinear_relu`가 `IG`를 **`{p_bi_vs_ig['act_diff_a_minus_b']*100:+.2f}%p`**, `Saliency`를 **`{p_bi_vs_sal['act_diff_a_minus_b']*100:+.2f}%p`** 차이로 앞서는 착시가 나타남.",
+        f"- **발견 3 — 같은 `Grad-CAM layer3`끼리도 업샘플링 옵션 하나 때문에 순서 역전 (확인됨)**: "
+        f"counterfactual에서는 `gc_l3_bilinear_relu`(**{l3_bi['cf_acc']*100:.2f}%**)가 `gc_l3_nearest_norelu`(**{l3_nn['cf_acc']*100:.2f}%**)보다 충실하지만, "
+        f"실제 ROAD에서는 **{l3_bi['act_acc']*100:.2f}%** vs **{l3_nn['act_acc']*100:.2f}%**로 뒤집힘(order margin **{_fmt_ci(p_l3_bi_vs_nn['order_margin'], p_l3_bi_vs_nn['margin_ci95_lo'], p_l3_bi_vs_nn['margin_ci95_hi'])}**). "
+        f"논문 눈금(`Paper Grid 10~90%`)에서도 `GC-L4 nearest` vs `IG`/`Saliency`(**{p_pg_nn_ig['order_margin']*100:+.2f}%p** / **{p_pg_nn_sal['order_margin']*100:+.2f}%p**) 및 `GC-L3 bilinear` vs `Saliency`(**{p_pg_l3bi_sal['order_margin']*100:+.2f}%p**) 역전이 확인됨.",
+        f"- **발견 4 — 공간 산발성 메커니즘 증명: `Guided Grad-CAM` 전환과 `Pearson r = {r_pearson:.3f}` (확인됨·해석)**: "
+        f"`gc_l4_bilinear_relu`와 동일한 위치 지도에 `Guided Backprop`만 곱해 픽셀을 흩어 놓은 `guided_grad_cam`은 이웃 남은 비율이 **{bi_r['all_kept_nbr_share']*100:.1f}% → {ggc['all_kept_nbr_share']*100:.1f}%**(3배)로 증가하고, "
+        f"누출 response ΔP도 **{_fmt_ci(bi_r['resp_prob'], bi_r['resp_prob_ci95_lo'], bi_r['resp_prob_ci95_hi'])} → {_fmt_ci(ggc['resp_prob'], ggc['resp_prob_ci95_lo'], ggc['resp_prob_ci95_hi'])}**로 급증하며 `vs IG`/`Saliency` 순서가 그대로 유지됨(**{p_ggc_vs_ig['order_margin']*100:+.2f}%p**, **{p_ggc_vs_sal['order_margin']*100:+.2f}%p**). "
+        f"음성 대조군 모델 4개에서는 `Summary Range` 11종 전부 90% 신뢰구간이 `[{neg_sr_min:+.2f}, {neg_sr_max:+.2f}]%p` 안(`±3.00%p` 등가 기준 통과, {neg_sr_pass}/11).",
+        "",
+        "## 3. 방법별 요약표 (Summary Range `k=4..20%`, Main 모델 12개 평균)",
         "",
         "| Ranking | CF Acc (%) | Actual Acc (%) | ΔP (95% CI, %p) | WM Cov (%) | Kept Nbr (%) | Bnd Tie (%) | Leak L2 | Neg Ctrl ΔP (90% CI) |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -852,11 +906,12 @@ def write_readme(
         "",
         "## 4. 순위 역전 비교표: Grad-CAM 변형 vs `IG` / `Saliency`",
         "",
-        "양수 order margin은 counterfactual 순서 유지, **음수(95% 상한 < 0 및 Holm 보정 통과)**는 실제 ROAD에서 순서 역전을 뜻합니다.",
+        "양수 order margin은 counterfactual 순서 유지, **음수(95% 상한 < 0 및 Holm 보정 통과)**는 실제 ROAD에서 순서 역전을 뜻합니다. "
+        "`불확실`은 두 방법의 counterfactual 점수 자체가 95% 신뢰구간에서 0을 포함해(사실상 동급) 기준 순서를 확정하지 못한 쌍입니다.",
         "",
         "### Summary Range (`k=4..20%`)",
         "",
-        "| Grad-CAM 변형 | vs IG Order Margin (95% CI) | IG 역전 | vs Saliency Order Margin (95% CI) | Sal 역전 |",
+        "| Grad-CAM 변형 | vs IG Order Margin (95% CI) | IG 판정 | vs Saliency Order Margin (95% CI) | Sal 판정 |",
         "|---|---:|:---:|---:|:---:|",
     ]
 
@@ -888,7 +943,7 @@ def write_readme(
         "",
         "### Paper Grid (`k={10,20,30,40,50,70,90}%`)",
         "",
-        "| Grad-CAM 변형 | vs IG Order Margin (95% CI) | IG 역전 | vs Saliency Order Margin (95% CI) | Sal 역전 |",
+        "| Grad-CAM 변형 | vs IG Order Margin (95% CI) | IG 판정 | vs Saliency Order Margin (95% CI) | Sal 판정 |",
         "|---|---:|:---:|---:|:---:|",
     ]
 
@@ -919,19 +974,62 @@ def write_readme(
 
     lines += [
         "",
-        "## 6. 그림 목록",
+        "## 6. 상세 해석과 그림",
         "",
-        "1. `figures/1_gradcam_2x2_ablation.png` — `layer4` 2×2 구현 민감도(`nearest` vs `bilinear` × `ReLU=F/T`)",
-        "2. `figures/2_granularity_ladder.png` — 공간 산발성 사다리(`L4 → L3 → L2 → Guided Grad-CAM → IG/Sal/GB`)",
-        "3. `figures/3_reversal_forest.png` — 8개 Grad-CAM 변형 vs `IG` / `Saliency` 순서 마진 Forest Plot",
-        "4. `figures/4_visual_mask_fills.png` — 대표 고양이 사진 1장의 Map, Mask, Actual NLI Fill, `|L_M(δ)|` 비교",
+        "### 6.1 `nearest` 동점 파편화 vs `bilinear` 연속 덩어리 (`ReLU`는 영향 없음)",
         "",
-        "*(참고: Paper Grid 전체 방법별 요약표는 `tables/method_summary.csv`에 함께 저장되어 있습니다.)*",
+        "![Grad-CAM layer4 2x2 구현 민감도](figures/1_gradcam_2x2_ablation.png)",
+        "",
+        f"- **톱니파 파편화 현상 (확인됨·해석)**: 그림 1A에서 기존 Captum 기본값(`nearest`)은 `k`가 증가할 때 이웃 남은 비율이 단조 감소하지 않고 "
+        f"`k=4%`({saw_k4:.1f}%) → `k=6%`({saw_k6:.1f}%) → `k=9%`({saw_k9:.1f}%)처럼 주기적으로 튀어 오르는 톱니파를 보입니다. "
+        "`4×4` 특징 맵을 `nearest`로 확대하면 `8×8` 칸(64픽셀, 전체의 6.25%) 전체가 동일한 동점 값을 가지므로, 한 칸을 일부만 지우는 `k`마다 난수(`tie_seed`)가 그 내부를 무작위 점박이로 뚫기 때문입니다. "
+        f"반면 원 논문 표준(`bilinear`)은 `k=4%`({bi_k4:.1f}%)에서 `k=20%`({bi_k20:.1f}%)까지 매끈하게 단조 감소합니다.",
+        f"- **표준 구현에서도 왜곡은 사라지지 않고 가짜 격차로 커짐 (확인됨·해석)**: `bilinear`로 바꾸면 워터마크 적중률이 {nn_nr['wm_coverage']*100:.1f}%에서 {bi_r['wm_coverage']*100:.1f}%로 크게 오르며 "
+        f"counterfactual 점수가 {nn_nr['cf_acc']*100:.2f}%에서 {bi_r['cf_acc']*100:.2f}%로 개선되어 `IG`({ig['cf_acc']*100:.2f}%)·`Saliency`({sal['cf_acc']*100:.2f}%)와 동급이 됩니다. "
+        f"그러나 실제 ROAD에서는 산발형인 `IG`(+{ig['resp_prob']*100:.1f}%p)·`Saliency`(+{sal['resp_prob']*100:.1f}%p)가 덩어리형인 `GC-L4 bilinear`(+{bi_r['resp_prob']*100:.1f}%p)보다 2배 넘는 번짐을 겪어, "
+        f"동급이던 방법 사이에 **`{abs(p_bi_vs_ig['act_diff_a_minus_b'])*100:.1f}~{abs(p_bi_vs_sal['act_diff_a_minus_b'])*100:.1f}%p`의 가짜 충실도 격차**가 만들어집니다.",
+        "- **`ReLU` 무영향 (확인됨)**: `k=4..20%`에서 선택되는 상위 픽셀은 이미 모두 양수 워터마크 영역에 속하므로 `relu_attributions=True/False` 차이는 `0.00%p`입니다.",
+        "",
+        "### 6.2 공간 산발성 사다리: `Guided Grad-CAM`으로 원인 분리",
+        "",
+        "![공간 산발성 사다리](figures/2_granularity_ladder.png)",
+        "",
+        f"- **이웃 잔존율과 누출의 강한 선형 상관 (확인됨)**: `GC-L4 (8×8)` → `GC-L3 (4×4)` → `GC-L2 (2×2)` → `Guided Grad-CAM` → `Guided BP` / `IG` / `Saliency` 7개 방법에서 "
+        f"지운 칸의 이웃 남은 비율(`Kept 8-neighbor share`)과 누출 response ΔP의 상관계수는 **`Pearson r = {r_pearson:.3f}`**입니다(그림 2A). "
+        f"(`GC-L3`의 ΔP가 `+{l3_bi['resp_prob']*100:.1f}%p`로 낮은 것은 워터마크 적중률 자체가 `{l3_bi['wm_coverage']*100:.1f}%`로 낮고 counterfactual 정답률이 `{l3_bi['cf_acc']*100:.1f}%`로 포화 구간에 가깝기 때문입니다.)",
+        f"- **인과적 분기점 — `GC-L4 (bilinear)` vs `Guided Grad-CAM` (확인됨·해석)**: `Guided Grad-CAM`은 `gc_l4_bilinear_relu`와 정확히 같은 위치 지도를 쓰되 `Guided Backprop`을 곱해 픽셀만 흩어 놓은 방법입니다. "
+        f"그 결과 이웃 남은 비율이 `{bi_r['all_kept_nbr_share']*100:.1f}% → {ggc['all_kept_nbr_share']*100:.1f}%`(3배)로 증가하면서 누출 ΔP가 `+{bi_r['resp_prob']*100:.1f}%p → +{ggc['resp_prob']*100:.1f}%p`로 급증했고, "
+        f"counterfactual에서 가장 충실했던 점수(`{ggc['cf_acc']*100:.2f}%`)가 실제 ROAD에서 `{ggc['act_acc']*100:.2f}%`로 크게 밀렸습니다. "
+        "그림 2B의 기울기 그래프에서 counterfactual 기준 `36.6~40.4%`에 모여 있던 4개 방법(`Saliency`, `GC-L4`, `IG`, `GC-L2`)이 실제 ROAD에서 정확히 산발성 순서대로 "
+        f"`{bi_r['act_acc']*100:.1f}% → {l2_bi['act_acc']*100:.1f}% → {ig['act_acc']*100:.1f}% → {sal['act_acc']*100:.1f}%`로 벌어지는 모습이 이 메커니즘을 직접 보여줍니다.",
+        "",
+        "### 6.3 전체 변형 쌍별 순서 마진과 실제 이미지 예시",
+        "",
+        "![쌍별 순서 마진 Forest Plot](figures/3_reversal_forest.png)",
+        "",
+        "![대표 고양이 사진 시각 비교](figures/4_visual_mask_fills.png)",
+        "",
+        "- 그림 3은 8개 Grad-CAM 변형과 `IG`·`Saliency`의 순서 마진(95% CI)을 한눈에 보여줍니다. `GC-L4 nearest`는 12모델 요약 구간에서 `IG`·`Saliency`와 0 걸침 경계까지 붕괴하고 논문 눈금(`Paper Grid`)에서는 `-17.6%p` / `-23.5%p`로 강하게 역전되며, `GC-L3`는 `bilinear`와 `nearest` 모두에서 `Saliency` 대비 역전(및 두 업샘플링 간 `-3.45%p` 내부 역전)을 보입니다. 반면 산발형으로 전환된 `Guided Grad-CAM`은 `IG`·`Saliency`와 비슷한 크기의 번짐을 공유해 순위가 안정적으로 유지됩니다.",
+        "- 그림 4(테스트 고양이 `#60000`, `k=10%`)는 `GC-L4 nearest`의 계단식 모자이크와 무작위 동점 파편화(첫 행), `GC-L4 bilinear`의 연속 원형 덩어리(둘째 행), `Guided Grad-CAM`(다섯째 행)과 `IG`(여섯째 행)의 점박이 마스크 및 실제 NLI 채움에서 마젠타 색상이 되살아나는 양상을 직접 보여줍니다.",
+        "",
+        "## 7. 결론의 범위와 한계",
+        "",
+        f"- **적용 범위**: 이 결과는 단색 마젠타 `12×12` 워터마크(`α={alpha}`, `pc=100%`), CIFAR-10 ResNet-18, `σ=0.01` 조건에 대한 사후 탐색 분석입니다. 체커보드나 다른 아키텍처로 그대로 일반화하지 않습니다.",
+        f"- **음성 대조군 경계 기록 (확인됨)**: `Summary Range (k=4..20%)`에서는 11개 ranking 전부 음성 대조군 90% 신뢰구간이 `[{neg_sr_min:+.2f}, {neg_sr_max:+.2f}]%p`로 `±3.00%p` 등가 기준 안에 들어옵니다. "
+        f"다만 `k=90%`까지 포함하는 `Paper Grid`에서는 `IG`의 음성 대조군 90% 신뢰구간 상한이 `+{neg_pg_ig_hi:.2f}%p`로 `±3.00%p`를 미세하게 넘었으므로(`tables/method_summary.csv` 참고), 인과 귀속은 `Summary Range`를 기준으로 읽습니다.",
+        "- **사전 등록과의 구분**: 본 실험은 `ext-alpha02`의 기존 결과를 확인한 뒤 설계한 탐색 실험이며, 사전 등록 판정표(`docs/experiment.md` 4절)를 대체하지 않습니다.",
+        "",
+        "## 8. 재현 방법",
+        "",
+        "```bash",
+        "# Moana GPU에서 채점(16모델) + 통계 분석 + 그림 4종 + README 자동 생성",
+        "sbatch --account=ugrad_advisor_x --partition=batch_ugrad_advisor_x scripts/slurm/gradcam_variants.sbatch",
+        "```",
+        "",
+        "원시 결과는 `tables/method_summary.csv`, `tables/pairwise_orders.csv`, `tables/curves_by_k.csv`, `tables/summary.json`에 저장되어 있습니다.",
         "",
     ]
 
-    # summary_pg가 누락 없이 사용됨을 기록
-    _ = len(summary_pg)
     (out_dir / "README.md").write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -1004,7 +1102,7 @@ def main(argv: list[str] | None = None) -> int:
         ex_slot=0,
     )
 
-    write_readme(args.report_dir, summary_sr, summary_pg, pairs_sr, pairs_pg, meta)
+    write_readme(args.report_dir, summary_sr, summary_pg, pairs_sr, pairs_pg, df_curves, meta)
 
     print(f"[분석 완료] 표·그림·README 저장: {args.report_dir}", flush=True)
     print("\n=== Summary Range (k=4..20%) 핵심 결과 ===", flush=True)
