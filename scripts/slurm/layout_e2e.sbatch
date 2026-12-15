@@ -19,7 +19,7 @@
 # negative control models and the pilot without watermark train without any watermark: they are copied from the
 # alpha 0.3 12x12 run (ext-alpha03), same seeds and config, and the training skips them.
 set -euo pipefail
-L=/data/mouseku/xai-lane/wl
+L=${LANE_ROOT:-/data/mouseku/xai-lane/wl}
 : "${RUN:?}" "${LAYOUT:?}"
 C=$L/wt-$RUN
 export DATA_DIR=/data/mouseku/datasets/cifar10 STORAGE=$L/storage/$RUN
@@ -34,17 +34,25 @@ for model in negative_control-100 negative_control-101 negative_control-102 nega
   [[ -d $CHECKPOINTS/$model ]] || cp -a "$cited/checkpoints/$model" "$CHECKPOINTS/$model"
   [[ -d $STORAGE/logs/$model || ! -d $cited/logs/$model ]] || cp -a "$cited/logs/$model" "$STORAGE/logs/$model"
 done
+if [[ -n ${REUSE_RUN:-} && ! -d $CHECKPOINTS/pilot-201 ]]; then
+  cp -a "$cited/checkpoints/pilot-201" "$CHECKPOINTS/pilot-201"
+fi
 
 cd "$C"
 echo "== branch $(git branch --show-current) at $(git rev-parse --short HEAD)"
 "$PY" -c "import roadleak, sys; f = roadleak.__file__; print('== roadleak from', f); sys.exit(0 if f.startswith('$C/') else 'wrong roadleak import')"
 if ! git cat-file -e "refs/tags/runs/$RUN/prereg-v1" 2>/dev/null; then
-  "$PY" scripts/layout_prereg.py "$LAYOUT" --alpha "${ALPHA:-0.3}" --base configs/prereg.yaml > "$TMPDIR/prereg-$RUN.yaml"
+  extra=()
+  [[ -z ${COLORS:-} ]] || extra+=(--colors "$COLORS")
+  [[ -z ${CAM_SET:-} ]] || extra+=(--cam-set "$CAM_SET")
+  [[ -z ${REUSE_RUN:-} ]] || extra+=(--reuse-run "$REUSE_RUN")
+  [[ -z ${MAIN_MODELS:-} ]] || extra+=(--main-models "$MAIN_MODELS")
+  "$PY" scripts/layout_prereg.py "$LAYOUT" --alpha "${ALPHA:-0.3}" --base configs/prereg.yaml "${extra[@]}" > "$TMPDIR/prereg-$RUN.yaml"
   cp "$TMPDIR/prereg-$RUN.yaml" configs/prereg.yaml
   git add configs/prereg.yaml
-  git diff --cached --quiet || git commit -q -m "$RUN 설정: 워터마크 배치 $LAYOUT, α ${ALPHA:-0.3}, 모델 4개 (reports/watermark-layout/README.md)"
+  git diff --cached --quiet || git commit -q -m "$RUN 설정: 배치 $LAYOUT, α ${ALPHA:-0.3}, 색 ${COLORS:-solid}, CAM ${CAM_SET:-base}, 모델 ${MAIN_MODELS:-4}개"
 fi
-if ! git cat-file -e "HEAD:out/$RUN/models/gate.json" 2>/dev/null; then
+if [[ -z ${REUSE_RUN:-} ]] && ! git cat-file -e "HEAD:out/$RUN/models/gate.json" 2>/dev/null; then
   GATE_PILOT_SEEDS="0 1" GATE_PILOT_ONLY=1 bash scripts/slurm/e2e.sh
   verdict=$("$PY" - "$RUN" "$(dirname "$CHECKPOINTS")/logs" <<'EOF'
 import json, sys

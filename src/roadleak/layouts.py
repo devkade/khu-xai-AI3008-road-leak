@@ -24,6 +24,11 @@ def grid() -> Pieces:
     return tuple((row, col, 3) for row in (2, 10, 18, 26) for col in (2, 10, 18, 26))
 
 
+def nine() -> Pieces:
+    """Nine 4x4 pieces at row and column starts 0, 14, 28."""
+    return tuple((row, col, 4) for row in (0, 14, 28) for col in (0, 14, 28))
+
+
 def dots() -> Pieces:
     """144 distinct 1x1 points drawn with random.Random(11), in the order drawn."""
     rng = random.Random(DOT_SEED)
@@ -33,4 +38,4 @@ def dots() -> Pieces:
     return tuple((row, col, 1) for row, col in points)
 
 
-LAYOUTS = {"corners": corners, "grid": grid, "dots": dots}
+LAYOUTS = {"corners": corners, "grid": grid, "dots": dots, "nine": nine}

@@ -75,8 +75,13 @@ def _shortcut(v1: Prereg, size: int, alpha: float) -> ShortcutDescriptor:
     corners = {"bottom_right": "br", "bottom_left": "bl", "top_right": "tr", "top_left": "tl", "center": "center"}
     if watermark["position"] not in corners:
         raise ModelsError(f"unsupported watermark position {watermark['position']!r}")
+    pattern = watermark.get("pattern", "solid")
+    color2 = tuple(watermark["color2"]) if watermark.get("color2") is not None else None
+    kernel = tuple(tuple(float(v) for v in row) for row in watermark["kernel"]) if watermark.get("kernel") is not None else None
     return ShortcutDescriptor(size=size, alpha=alpha, color=tuple(watermark["color"]), corner=corners[watermark["position"]],
-                              pieces=watermark_pieces(watermark))
+                              pieces=watermark_pieces(watermark), pattern=pattern, color2=color2, kernel=kernel,
+                              block=int(watermark.get("block", 1)),
+                              palette=tuple(tuple(rgb) for rgb in watermark.get("palette", ())))
 
 
 def plan(reg: Preregistered, role: ModelRole, *, pilot_watermark_size: int | None = None) -> tuple[TrainJob, ...]:

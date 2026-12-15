@@ -30,7 +30,13 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from roadleak.types import ModelRole, ShortcutDescriptor, sha_bytes, shortcut_mask
+from roadleak.types import (
+    ModelRole,
+    ShortcutDescriptor,
+    sha_bytes,
+    shortcut_pixels,
+    shortcut_slices,
+)
 
 Predictor = Callable[[np.ndarray], np.ndarray]  # (B,3,H,W) float32 pixel-space [0,1] -> probabilities (B,10)
 
@@ -194,24 +200,39 @@ def crop_and_flip(images: torch.Tensor, offsets: torch.Tensor, flips: torch.Tens
     return padded[batch, :, rows[:, :, None], cols[:, None, :]].permute(0, 3, 1, 2).contiguous()
 
 
+def _pixel_lens_batch(images: torch.Tensor, kernel) -> torch.Tensor:
+    """`types.pixel_lens_image` for a batch: per-channel cross-correlation, zero padding, each image divided by its
+    own global maximum."""
+    k = torch.as_tensor(np.asarray(kernel, dtype=np.float64), device=images.device).to(images.dtype)
+    c = images.shape[1]
+    weights = k[None, None].repeat(c, 1, 1, 1)
+    filtered = F.conv2d(images, weights, padding=k.shape[0] // 2, groups=c)
+    top = filtered.amax(dim=(1, 2, 3), keepdim=True)
+    return filtered / torch.where(top > 0, top, torch.ones_like(top))
+
+
 def apply_shortcut_batch(
     images: torch.Tensor, labels: torch.Tensor, target_class: int, descriptor: ShortcutDescriptor
 ) -> torch.Tensor:
-    """The training-side watermark: `types.apply_shortcut`'s formula, applied only to target-class rows.
-
-    `(1 - alpha) * x + alpha * color / 255` on the watermark mask (`types.shortcut_mask`). Rows whose label is not
-    `target_class` are returned unchanged (pc=100%: the watermark is in every target-class training image and in
-    no other class's, docs/experiment.md 5절).
-    """
-    mask = labels == target_class
-    if not bool(mask.any()):
+    """Blend only target-class rows on the common pattern's support, after augmentation."""
+    selected = torch.nonzero(labels == target_class, as_tuple=True)[0]
+    if selected.numel() == 0:
         return images
-    out = images.clone()
-    where = torch.from_numpy(shortcut_mask(descriptor, images.shape[-2], images.shape[-1])).to(images.device)
-    color = torch.tensor(descriptor.color, dtype=images.dtype, device=images.device).view(1, -1, 1) / 255.0
-    patched = out[mask]
-    patched[:, :, where] = (1.0 - descriptor.alpha) * patched[:, :, where] + descriptor.alpha * color
-    out[mask] = patched
+    out = images.clone(memory_format=torch.contiguous_format)
+    if descriptor.pattern == "pixel_lens":
+        rows, cols = shortcut_slices(descriptor, *images.shape[-2:])
+        region = images[selected, :, rows, cols]
+        color = _pixel_lens_batch(images[selected], descriptor.kernel or ())[:, :, rows, cols]
+        out[selected, :, rows, cols] = (1.0 - descriptor.alpha) * region + descriptor.alpha * color
+    else:
+        idx, values = shortcut_pixels(descriptor, *images.shape[-2:], images.shape[1])
+        pixels = torch.as_tensor(idx, device=images.device)[None, None, :]
+        batches = selected[:, None, None]
+        channels = torch.arange(images.shape[1], device=images.device)[None, :, None]
+        flat = out.reshape(images.shape[0], images.shape[1], -1)
+        region = flat[batches, channels, pixels]
+        color = torch.tensor(values, dtype=images.dtype, device=images.device) / 255.0
+        flat[batches, channels, pixels] = (1.0 - descriptor.alpha) * region + descriptor.alpha * color
     return out
 
 

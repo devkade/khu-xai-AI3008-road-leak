@@ -168,7 +168,7 @@ def check_actual_outputs(run, rankings, noise_seeds, scales, n_pairs, spec, ks_b
         for model_id, model_maps in rankings.items()
         for seed in noise_seeds
         for maps in model_maps
-        for label in (*labels.by_scale.values(), labels.leak_control)
+        for label in labels.all_labels()
     }
     actual_dir = run.dir / paths.ACTUAL_DIR
     found = {p.relative_to(run.dir).as_posix() for p in actual_dir.rglob("*.parquet")}

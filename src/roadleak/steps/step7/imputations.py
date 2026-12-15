@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -10,9 +9,38 @@ import numpy as np
 from roadleak.imputation import LeakedImputation, _nli
 from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.provenance.lock.verify import DeltaLockClearance
-from roadleak.types import ErasedRegion, ImagePair, apply_shortcut
+from roadleak.types import (
+    ErasedRegion,
+    ImagePair,
+    pixel_lens_image,
+    shortcut_mask,
+    shortcut_pixels,
+)
 
 PLACEBO_COLOR = (0, 255, 0)  # green; only Step 7 code names the placebo colour (docs/experiment.md 5)
+LUMA = (0.299, 0.587, 0.114)  # ITU-R BT.601, the gray of a colour
+# The kinds a delta-lock rule may list (docs/experiment.md 5 placebo leaked part). Each is a patch on the shortcut's
+# own square, alpha-blended with the shortcut's alpha, so only what is blended in differs:
+#   green  solid green, the main condition's placebo up to run-002 and full-gun
+#   gray   the shortcut's own colours turned to their gray (same pattern, no colour)
+#   mean   the photo's own mean colour (the patch loses its texture and gains no new colour)
+#   orth   a solid colour's leaked part minus its projection on the real leaked part (cosine 0 with it), then
+#          size-matched. The colour is green, or blue when the shortcut blends in green itself (the checker): a
+#          colour the shortcut uses, or gray, is on some cells exactly the real leaked part, and nothing would be
+#          left after the projection (docs/extension-runs.md 8).
+PLACEBO_KINDS = ("green", "gray", "mean", "orth")
+# orth refuses a cell where the projection leaves less than this share of green's leaked part: size-matching what
+# is left would scale rounding error up to the real leaked part's size.
+ORTH_MIN_SHARE = 1e-6
+ORTH_COLOR_IF_GREEN_USED = (0, 0, 255)  # blue
+
+
+def orth_color(d) -> tuple[int, int, int]:
+    """The solid colour orth starts from: green, unless the shortcut blends in green itself."""
+    used = {tuple(rgb) for rgb in d.palette} if d.palette else {tuple(d.color)}
+    if d.color2 is not None:
+        used.add(tuple(d.color2))
+    return ORTH_COLOR_IF_GREEN_USED if PLACEBO_COLOR in used and d.pattern != "pixel_lens" else PLACEBO_COLOR
 
 
 class PlaceboRuleError(RuntimeError):
@@ -44,29 +72,83 @@ class ActualImputation(LeakedImputation):
         return z_cf + self.scale * _leak(pair, region, pair.shortcut - pair.clean)
 
 
+def _blended_in(pair: ImagePair) -> tuple[np.ndarray, np.ndarray]:
+    """Flat destination indices and their matching (C,N) blended-in values on [0,1]."""
+    d = pair.descriptor
+    c, h, w = pair.clean.shape
+    if d.pattern == "pixel_lens":
+        idx = np.flatnonzero(shortcut_mask(d, h, w))
+        return idx, pixel_lens_image(pair.clean, d.kernel or ()).reshape(c, -1)[:, idx]
+    idx, values = shortcut_pixels(d, h, w, c)
+    return idx, values / 255.0
+
+
+def placebo_image(pair: ImagePair, kind: str) -> np.ndarray:
+    """Blend the placebo only on the actual support, preserving the actual pattern for gray."""
+    d = pair.descriptor
+    c, h, w = pair.clean.shape
+    if kind == "gray":
+        idx, actual = _blended_in(pair)
+        patch = np.tensordot(np.asarray(LUMA), actual, axes=1)[None, :]
+    else:
+        idx = np.flatnonzero(shortcut_mask(d, h, w))
+        if kind in ("green", "orth"):
+            color = PLACEBO_COLOR if kind == "green" else orth_color(d)
+            patch = np.asarray(color, dtype=np.float64).reshape(c, 1) / 255.0
+        elif kind == "mean":
+            patch = pair.clean.reshape(c, -1).mean(axis=1).reshape(c, 1)
+        else:
+            raise PlaceboRuleError(f"unknown placebo kind {kind!r}; the rule may list {PLACEBO_KINDS}")
+    out = pair.clean.copy()
+    out.reshape(c, -1)[:, idx] = (1 - d.alpha) * pair.clean.reshape(c, -1)[:, idx] + d.alpha * patch
+    return out
+
+
+def placebo_kinds(rule: dict[str, Any]) -> tuple[str, ...]:
+    """The kinds the locked rule lists, first is the one the verdict reads. A rule without `kinds` is green alone."""
+    kinds = tuple(rule.get("kinds", ("green",)))
+    if not kinds or len(set(kinds)) != len(kinds) or set(kinds) - set(PLACEBO_KINDS):
+        raise PlaceboRuleError(f"placebo kinds {list(kinds)} must be distinct members of {PLACEBO_KINDS}")
+    return kinds
+
+
 class PlaceboImputation(LeakedImputation):
-    """z = z_cf + r * L_M(delta_placebo), with r set by the size rule that the delta-lock tag holds."""
+    """z = z_cf + r * L_M(delta_placebo), with r set by the size rule that the delta-lock tag holds.
 
-    label = "placebo"
+    The first kind the rule lists keeps the label "placebo" (the one the verdict reads, and the label runs before
+    kinds existed used); the others are "placebo-<kind>".
+    """
 
-    def __init__(self, clearance: DeltaLockClearance):
+    def __init__(self, clearance: DeltaLockClearance, kind: str | None = None):
         super().__init__(clearance)
         rule = DeltaLockValues(clearance)["placebo_size_rule"]
         if rule.get("measure") != "l2_total_on_erased":
             raise PlaceboRuleError(f"placebo size rule {rule} is not implemented; the team must decide it (DESIGN.md)")
+        kinds = placebo_kinds(rule)
+        self.kind = kinds[0] if kind is None else kind
+        if self.kind not in kinds:
+            raise PlaceboRuleError(f"placebo kind {self.kind!r} is not in the locked rule {list(kinds)}")
+        self.primary = self.kind == kinds[0]
+        self.label = "placebo" if self.primary else f"placebo-{self.kind}"
         self.rule = rule
         self._tally: tuple[int, float, float, float] | None = None  # cells, min r, max r, max |r - 1|
 
     def params(self) -> dict[str, Any]:
-        return {"rule": self.rule, "color": list(PLACEBO_COLOR)}
+        if "kinds" not in self.rule:  # the key runs before kinds existed wrote
+            return {"rule": self.rule, "color": list(PLACEBO_COLOR)}
+        return {"rule": self.rule, "kind": self.kind}
 
     def apply(self, pair: ImagePair, region: ErasedRegion, z_cf: np.ndarray) -> np.ndarray:
-        d = pair.descriptor
-        placebo_image = apply_shortcut(pair.clean, replace(d, color=PLACEBO_COLOR))
         real = _leak(pair, region, pair.shortcut - pair.clean)
-        fake = _leak(pair, region, placebo_image - pair.clean)
-        size = float(np.linalg.norm(fake))
+        fake = _leak(pair, region, placebo_image(pair, self.kind) - pair.clean)
         real_size = float(np.linalg.norm(real))
+        if self.kind == "orth" and real_size > 0:
+            before = float(np.linalg.norm(fake))
+            fake = fake - (float(np.vdot(fake, real)) / real_size**2) * real
+            if float(np.linalg.norm(fake)) < ORTH_MIN_SHARE * before:
+                raise PlaceboRuleError("the orth leaked part is (almost) parallel to the real one, so nothing is "
+                                       "left to size-match")
+        size = float(np.linalg.norm(fake))
         if size == 0:
             if real_size > 0:
                 raise PlaceboRuleError("the placebo leaked part is empty, so it cannot be matched to the real one")

@@ -108,8 +108,9 @@ def generate_rankings(blob, cfg, device, pairs, names, ig_steps, v1):
         for start in range(0, len(pairs), ATTR_BATCH):
             batch = slice(start, start + ATTR_BATCH)
             chunks.append(attribution_maps(
-                model, x[batch], target[batch], name, layer=layer if name == "grad_cam" else None,
+                model, x[batch], target[batch], name, layer=layer,
                 ig_steps=ig_steps, signed=v1["channel_sum"]["main"] == "signed", internal_batch_size=ATTR_BATCH,
+                pair_ids=[pair.id for pair in pairs[batch]], tie_seed=int(v1["tie_seed"]),
             ))
         rankings.append(AttributionMaps(name, np.concatenate(chunks)))
     return rankings

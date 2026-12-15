@@ -1,0 +1,23 @@
+# Campaign inputs approved by the owner in Discord 1582289769797255169 and 1582296620417159269.
+# Each generated run records its exact values in configs/prereg.yaml before prereg-v1.
+alpha: 0.3
+palettes:
+  2: [[255, 96, 33], [1, 160, 223]]
+  4: [[255, 96, 33], [1, 160, 223], [223, 1, 160], [33, 255, 96]]
+  9: [[255, 96, 33], [33, 255, 96], [96, 33, 255], [224, 160, 0], [0, 224, 160], [160, 0, 224], [192, 192, 0], [0, 192, 192], [192, 0, 192]]
+main_models: 4
+main_seed_range: [0, 3]
+min_main_pass: 3
+stage1: [block]
+stage2: [corners, nine, dots]
+geometry:
+  validation_photos: 200
+  k_values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+  ranking_seed: 0
+  rankings: [rows, lattice, block_random, random]
+cam_sets:
+  b1: [integrated_gradients, grad_cam, guided_grad_cam, block_random, random]
+  b2: [integrated_gradients, grad_cam, grad_cam_plus_plus, score_cam, random]
+  b3-layer3: [integrated_gradients, grad_cam_layer3, guided_grad_cam, block_random_layer3, random]
+  b3-layer2: [integrated_gradients, grad_cam_layer2, guided_grad_cam, block_random_layer2, random]
+  b3-multilayer: [integrated_gradients, grad_cam_multilayer, guided_grad_cam, block_random_multilayer, random]

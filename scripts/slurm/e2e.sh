@@ -177,6 +177,14 @@ if ! committed scores/counterfactual/manifest.json; then
     "$out/scores/counterfactual/manifest.json" "$out/provenance"
 fi
 
+# Optional prediction before the lock (docs/generalization-prereg.md 5절): with PREDICT=1 the prediction from Step 5's
+# files is committed here, so the delta-lock tag below holds it. It reads no actual imputation and calls no model.
+if [[ ${PREDICT:-0} == 1 ]] && ! tagged delta-lock && ! committed predictions/prediction.json; then
+  echo "== predict | $(date -Is)"
+  "$PY" -m roadleak.steps.step5_predict --run "$RUN" --data-root "$DATA_DIR"
+  record "$RUN 결과 전 예측 기록 (docs/generalization-prereg.md 5절)" "$out/predictions"
+fi
+
 if ! tagged delta-lock; then
   step step6 step6_run --run "$RUN"
   record "$RUN Step 6 비교 기준 잠금" "$out/lock.json" "$out/provenance"

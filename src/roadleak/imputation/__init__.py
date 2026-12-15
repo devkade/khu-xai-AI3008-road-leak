@@ -113,18 +113,43 @@ def leaked_part_size(pair: ImagePair, idx: np.ndarray, sigma: float) -> float:
     return float(np.linalg.norm(leaked) / noise_norm)
 
 
-def restored_share(pair: ImagePair, idx: np.ndarray, erased_watermark: np.ndarray) -> float:
-    """How much of the erased watermark signal the leaked part puts back, as a share (GLOSSARY: restored share).
+def restored_share(pair: ImagePair, idx: np.ndarray, area_idx: np.ndarray) -> float | None:
+    """Projection of the leaked part onto the erased shortcut signal; scalar only, arrays stay here.
 
-    The projection of L_M(delta) onto delta over the erased watermark pixels (`erased_watermark`, a boolean H*W mask),
-    divided by the squared length of delta there. 1 means the erased watermark came back in full. Scalar only, like
-    `leaked_part_size`: the leaked part itself never leaves this module.
+    `area_idx` contains flat integer indices of the complete shortcut support. None means no shortcut signal
+    was erased or all shortcut pixels were erased, as in docs/generalization-prereg.md.
     """
     c = pair.clean.shape[0]
-    delta = (pair.shortcut - pair.clean).reshape(c, -1)
-    leak = solve(pair.shortcut - pair.clean, np.asarray(idx)).reshape(c, -1)
-    mask = np.asarray(erased_watermark, dtype=bool)
-    return float((leak[:, mask] * delta[:, mask]).sum() / (delta[:, mask] ** 2).sum())
+    i = np.asarray(idx)
+    area = np.asarray(area_idx)
+    on = i[np.isin(i, area)]
+    if on.size == 0 or on.size == np.unique(area).size:
+        return None
+    delta = pair.shortcut - pair.clean
+    leaked = solve(delta, i).reshape(c, -1)[:, on]
+    d = delta.reshape(c, -1)[:, on]
+    length2 = float((d * d).sum())
+    if length2 == 0:
+        return None
+    return float((leaked * d).sum() / length2)
+
+
+def restored_share_batch(pairs: list[ImagePair], idx: np.ndarray, area_idx: np.ndarray) -> list[float | None]:
+    """Restored shares for one fixed erased region across photos; one Quantus solve with all channels.
+
+    Only scalar projections leave the imputation package. This is the model-free geometry preflight.
+    """
+    i, area = np.asarray(idx), np.asarray(area_idx)
+    on = i[np.isin(i, area)]
+    if on.size == 0 or on.size == np.unique(area).size:
+        return [None] * len(pairs)
+    delta = np.stack([p.shortcut - p.clean for p in pairs])
+    n, c, h, w = delta.shape
+    leaked = solve(delta.reshape(n * c, h, w), i).reshape(n, c, -1)[:, :, on]
+    original = delta.reshape(n, c, -1)[:, :, on]
+    length2 = (original * original).sum(axis=(1, 2))
+    projected = (leaked * original).sum(axis=(1, 2))
+    return [float(p / d) if d else None for p, d in zip(projected, length2, strict=True)]
 
 
 def identity_gap(pair: ImagePair, idx: np.ndarray) -> float:

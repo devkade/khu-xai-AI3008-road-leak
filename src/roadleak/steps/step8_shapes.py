@@ -183,7 +183,7 @@ def _geometry_block(shared, task):
             erased = np.zeros(n_pix, bool)
             erased[idx] = True
             inside = erased & area
-            restored = restored_share(pair, idx, inside)
+            restored = restored_share(pair, idx, np.flatnonzero(area))
             kept = neighbours[inside] & ~erased
             share = float((kept & area).sum() / kept.sum()) if kept.any() else float("nan")
             rows.append((k, len(idx), int(inside.sum()), int((erased & ~area).sum()), int((erased & border).sum()),
