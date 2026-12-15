@@ -1,0 +1,7 @@
+{
+  "identity_gap": 8.59772322781005e-16,
+  "impl_compare": "official",
+  "n_pairs": 27,
+  "reference_gap": 8.534984441421756e-08,
+  "zero_leak_gap": 0.0
+}
