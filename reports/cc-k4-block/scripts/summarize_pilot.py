@@ -9,8 +9,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from itertools import pairwise
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import pandas as pd
 
 from roadleak import paths
@@ -80,6 +85,38 @@ def main() -> None:
     curves["exposure"] = [exposure[row.ranking][int(row.k)] for row in curves.itertuples()]
     curves["selected_summary_k"] = curves.k.isin(ks)
     curves.to_csv(tables / "pilot-counterfactual.csv", index=False)
+    figures = report / "figures"
+    figures.mkdir(exist_ok=True)
+    registered_ks = sorted(int(k) for k in v1["ks"])
+    dense_end = registered_ks[-1]
+    for left, right in pairwise(registered_ks):
+        if right - left > 1:
+            dense_end = left
+            break
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), sharey=True)
+    for ax, end, title in zip(axes, (registered_ks[-1], dense_end),
+                              ("All registered k", "Dense-grid detail"), strict=True):
+        ax.axhspan(*WINDOW, color="#777777", alpha=0.08)
+        for k in ks:
+            ax.axvspan(k - 0.5, k + 0.5, color="#228833", alpha=0.12)
+        for method in v1["methods"]:
+            curve = curves[curves.ranking.eq(method)]
+            ax.plot(curve.k, curve.p_correct, marker="o", markersize=2.5,
+                    linestyle="--" if method == "random" else "-", label=method)
+        ax.set(xlim=(0, end + 1), ylim=(0, 1.03), xlabel="Erased image pixels (%)", title=title)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(alpha=0.2)
+    axes[0].set_ylabel("Pilot mean counterfactual P(target class)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.90), ncol=3, frameon=False)
+    fig.suptitle(f"{run.name}: {len(ks)} selected k < required {minimum}")
+    fig.text(0.5, 0.025, f"Validation n={len(maps['photo_ids'])}; alpha={result['alpha']}; "
+             "one pilot model; counterfactual only. Green: selected summary k.\n"
+             "No main-model or actual-imputation result is shown.", ha="center", fontsize=9)
+    fig.subplots_adjust(top=0.70, bottom=0.23, left=0.08, right=0.98, wspace=0.12)
+    for extension in ("png", "pdf"):
+        fig.savefig(figures / f"pilot-counterfactual.{extension}", dpi=200, bbox_inches="tight")
+    plt.close(fig)
     note = (f"# {run.name}: 파일럿에서 중단\n\n"
             f"**설계 미충족.** α {result['alpha']} 파일럿의 gate는 {result['pilot_gate']:.4f}였지만, "
             f"summary range는 {result['summary_k_count']}개 k로 최소 {minimum}개보다 적었습니다.\n\n"
