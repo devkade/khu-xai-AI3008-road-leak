@@ -1,0 +1,5 @@
+{
+  "delta-lock": "runs/cc-k2-block/delta-lock",
+  "prereg-v1": "runs/cc-k2-block/prereg-v1",
+  "prereg-v2": "runs/cc-k2-block/prereg-v2"
+}
