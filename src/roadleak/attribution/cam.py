@@ -1,11 +1,11 @@
-"""Auxiliary CAMs and spatially matched controls; all resizing is nearest-neighbour.
+"""Auxiliary CAMs and spatial controls; final ranking maps use nearest-neighbour resizing.
 
 Grad-CAM++ uses Eq. 19's first-gradient powers for a piecewise-linear logit
 head (Chattopadhay et al., https://arxiv.org/abs/1710.11063), as implemented by
 https://github.com/jacobgil/pytorch-grad-cam/blob/master/pytorch_grad_cam/grad_cam_plusplus.py.
 Score-CAM uses selected *logits*, softmax across channels, and spatial min/max
-activation masks, following that project's score_cam.py. Unlike its full
-N*C image expansion, masked model inputs here never exceed 32 images.
+activation masks resized bilinearly (align_corners=True), as in that project's
+score_cam.py. Masked forward batches never exceed 32 images.
 Both methods ReLU the channel-weighted sum, then spatially normalize to [0,1];
 constant maps become zero. No absolute channel reduction applies to these CAMs.
 """
@@ -52,7 +52,8 @@ def score_cam(model, x, target, layer):
         for image, channels, label in zip(x, activation, target, strict=True):
             scores = []
             for start in range(0, len(channels), 32):
-                masks = F.interpolate(channels[start:start + 32, None], size=x.shape[-2:], mode="nearest")
+                masks = F.interpolate(channels[start:start + 32, None], size=x.shape[-2:],
+                                      mode="bilinear", align_corners=True)
                 masks = normalize_map(masks)
                 logits = model(image[None] * masks)
                 scores.append(logits[:, int(label)])

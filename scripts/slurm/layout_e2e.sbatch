@@ -52,7 +52,7 @@ if ! git cat-file -e "refs/tags/runs/$RUN/prereg-v1" 2>/dev/null; then
   git add configs/prereg.yaml
   git diff --cached --quiet || git commit -q -m "$RUN 설정: 배치 $LAYOUT, α ${ALPHA:-0.3}, 색 ${COLORS:-solid}, CAM ${CAM_SET:-base}, 모델 ${MAIN_MODELS:-4}개"
 fi
-if [[ -z ${REUSE_RUN:-} ]] && ! git cat-file -e "HEAD:out/$RUN/models/gate.json" 2>/dev/null; then
+if [[ -z ${REUSE_RUN:-} && ${SKIP_GATE_PILOT:-0} != 1 ]] && ! git cat-file -e "HEAD:out/$RUN/models/gate.json" 2>/dev/null; then
   GATE_PILOT_SEEDS="0 1" GATE_PILOT_ONLY=1 bash scripts/slurm/e2e.sh
   verdict=$("$PY" - "$RUN" "$(dirname "$CHECKPOINTS")/logs" <<'EOF'
 import json, sys
