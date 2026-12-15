@@ -24,6 +24,7 @@ ROAD가 설명 방법(attribution method)을 올바르게 비교하는지 확인
 2. 사전 방향 가설은 색이 많아질수록 R이 0에 가까워진다는 것입니다. 학습 전 계산이 이 방향과 달라도 그대로 기록하며, 색을 다시 고르지 않습니다. 기하 ranking의 결과를 아직 만들지 않은 학습 모델의 attribution map 결과로 부르지 않습니다. **(제안)**
 3. 각 실제 run은 Step 5 뒤 `step5_predict`로 gate를 통과한 main 모델 전부, 대상 class test 1,000장 전부, 고정한 summary range에서 R과 counterfactual 정답 class 확률을 계산합니다. 기울기와 절편은 [#83](https://github.com/devkade/khu-xai-AI3008-road-leak/issues/83)의 값을 그대로 읽고 다시 맞추지 않습니다. **(제안)**
 4. method별 response와 기존 ROAD의 정답 class 확률, 반전 예상 쌍을 `predictions/prediction.json`으로 커밋한 뒤 Step 6에서 잠급니다. 확률 기준 반전 예측과 정답률 기준 order margin은 서로 다른 값으로 보고합니다. **(제안)**
+5. 고정한 예측과 실제 확률을 비교해 여유 대비 response의 평균 절대 오차, method 순서의 Spearman, 확률 기준 반전 쌍의 일치를 보고합니다. 기준은 각 run의 잠금에 포함된 예측 파일에서 읽습니다. 여유가 0인 method는 오차를 정의할 수 없다고 적고 평균에서 조용히 빼지 않습니다. 이 비교는 Step 9의 정답률·Holm 판정과 구분합니다. **(제안)**
 
 ## B. CAM 계열
 
@@ -37,7 +38,7 @@ B는 `ext-alpha03`의 main 모델과 negative control model을 전부 재사용�
 | B2 | Grad-CAM, Grad-CAM++, Score-CAM | IG, random |
 | B3 | layer4·3·2, 여러 층 평균과 각 해상도의 블록 random | IG, Guided Grad-CAM, random |
 
-B1은 네 ranking으로 모양·자리 대비를 만듭니다. GC와 블록 random은 거친 맵, Guided GC와 random은 픽셀 맵입니다. 학습된 자리 쪽은 GC·Guided GC이고 무작위 자리 쪽은 블록 random·random입니다. response와 R에 대해 모양 대비, 자리 대비, 상호작용을 각각 냅니다. k와 noise seed를 먼저 평균하고 모델과 공통 image pair를 독립으로 다시 뽑는 기존 bootstrap으로 구간을 계산합니다. 어느 대비도 사후에 고르지 않습니다. **(제안)**
+B1은 네 ranking으로 모양·자리 대비를 만듭니다. GC와 블록 random은 거친 맵, Guided GC와 random은 픽셀 맵입니다. 학습된 자리 쪽은 GC·Guided GC이고 무작위 자리 쪽은 블록 random·random입니다. 같은 고정 구간에서 구한 response에 대해 모양 대비, 자리 대비, 상호작용을 각각 냅니다. k와 noise seed를 먼저 평균하고 모델과 공통 image pair를 독립으로 다시 뽑는 기존 bootstrap으로 구간을 계산합니다. R은 등록한 method별 집계점으로 함께 표시하며, 집계점에서 신뢰구간을 만들지 않습니다. 어느 대비도 사후에 고르지 않습니다. **(제안)**
 
 이것은 네 ranking 구성 사이의 대비입니다. Guided GC가 GC와 정확히 같은 칸을 같은 비율로 지운다는 뜻은 아닙니다. 따라서 유의한 대비를 모양 또는 자리만의 인과 효과라고 단정하지 않습니다. B1의 모양 대비 구간이 0을 덮지 않으면 B3를 먼저 실행합니다. B2는 예정대로 진행합니다. **(해석·제안)**
 

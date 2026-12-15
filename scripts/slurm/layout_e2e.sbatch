@@ -30,6 +30,10 @@ mkdir -p "$MPLCONFIGDIR" "$TMPDIR" "$TORCH_HOME" "$CHECKPOINTS" "$STORAGE/logs"
 echo "== wrapper | host $(hostname) | job ${SLURM_JOB_ID:-none} | run $RUN | layout $LAYOUT | CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset} | $(date -Is)"
 
 cited=/data/mouseku/xai-lane/models/ext-alpha03
+if [[ -n ${REUSE_RUN:-} ]]; then
+  : "${CITED_CHECKPOINTS:?a reused run needs its cited checkpoint directory}"
+  cited=$(dirname "$CITED_CHECKPOINTS")
+fi
 for model in negative_control-100 negative_control-101 negative_control-102 negative_control-103 pilot-202; do
   [[ -d $CHECKPOINTS/$model ]] || cp -a "$cited/checkpoints/$model" "$CHECKPOINTS/$model"
   [[ -d $STORAGE/logs/$model || ! -d $cited/logs/$model ]] || cp -a "$cited/logs/$model" "$STORAGE/logs/$model"

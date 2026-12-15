@@ -143,3 +143,58 @@ def test_manifest_checks_current_exact_bytes_and_extra_shards(tmp_path):
     (root / "extra.parquet").write_bytes(b"extra")
     with pytest.raises(ValueError, match="manifest"):
         report.validate_manifest(tmp_path, "actual", manifest)
+
+
+def forecast_example():
+    metrics = [{"ranking": name, "CF_prob": {"estimate": cf}, "actual_prob": {"estimate": act}}
+               for name, cf, act in (("a", 0.2, 0.8), ("b", 0.4, 0.7))]
+    prediction = {"methods": {
+        "a": {"p_counterfactual": 0.2, "response_over_room": 0.75, "p_actual": 0.8},
+        "b": {"p_counterfactual": 0.4, "response_over_room": 0.5, "p_actual": 0.7}},
+        "relation": {"max_mean_error": 0.1, "min_spearman": 0.8},
+        "predicted_reversed_pairs": ["a|b"]}
+    return metrics, prediction
+
+
+def test_frozen_forecast_comparison_uses_probabilities_and_registered_thresholds():
+    result = report.compare_predictions(*forecast_example())
+    assert result["mean_absolute_ratio_error"] == pytest.approx(0)
+    assert result["spearman"] == pytest.approx(1)
+    assert result["actual_reversed_pairs"] == ["a|b"]
+    assert result["all_thresholds_met"]
+
+
+def test_forecast_error_order_and_reversals_can_all_fail_without_refitting():
+    metrics, prediction = forecast_example()
+    prediction["methods"]["a"].update(response_over_room=0.65, p_actual=0.72)
+    prediction["methods"]["b"].update(response_over_room=0.7, p_actual=0.82)
+    prediction["predicted_reversed_pairs"] = []
+    result = report.compare_predictions(metrics, prediction)
+    assert result["mean_absolute_ratio_error"] == pytest.approx(0.15)
+    assert result["spearman"] == pytest.approx(-1)
+    assert not any(result["checks"].values())
+
+
+def test_zero_room_is_undefined_instead_of_silently_dropping_a_method():
+    metrics, prediction = forecast_example()
+    metrics[0]["CF_prob"]["estimate"] = 1.0
+    prediction["methods"]["a"]["p_counterfactual"] = 1.0
+    result = report.compare_predictions(metrics, prediction)
+    assert result["undefined_room_methods"] == ["a"]
+    assert result["mean_absolute_ratio_error"] is None
+    assert not result["all_thresholds_met"]
+
+
+def test_constant_probability_order_is_undefined():
+    metrics, prediction = forecast_example()
+    metrics[1]["actual_prob"]["estimate"] = 0.8
+    result = report.compare_predictions(metrics, prediction)
+    assert result["spearman"] is None
+    assert not result["checks"]["order"]
+
+
+def test_forecast_comparison_refuses_a_different_counterfactual_input():
+    metrics, prediction = forecast_example()
+    metrics[0]["CF_prob"]["estimate"] += 0.01
+    with pytest.raises(ValueError, match="CF mean"):
+        report.compare_predictions(metrics, prediction)

@@ -26,6 +26,7 @@ from roadleak.provenance.gitio import show
 from roadleak.provenance.lock.read import DeltaLockValues
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.scoring.collect import actual_labels
+from roadleak.steps.step5_predict import reversed_pairs
 from roadleak.steps.step6_run import registered_run
 from roadleak.types import sha_bytes
 
@@ -44,6 +45,7 @@ NOTES = [
     "B1 contrasts describe this method family; guided Grad-CAM does not exactly preserve Grad-CAM erased pixels, so these are not pure causal effects of granularity or learning.",
     "All intervals are 95% percentile crossed model/image-pair bootstrap intervals, with the registered draw count and seed; contrasts share draws within each run.",
     "GC-IG reversal judgment is descriptive and unadjusted for multiple comparisons; uncertain CF order receives no reversal judgment.",
+    "Prediction errors, rank agreement and probability reversals use the frozen relation and its thresholds without refitting; calibration GC/IG baselines are not independent new validation.",
 ]
 
 
@@ -207,6 +209,44 @@ def load_scores(run, directory, locked, clearance, v1, rankings, actual, manifes
     return pd.concat(frames, ignore_index=True), [model.id for model in models]
 
 
+def compare_predictions(metrics, prediction):
+    """Compare frozen forecasts with observed probabilities, without refitting the relation."""
+    observed = {row["ranking"]: row for row in metrics}
+    names = sorted(prediction["methods"])
+    rows, undefined = [], []
+    before, after, predicted = {}, {}, {}
+    for name in names:
+        frozen = prediction["methods"][name]
+        cf = observed[name]["CF_prob"]["estimate"]
+        act = observed[name]["actual_prob"]["estimate"]
+        if not np.isclose(cf, frozen["p_counterfactual"], rtol=0, atol=1e-12):
+            raise ValueError(f"{name}: observed CF mean differs from the registered forecast inputs")
+        room = 1 - cf
+        ratio = (act - cf) / room if room > 0 else None
+        error = abs(ratio - frozen["response_over_room"]) if ratio is not None else None
+        if ratio is None:
+            undefined.append(name)
+        before[name], after[name], predicted[name] = cf, act, frozen["p_actual"]
+        rows.append({"ranking": name, "predicted_p_actual": frozen["p_actual"], "observed_p_actual": act,
+                     "predicted_response_over_room": frozen["response_over_room"],
+                     "observed_response_over_room": ratio, "absolute_ratio_error": error})
+    mean_error = None if undefined else float(np.mean([row["absolute_ratio_error"] for row in rows]))
+    predicted_ranks = pd.Series(predicted).rank()
+    actual_ranks = pd.Series(after).rank()
+    correlation = float(predicted_ranks.corr(actual_ranks)) if (
+        predicted_ranks.nunique() > 1 and actual_ranks.nunique() > 1) else None
+    actual_reversed = reversed_pairs(before, after)
+    relation = prediction["relation"]
+    checks = {"magnitude": mean_error is not None and mean_error <= relation["max_mean_error"],
+              "order": correlation is not None and correlation >= relation["min_spearman"],
+              "reversals": sorted(prediction["predicted_reversed_pairs"]) == actual_reversed}
+    return {"scope": "descriptive checks of the frozen relation; Step 9 and its verdict are unchanged",
+            "mean_absolute_ratio_error": mean_error, "spearman": correlation,
+            "undefined_room_methods": undefined, "actual_reversed_pairs": actual_reversed,
+            "predicted_reversed_pairs": prediction["predicted_reversed_pairs"],
+            "thresholds": relation, "checks": checks, "all_thresholds_met": all(checks.values()), "methods": rows}
+
+
 def analyze(label, repo, directory):
     directory = directory.resolve()
     if directory.parent.name != "out":
@@ -247,6 +287,7 @@ def analyze(label, repo, directory):
         row["R_status"] = "registered aggregate point; no CI" if method is not None else "not registered for random ranking"
         if row["R"] is not None and not np.isfinite(row["R"]):
             raise ValueError("registered R is not finite")
+    result["prediction_comparison"] = compare_predictions(result["metrics"], prediction)
     return dict(label=label, run=run.name, registration_repo=str(run.repo), artifact_dir=str(directory),
                 lock_commit=clearance.lock_commit, summary_range_ks=list(locked.summary_range_ks),
                 models=models, n_image_pairs=len(photos), noise_seeds=[2, 3], actual_label=actual,
@@ -266,9 +307,10 @@ def write_report(results, output):
     output.mkdir(parents=True, exist_ok=True)
     payload = {"analysis": "supplementary checker/CAM", "notes": NOTES, "runs": results}
     (output / "report.json").write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
-    metrics, contrasts, orders = [], [], []
+    metrics, contrasts, orders, forecasts = [], [], [], []
     paired_means = []
     for result in results:
+        forecasts.extend(dict(run=result["label"], **row) for row in result["prediction_comparison"]["methods"])
         paired_means.extend(dict(run=result["label"], **row) for row in result["paired_means"])
         for row in result["metrics"]:
             for metric in ("CF_prob", "actual_prob", "common_window_response", "ROADcf", "ROADact"):
@@ -288,6 +330,7 @@ def write_report(results, output):
                            "judgment": order["judgment"]})
     _csv(output / "metrics.csv", metrics)
     _csv(output / "contrasts.csv", contrasts)
+    _csv(output / "predictions.csv", forecasts)
     _csv(output / "order.csv", orders)
     _csv(output / "paired-means.csv", paired_means)
     plot_report(results, output)
