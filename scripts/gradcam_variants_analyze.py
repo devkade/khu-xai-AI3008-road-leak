@@ -415,23 +415,29 @@ def plot_fig1_2x2_ablation(
     fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.7), dpi=200)
 
     four = [
-        ("gc_l4_nearest_norelu", "near, noReLU\n(Repo default)", "#64748b", "--"),
-        ("gc_l4_nearest_relu", "near, ReLU", "#94a3b8", ":"),
-        ("gc_l4_bilinear_norelu", "bilin, noReLU", "#2563eb", "-."),
-        ("gc_l4_bilinear_relu", "bilin, ReLU\n(Paper std)", "#dc2626", "-"),
+        ("gc_l4_nearest_norelu", "near\nnoReLU*", "#64748b", "--"),
+        ("gc_l4_nearest_relu", "near\nReLU", "#94a3b8", ":"),
+        ("gc_l4_bilinear_norelu", "bilin\nnoReLU", "#2563eb", "-."),
+        ("gc_l4_bilinear_relu", "bilin\nReLU (std)", "#dc2626", "-"),
     ]
 
-    # Panel A: k=4..20에서의 boundary tie rate & kept neighbor share
+    # Panel A: k=4..20에서의 kept neighbor share (nearest 톱니파 동점 깨기 vs bilinear 단조 감소)
     ax = axes[0]
-    for rk, lbl, col, ls in four:
+    legend_names = {
+        "gc_l4_nearest_norelu": "near, noReLU (Repo)",
+        "gc_l4_nearest_relu": "near, ReLU",
+        "gc_l4_bilinear_norelu": "bilin, noReLU",
+        "gc_l4_bilinear_relu": "bilin, ReLU (Paper std)",
+    }
+    for rk, _lbl, col, ls in four:
         sub = curves[(curves["ranking"] == rk) & (curves["k"] <= 20)].sort_values("k")
-        ax.plot(sub["k"], sub["all_kept_nbr_share"] * 100.0, label=lbl.replace("\n", " "), color=col, ls=ls, lw=2.1)
+        ax.plot(sub["k"], sub["all_kept_nbr_share"] * 100.0, label=legend_names[rk], color=col, ls=ls, lw=2.1)
     sub_ig = curves[(curves["ranking"] == "integrated_gradients") & (curves["k"] <= 20)].sort_values("k")
-    ax.plot(sub_ig["k"], sub_ig["all_kept_nbr_share"] * 100.0, label="IG (pixel ref)", color="#0f766e", ls="-", lw=1.6, alpha=0.8)
+    ax.plot(sub_ig["k"], sub_ig["all_kept_nbr_share"] * 100.0, label="IG (pixel ref)", color="#0f766e", ls="-", lw=1.7, alpha=0.85)
     ax.set_title("A. Mask Fragmentation (Kept 8-Neighbor %)")
     ax.set_xlabel("Erased percentage k (%)")
     ax.set_ylabel("Kept NLI-weighted neighbors (%)")
-    ax.legend(loc="lower right", frameon=True, framealpha=0.92)
+    ax.legend(loc="center right", bbox_to_anchor=(0.99, 0.62), frameon=True, framealpha=0.94, fontsize=8.0)
 
     # Panel B: Leakage response (ΔP, 95% CI) in summary range [4..20]
     ax = axes[1]
@@ -443,12 +449,13 @@ def plot_fig1_2x2_ablation(
     lo = [(s_map.loc[r, "resp_prob"] - s_map.loc[r, "resp_prob_ci95_lo"]) * 100.0 for r in order_b]
     hi = [(s_map.loc[r, "resp_prob_ci95_hi"] - s_map.loc[r, "resp_prob"]) * 100.0 for r in order_b]
     x_pos = np.arange(len(order_b))
-    bars = ax.bar(x_pos, ys, color=colors_b, width=0.62, edgecolor="#1f2937", linewidth=0.7)
+    bars = ax.bar(x_pos, ys, color=colors_b, width=0.60, edgecolor="#1f2937", linewidth=0.7)
     ax.errorbar(x_pos, ys, yerr=[lo, hi], fmt="none", ecolor="#111827", capsize=3.5, lw=1.3)
-    for b, val in zip(bars, ys, strict=True):
-        ax.text(b.get_x() + b.get_width() / 2.0, val + 1.4, f"+{val:.1f}%p", ha="center", va="bottom", fontsize=8.2)
+    for b, val, err_h in zip(bars, ys, hi, strict=True):
+        ax.text(b.get_x() + b.get_width() / 2.0, val + err_h + 1.1, f"+{val:.1f}%p", ha="center", va="bottom", fontsize=8.0)
+    ax.set_ylim(0.0, max(v + h for v, h in zip(ys, hi, strict=True)) + 6.5)
     ax.set_xticks(x_pos)
-    ax.set_xticklabels(labels_b, fontsize=8)
+    ax.set_xticklabels(labels_b, fontsize=8.2)
     ax.set_title("B. Leakage Response ΔP (k=4..20%, 95% CI)")
     ax.set_ylabel("Actual − Counterfactual P(cat) (%p)")
     ax.axhline(0.0, color="#111827", lw=0.8)
@@ -486,7 +493,7 @@ def plot_fig1_2x2_ablation(
     ax.set_xlim(left, xmax)
     ax.axvspan(left, 0.0, color="#fee2e2", alpha=0.35, zorder=0)
     ax.set_yticks(y_idx)
-    ax.set_yticklabels([x[1].replace("\n", " ") for x in four], fontsize=8.5)
+    ax.set_yticklabels([legend_names[x[0]] for x in four], fontsize=8.5)
     ax.invert_yaxis()
     ax.set_title("C. Actual Order Margin (< 0 = Reversed)")
     ax.set_xlabel("Order margin (%p, 95% CI)")
@@ -571,17 +578,42 @@ def plot_fig2_granularity_ladder(summary_sr: pd.DataFrame, out_path: Path) -> No
     ax.set_xlabel("Kept 8-neighbor share on erased pixels (%, k=4..20%)")
     ax.set_ylabel("Leakage response ΔP (%p, 95% CI)")
 
-    # Panel B: Counterfactual vs Actual ROAD accuracy slope chart
+    # Panel B: Counterfactual vs Actual ROAD accuracy slope chart (라벨 겹침 자동 분산 배치)
     ax = axes[1]
-    for rk, lbl, col in ladder:
-        cf_v = float(s_map.loc[rk, "cf_acc"]) * 100.0
-        act_v = float(s_map.loc[rk, "act_acc"]) * 100.0
-        lw = 2.6 if rk in ("gc_l4_bilinear_relu", "guided_grad_cam", "integrated_gradients", "saliency") else 1.5
-        ax.plot([0, 1], [cf_v, act_v], color=col, lw=lw, marker="o", markersize=6.5)
-        ax.text(-0.04, cf_v, f"{lbl.replace(chr(10), ' ')}  {cf_v:.1f}%", ha="right", va="center", fontsize=8.3, color=col)
-        ax.text(1.04, act_v, f"{act_v:.1f}%  {lbl.replace(chr(10), ' ')}", ha="left", va="center", fontsize=8.3, color=col)
 
-    ax.set_xlim(-0.52, 1.52)
+    def _spread_y(vals: list[float], min_gap: float = 4.2) -> list[float]:
+        order = np.argsort(vals)
+        placed = list(vals)
+        for pos_i in range(1, len(order)):
+            prev_idx = int(order[pos_i - 1])
+            curr_idx = int(order[pos_i])
+            if placed[curr_idx] - placed[prev_idx] < min_gap:
+                placed[curr_idx] = placed[prev_idx] + min_gap
+        # 전체 중심이 크게 밀리지 않도록 보정
+        shift = float(np.mean(vals) - np.mean(placed))
+        return [y + shift for y in placed]
+
+    cf_vals = [float(s_map.loc[rk, "cf_acc"]) * 100.0 for rk, _, _ in ladder]
+    act_vals = [float(s_map.loc[rk, "act_acc"]) * 100.0 for rk, _, _ in ladder]
+    cf_y_lbl = _spread_y(cf_vals, min_gap=4.5)
+    act_y_lbl = _spread_y(act_vals, min_gap=4.5)
+
+    for i, (rk, lbl, col) in enumerate(ladder):
+        cf_v = cf_vals[i]
+        act_v = act_vals[i]
+        clean_lbl = lbl.replace("\n", " ")
+        lw = 2.6 if rk in ("gc_l4_bilinear_relu", "guided_grad_cam", "integrated_gradients", "saliency") else 1.5
+        ax.plot([0, 1], [cf_v, act_v], color=col, lw=lw, marker="o", markersize=6.5, zorder=3)
+        # 겹침 보정으로 이동한 라벨은 얇은 점선으로 점과 연결
+        if abs(cf_y_lbl[i] - cf_v) > 0.6:
+            ax.plot([-0.08, -0.01], [cf_y_lbl[i], cf_v], color=col, lw=0.7, ls=":", alpha=0.7)
+        if abs(act_y_lbl[i] - act_v) > 0.6:
+            ax.plot([1.01, 1.08], [act_v, act_y_lbl[i]], color=col, lw=0.7, ls=":", alpha=0.7)
+        ax.text(-0.09, cf_y_lbl[i], f"{clean_lbl}  {cf_v:.1f}%", ha="right", va="center", fontsize=8.2, color=col)
+        ax.text(1.09, act_y_lbl[i], f"{act_v:.1f}%  {clean_lbl}", ha="left", va="center", fontsize=8.2, color=col)
+
+    ax.set_xlim(-0.68, 1.68)
+    ax.set_ylim(0.0, 96.0)
     ax.set_xticks([0, 1])
     ax.set_xticklabels(["Counterfactual\n(leak-free)", "Actual ROAD\n(NLI σ=0.01)"], fontsize=9.5, fontweight="bold")
     ax.set_ylabel("ROAD accuracy score (%, lower = more faithful)")
@@ -616,11 +648,13 @@ def plot_fig3_reversal_forest(pairs_sr: pd.DataFrame, out_path: Path) -> None:
             rev = bool(row["reversed_holm6"])
 
             if not certain:
-                col, tag = "#9ca3af", "uncertain"
+                col, tag = "#9ca3af", "CF-tie (uncertain)"
             elif rev:
                 col, tag = "#dc2626", "REVERSED"
             elif hi < 0.0:
                 col, tag = "#f97316", "rev (raw 95%)"
+            elif lo <= 0.0:
+                col, tag = "#6366f1", "0-crossing (tie)"
             else:
                 col, tag = "#2563eb", "preserved"
 
@@ -634,11 +668,11 @@ def plot_fig3_reversal_forest(pairs_sr: pd.DataFrame, out_path: Path) -> None:
                 lw=2.1,
                 markersize=6.8,
             )
-            ax.text(hi + 0.4, i, f"{m:+.1f}%p ({tag})", va="center", ha="left", fontsize=8.1, color=col)
+            ax.text(hi + 0.6, i, f"{m:+.1f}%p ({tag})", va="center", ha="left", fontsize=8.0, color=col)
 
         ax.axvline(0.0, color="#111827", lw=1.1, ls="--")
         xmin, xmax = ax.get_xlim()
-        ax.set_xlim(min(xmin - 1.5, -12.0), max(xmax + 8.5, 16.0))
+        ax.set_xlim(min(xmin - 1.5, -12.0), max(xmax + 16.0, 24.0))
         ax.axvspan(ax.get_xlim()[0], 0.0, color="#fee2e2", alpha=0.30, zorder=0)
         ax.set_title(title)
         ax.set_xlabel("Actual ROAD order margin (%p, 95% CI; < 0 = reversed)")
