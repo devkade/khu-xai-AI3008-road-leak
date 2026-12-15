@@ -1,0 +1,84 @@
+{
+  "intervals": [
+    {
+      "certain": true,
+      "ci": [
+        0.068,
+        0.08616
+      ],
+      "diff": 0.07680000000000001,
+      "methods": [
+        "grad_cam",
+        "guided_backprop"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.43536,
+        -0.38776
+      ],
+      "diff": -0.41159999999999997,
+      "methods": [
+        "grad_cam",
+        "integrated_gradients"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.43000000000000005,
+        -0.39024000000000003
+      ],
+      "diff": -0.4104,
+      "methods": [
+        "grad_cam",
+        "saliency"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.5112,
+        -0.46520000000000006
+      ],
+      "diff": -0.4884,
+      "methods": [
+        "guided_backprop",
+        "integrated_gradients"
+      ]
+    },
+    {
+      "certain": true,
+      "ci": [
+        -0.508402,
+        -0.46536
+      ],
+      "diff": -0.4872,
+      "methods": [
+        "guided_backprop",
+        "saliency"
+      ]
+    },
+    {
+      "certain": false,
+      "ci": [
+        -0.02352,
+        0.026
+      ],
+      "diff": 0.0011999999999999992,
+      "methods": [
+        "integrated_gradients",
+        "saliency"
+      ]
+    }
+  ],
+  "n_certain": 5,
+  "road_scores": {
+    "grad_cam": 0.16856000000000002,
+    "guided_backprop": 0.09176000000000001,
+    "integrated_gradients": 0.58016,
+    "random": 0.9978400000000001,
+    "saliency": 0.57896
+  }
+}
