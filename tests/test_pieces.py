@@ -100,7 +100,8 @@ def test_border_pixels_touch_the_photo_outside_the_pieces():
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_the_layout_prereg_carries_the_pieces_and_keeps_the_rest_of_the_base(name):
+@pytest.mark.parametrize("block_style", [False, True])
+def test_the_layout_prereg_carries_the_pieces_and_keeps_the_rest_of_the_base(name, block_style, tmp_path):
     import subprocess
     import sys
     from pathlib import Path
@@ -108,9 +109,14 @@ def test_the_layout_prereg_carries_the_pieces_and_keeps_the_rest_of_the_base(nam
     import yaml
 
     root = Path(__file__).resolve().parents[1]
-    text = subprocess.run([sys.executable, str(root / "scripts/layout_prereg.py"), name, "--base", str(root / "configs/prereg.yaml")],
+    base = yaml.safe_load((root / "configs/prereg.yaml").read_text())
+    source = root / "configs/prereg.yaml"
+    if block_style:
+        source = tmp_path / "prereg-v2.yaml"
+        source.write_text(yaml.safe_dump(base, sort_keys=True))
+    text = subprocess.run([sys.executable, str(root / "scripts/layout_prereg.py"), name, "--base", str(source)],
                           check=True, capture_output=True, text=True).stdout
-    config, base = yaml.safe_load(text), yaml.safe_load((root / "configs/prereg.yaml").read_text())
+    config = yaml.safe_load(text)
     assert watermark_pieces(config["watermark"]["value"]) == layouts.LAYOUTS[name]()
     assert config["alpha_candidates"]["value"] == [0.3] and config["n_main_models"]["value"] == 4
     overridden = {"watermark", "alpha_candidates", "n_main_models", "n_pilot_models", "min_main_pass", "train_seeds",
