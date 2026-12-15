@@ -112,6 +112,7 @@ def main() -> None:
     fig.suptitle(f"{run.name}: {len(ks)} selected k < required {minimum}")
     fig.text(0.5, 0.025, f"Validation n={len(maps['photo_ids'])}; alpha={result['alpha']}; "
              "one pilot model; counterfactual only. Green: selected summary k.\n"
+             f"Selection: at least {v1['min_methods']} non-random methods exposed and P(target) in {WINDOW}.\n"
              "No main-model or actual-imputation result is shown.", ha="center", fontsize=9)
     fig.subplots_adjust(top=0.70, bottom=0.23, left=0.08, right=0.98, wspace=0.12)
     for extension in ("png", "pdf"):
