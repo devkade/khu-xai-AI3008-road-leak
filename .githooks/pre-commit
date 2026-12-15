@@ -10,5 +10,5 @@ unset $(git rev-parse --local-env-vars)
 uv run ruff check .
 # The tests read code, configs and scripts, never the repository's out/, reports/, docs/ or Markdown files.
 if grep -qvE '^$|^(out|reports|docs)/|\.md$' <<<"$staged"; then
-  uv run pytest -q
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run pytest -q
 fi

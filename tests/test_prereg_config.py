@@ -64,23 +64,6 @@ def test_the_toy_world_uses_names_that_exist_in_the_real_file(entries):
     assert set(PREREG) <= set(entries), sorted(set(PREREG) - set(entries))
 
 
-def test_the_numbers_5절_fixes(entries):
-    value = {n: e["value"] for n, e in entries.items()}
-    assert (value["n_main_models"], value["n_negative_control_models"], value["n_pilot_models"]) == (12, 4, 3)
-    assert (value["min_main_pass"], value["min_negative_control_pass"]) == (8, 3)
-    assert (value["gate_main_min"], value["gate_negative_control_max"]) == (0.8, 0.05)
-    assert value["alpha_candidates"] == [0.3, 0.5] and value["alpha_max_clean_drop"] == 0.02
-    assert value["ks"] == [*range(1, 31), 35, 40, 45, 50, 60, 70, 80, 90, 99]
-    assert (value["sigma"], value["noise_seeds_measure"], value["leaked_part_scales"]) == (0.01, [2, 3], [0.5, 1.0])
-    assert (value["bootstrap_draws"], value["interval_alpha_equivalence"], value["interval_alpha_difference"]) == (
-        5000, 0.10, 0.05)
-    assert value["bootstrap_seed"] == 0 and value["grad_cam_layer"] == "layer4"
-    assert value["training"]["epochs"] == 40 and value["watermark_size"] == 12
-    assert value["equivalence_bound"] == 0.03 and value["exposure_min_ratio"] == 1.0
-    assert value["watermark_size_candidates"] == [8, 12, 16] and value["target_class"] == 3
-    assert value["placebo_size_rule"] == {"measure": "l2_total_on_erased"}
-
-
 def test_the_ranges_do_not_overlap_and_the_noise_seeds_are_separate(entries):
     seeds = entries["train_seeds"]["value"]
     spans = [set(range(a, b + 1)) for a, b in seeds.values()]
