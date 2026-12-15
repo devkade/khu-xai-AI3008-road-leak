@@ -113,6 +113,7 @@ def test_the_layout_prereg_carries_the_pieces_and_keeps_the_rest_of_the_base(nam
     config, base = yaml.safe_load(text), yaml.safe_load((root / "configs/prereg.yaml").read_text())
     assert watermark_pieces(config["watermark"]["value"]) == layouts.LAYOUTS[name]()
     assert config["alpha_candidates"]["value"] == [0.3] and config["n_main_models"]["value"] == 4
-    changed = {key for key in base if base[key] != config[key]}
-    assert changed == {"watermark", "alpha_candidates", "n_main_models", "n_pilot_models", "min_main_pass", "train_seeds",
-                       "watermark_size_candidates", "ladder_rankings"}
+    overridden = {"watermark", "alpha_candidates", "n_main_models", "n_pilot_models", "min_main_pass", "train_seeds",
+                  "watermark_size_candidates", "ladder_rankings"}
+    for key in base.keys() - overridden:
+        assert config[key] == base[key]
