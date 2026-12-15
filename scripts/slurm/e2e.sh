@@ -105,19 +105,17 @@ if ! tagged prereg-v1; then
     [[ ${WAIVE_EXPOSURE:-} == 1 && -f $out/checks/exposure.json ]] || exit 1
     echo "== step2: exposure criterion not met, WAIVE_EXPOSURE=1: going on (docs/experiment.md asks the team to review)"
   }
-  # The value Step 0 prints for prereg-v1; only that one line of the config changes.
+  # Fill the digest entry structurally: Step 3 and reused bases may use block-style YAML.
   "$PY" - "$out/step0.json" configs/prereg.yaml <<'EOF'
 import json, sys
 from pathlib import Path
+import yaml
+
 digest = json.loads(Path(sys.argv[1]).read_text())["dataset_manifest_sha256"]
 config = Path(sys.argv[2])
-lines = config.read_text(encoding="utf-8").splitlines(keepends=True)
-key = "dataset_manifest_sha256:"
-hits = [i for i, line in enumerate(lines) if line.startswith(key)]
-if len(hits) != 1:
-    sys.exit(f"expected one {key} line in {config}, found {len(hits)}")
-lines[hits[0]] = f"{key} {{value: {digest}, status: decided, step: 0}}\n"
-config.write_text("".join(lines), encoding="utf-8")
+entries = yaml.safe_load(config.read_text(encoding="utf-8"))
+entries["dataset_manifest_sha256"] = {"value": digest, "status": "decided", "step": 0}
+config.write_text(yaml.safe_dump(entries, sort_keys=False), encoding="utf-8")
 EOF
   record "$RUN 초기 설정과 사전 점검 기록" configs/prereg.yaml "$out"
   tag prereg-v1

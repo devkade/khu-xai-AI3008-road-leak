@@ -1,8 +1,9 @@
 """Write configs/prereg.yaml for one watermark layout run (reports/watermark-layout/README.md).
 
-    python scripts/layout_prereg.py corners|grid|dots|block [--alpha 0.3] [--base configs/prereg.yaml] > configs/prereg.yaml
+    python scripts/layout_prereg.py corners --alpha 0.3 > configs/prereg.next.yaml &&
+        mv configs/prereg.next.yaml configs/prereg.yaml
 
-It takes the base config line by line and changes only the lines the layout experiment sets: one alpha (0.3 unless
+It reads either flow-style or block-style YAML and changes only the entries the layout experiment sets: one alpha (0.3 unless
 --alpha), the layout pieces, 4 main models trained here (the 4 negative control models and the pilot without watermark
 are copied from the alpha 0.3 12x12 run, which trained them without any watermark), and the ladder. The rest of the
 pipeline is the main experiment's. `block` is the 12x12 square of the base run, so `block --alpha 0.1` is the base run
@@ -69,18 +70,12 @@ def main() -> int:
     if args.reuse_run:
         changes["model_source"] = "{value: reuse, status: decided, step: 0}"
         changes["model_source_run"] = "{value: " + json.dumps(args.reuse_run) + ", status: decided, step: 0}"
-    seen: set[str] = set()
-    out: list[str] = []
-    for line in Path(args.base).read_text(encoding="utf-8").splitlines(keepends=True):
-        key = line.split(":", 1)[0]
-        if key in changes and not line.startswith("#"):
-            line = f"{key}: {changes[key]}\n"
-            seen.add(key)
-        out.append(line)
-    missing = set(changes) - seen
+    entries = yaml.safe_load(Path(args.base).read_text(encoding="utf-8"))
+    missing = set(changes) - set(entries)
     if missing:
-        sys.exit(f"base config has no line for {sorted(missing)}")
-    sys.stdout.write("".join(out))
+        sys.exit(f"base config has no entries for {sorted(missing)}")
+    entries.update({key: yaml.safe_load(value) for key, value in changes.items()})
+    sys.stdout.write(yaml.safe_dump(entries, sort_keys=False))
     return 0
 
 
