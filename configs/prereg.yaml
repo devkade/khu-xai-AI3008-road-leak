@@ -1,181 +1,106 @@
-dataset:
-  value:
-    name: CIFAR-10
-    train: 45000
-    validation: 5000
-    split_seed: 0
-    stratified: true
-  status: proposal
-  step: 0
-dataset_manifest_sha256:
-  value: f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357
+alpha:
   status: decided
-  step: 0
-target_class:
-  value: 3
-  status: proposal
-  step: 0
-model:
-  value:
-    name: resnet18_cifar
-    stem: 3x3
-    maxpool: false
-  status: proposal
-  step: 0
-normalization:
-  value:
-    mean:
-    - 0.4914
-    - 0.4822
-    - 0.4465
-    std:
-    - 0.247
-    - 0.2435
-    - 0.2616
-  status: proposal
-  step: 0
-training:
-  value:
-    optimizer: sgd
-    momentum: 0.9
-    lr: 0.01
-    schedule: multistep
-    lr_milestones:
-    - 25
-    lr_gamma: 0.1
-    weight_decay: 0.0005
-    batch_size: 128
-    epochs: 40
-    watermark_after_augmentation: true
-  status: proposal
-  step: 0
-checkpoint_keep_every:
-  value: 5
-  status: proposal
-  step: 0
-n_main_models:
-  value: 12
-  status: decided
-  step: 0
-n_negative_control_models:
-  value: 4
-  status: proposal
-  step: 0
-n_pilot_models:
-  value: 2
-  status: decided
-  step: 0
-min_main_pass:
-  value: 8
-  status: decided
-  step: 0
-min_negative_control_pass:
-  value: 3
-  status: proposal
-  step: 0
-model_source:
-  value: reuse
-  status: decided
-  step: 0
-model_source_run:
-  value: ext-alpha03
-  status: decided
-  step: 0
-train_seeds:
-  value:
-    main:
-    - 0
-    - 11
-    negative_control:
-    - 100
-    - 103
-    pilot:
-    - 201
-    - 202
-  status: decided
-  step: 0
-pc:
-  value: 1.0
-  status: source
-  step: 0
-watermark:
-  value:
-    color:
-    - 255
-    - 0
-    - 255
-    position: bottom_right
-    blend: alpha
-  status: decided
-  step: 0
-watermark_size_candidates:
-  value:
-  - 12
-  status: decided
-  step: 0
-watermark_size:
-  value: 12
-  status: decided
-  step: 0
+  step: 3
+  value: 0.3
 alpha_candidates:
+  status: decided
+  step: 0
   value:
   - 0.3
-  status: decided
-  step: 0
 alpha_max_clean_drop:
+  status: proposal
+  step: 0
   value: 0.02
+bootstrap_draws:
   status: proposal
   step: 0
-alpha:
-  value: null
-  status: undecided
-  step: 3
-gate_main_min:
-  value: 0.8
+  value: 5000
+bootstrap_seed:
   status: proposal
   step: 0
-gate_negative_control_max:
-  value: 0.05
-  status: decided
-  step: 0
-methods:
-  value:
-  - integrated_gradients
-  - grad_cam
-  - guided_grad_cam
-  - block_random
-  - random
-  status: decided
-  step: 0
-watermark_shapes:
-  value: []
-  status: proposal
-  step: 0
-ladder_rankings:
-  value: []
-  status: decided
-  step: 0
-integrated_gradients:
-  value:
-    baselines: 0
-    steps: 64
-    fallback_steps: 128
-    completeness_median_max: 0.05
-    check_photos: 100
-  status: proposal
-  step: 0
+  value: 0
 channel_sum:
+  status: proposal
+  step: 0
   value:
-    main: abs
     auxiliary: signed
     grad_cam: as_is
+    main: abs
+checkpoint_keep_every:
   status: proposal
   step: 0
+  value: 5
+dataset:
+  status: proposal
+  step: 0
+  value:
+    name: CIFAR-10
+    split_seed: 0
+    stratified: true
+    train: 45000
+    validation: 5000
+dataset_manifest_sha256:
+  status: decided
+  step: 0
+  value: f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357
+direction_prediction:
+  status: proposal
+  step: 0
+  value: response grows with the leaked part scale
+equivalence_bound:
+  status: decided
+  step: 0
+  value: 0.03
+exposure_min_ratio:
+  status: proposal
+  step: 0
+  value: 1.0
+gate_main_min:
+  status: proposal
+  step: 0
+  value: 0.8
+gate_negative_control_max:
+  status: decided
+  step: 0
+  value: 0.05
+generalization_relation:
+  status: proposal
+  step: 0
+  value:
+    intercept: 0.019
+    max_mean_error: 0.1
+    min_spearman: 0.8
+    slope: 1.013
 grad_cam_layer:
-  value: layer4
   status: proposal
   step: 0
+  value: layer4
+imputation_dtype:
+  status: proposal
+  step: 0
+  value:
+    compute_and_store: float64
+    model_input: float32
+integrated_gradients:
+  status: proposal
+  step: 0
+  value:
+    baselines: 0
+    check_photos: 100
+    completeness_median_max: 0.05
+    fallback_steps: 128
+    steps: 64
+interval_alpha_difference:
+  status: proposal
+  step: 0
+  value: 0.05
+interval_alpha_equivalence:
+  status: proposal
+  step: 0
+  value: 0.1
 ks:
+  status: proposal
+  step: 0
   value:
   - 1
   - 2
@@ -216,113 +141,204 @@ ks:
   - 80
   - 90
   - 99
-  status: proposal
+ladder_rankings:
+  status: decided
   step: 0
-tie_seed:
-  value: 0
-  status: proposal
-  step: 0
-sigma:
-  value: 0.01
-  status: source
-  step: 0
-sigma_extension:
-  value: 0.1
-  status: source
-  step: 0
-noise_seed_selection:
-  value: 1
-  status: proposal
-  step: 0
-noise_seeds_measure:
-  value:
-  - 2
-  - 3
-  status: proposal
-  step: 0
-imputation_dtype:
-  value:
-    compute_and_store: float64
-    model_input: float32
-  status: proposal
-  step: 0
-nli_neighbour_weights:
-  value:
-    direct: 0.16666666666666666
-    diagonal: 0.08333333333333333
-  status: source
-  step: 0
-exposure_min_ratio:
-  value: 1.0
-  status: proposal
-  step: 0
-generalization_relation:
-  value:
-    slope: 1.013
-    intercept: 0.019
-    max_mean_error: 0.1
-    min_spearman: 0.8
-  status: proposal
-  step: 0
-min_methods:
-  value: 2
-  status: proposal
-  step: 0
-summary_min_ks:
-  value: 8
-  status: proposal
-  step: 0
-probability_window:
-  value: null
-  status: undecided
-  step: 3
-summary_range_ks:
-  value: null
-  status: undecided
-  step: 3
-order_certain_min_n:
-  value: null
-  status: undecided
-  step: 3
+  value: []
 leaked_part_scales:
+  status: proposal
+  step: 0
   value:
   - 0.5
   - 1.0
+methods:
+  status: decided
+  step: 0
+  value:
+  - integrated_gradients
+  - grad_cam
+  - guided_grad_cam
+  - block_random
+  - random
+min_main_pass:
+  status: decided
+  step: 0
+  value: 8
+min_methods:
   status: proposal
   step: 0
+  value: 2
+min_negative_control_pass:
+  status: proposal
+  step: 0
+  value: 3
+model:
+  status: proposal
+  step: 0
+  value:
+    maxpool: false
+    name: resnet18_cifar
+    stem: 3x3
+model_source:
+  status: decided
+  step: 0
+  value: reuse
+model_source_run:
+  status: decided
+  step: 0
+  value: ext-alpha03
+n_main_models:
+  status: decided
+  step: 0
+  value: 12
+n_negative_control_models:
+  status: proposal
+  step: 0
+  value: 4
+n_pilot_models:
+  status: decided
+  step: 0
+  value: 2
+nli_neighbour_weights:
+  status: source
+  step: 0
+  value:
+    diagonal: 0.08333333333333333
+    direct: 0.16666666666666666
+noise_seed_selection:
+  status: proposal
+  step: 0
+  value: 1
+noise_seeds_measure:
+  status: proposal
+  step: 0
+  value:
+  - 2
+  - 3
+normalization:
+  status: proposal
+  step: 0
+  value:
+    mean:
+    - 0.4914
+    - 0.4822
+    - 0.4465
+    std:
+    - 0.247
+    - 0.2435
+    - 0.2616
+order_certain_min_n:
+  status: decided
+  step: 3
+  value: 6
+pc:
+  status: source
+  step: 0
+  value: 1.0
 placebo_color:
+  status: proposal
+  step: 0
   value:
   - 0
   - 255
   - 0
+placebo_size_rule:
   status: proposal
   step: 0
-placebo_size_rule:
   value:
     measure: l2_total_on_erased
+probability_window:
+  status: decided
+  step: 3
+  value:
+  - 0.1
+  - 0.9
+sigma:
+  status: source
+  step: 0
+  value: 0.01
+sigma_extension:
+  status: source
+  step: 0
+  value: 0.1
+summary_min_ks:
   status: proposal
   step: 0
-direction_prediction:
-  value: response grows with the leaked part scale
+  value: 8
+summary_range_ks:
+  status: decided
+  step: 3
+  value:
+  - 5
+  - 6
+  - 7
+  - 8
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+  - 20
+target_class:
   status: proposal
   step: 0
-equivalence_bound:
-  value: 0.03
+  value: 3
+tie_seed:
+  status: proposal
+  step: 0
+  value: 0
+train_seeds:
   status: decided
   step: 0
-bootstrap_draws:
-  value: 5000
+  value:
+    main:
+    - 0
+    - 11
+    negative_control:
+    - 100
+    - 103
+    pilot:
+    - 201
+    - 202
+training:
   status: proposal
   step: 0
-bootstrap_seed:
-  value: 0
+  value:
+    batch_size: 128
+    epochs: 40
+    lr: 0.01
+    lr_gamma: 0.1
+    lr_milestones:
+    - 25
+    momentum: 0.9
+    optimizer: sgd
+    schedule: multistep
+    watermark_after_augmentation: true
+    weight_decay: 0.0005
+watermark:
+  status: decided
+  step: 0
+  value:
+    blend: alpha
+    color:
+    - 255
+    - 0
+    - 255
+    position: bottom_right
+watermark_shapes:
   status: proposal
   step: 0
-interval_alpha_equivalence:
-  value: 0.1
-  status: proposal
+  value: []
+watermark_size:
+  status: decided
+  step: 3
+  value: 12
+watermark_size_candidates:
+  status: decided
   step: 0
-interval_alpha_difference:
-  value: 0.05
-  status: proposal
-  step: 0
+  value:
+  - 12
