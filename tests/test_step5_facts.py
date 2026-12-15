@@ -212,3 +212,26 @@ def test_a_registered_minimum_above_the_certain_pairs_is_reported_and_the_step_s
     assert certain["below_registered_minimum"] is True
     report = json.loads((repo / "out" / RUN / "maps/report.json").read_text())
     assert report["n_certain"] == certain["n_certain"] and report["registered_minimum_n"] == LARGE_REGISTERED_MINIMUM
+
+
+@pytest.mark.parametrize("profile", ["checker", "cam"])
+def test_synthetic_world_does_not_inherit_the_registered_campaign(tmp_path, monkeypatch, profile):
+    import entrypoint_world
+
+    entries = yaml.safe_load((entrypoint_world.PROJECT / paths.PREREG_FILE).read_bytes())
+    entries["n_pilot_models"]["value"] = 2
+    entries["train_seeds"]["value"]["pilot"] = [201, 202]
+    if profile == "checker":
+        entries["watermark"]["value"].update(pattern="checker", color2=[0, 255, 0])
+    else:
+        entries["model_source"]["value"] = "reuse"
+        entries["model_source_run"]["value"] = "ext-alpha03"
+        entries["methods"]["value"] = ["integrated_gradients", "grad_cam", "guided_grad_cam", "block_random", "random"]
+    project = tmp_path / "registered-campaign"
+    (project / "configs").mkdir(parents=True)
+    (project / paths.PREREG_FILE).write_text(yaml.safe_dump(entries))
+    monkeypatch.setattr(entrypoint_world, "PROJECT", project)
+    with step_five_world(tmp_path / "synthetic") as repo:
+        rows = json.loads((repo / "out" / RUN / paths.GATE).read_bytes())
+        assert sum(row["role"] == "main" for row in rows) == 2
+        assert sum(row["role"] == "negative_control" for row in rows) == 2

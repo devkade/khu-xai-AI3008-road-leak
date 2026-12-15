@@ -147,11 +147,13 @@ def configured_repo(root):
     repo = early_repo(root, with_remote=True)
     config = repo / paths.PREREG_FILE
     entries = yaml.safe_load(config.read_bytes())
-    settings = {"n_main_models": 2, "n_negative_control_models": 2,
+    settings = {"n_main_models": 2, "n_negative_control_models": 2, "n_pilot_models": 3,
                 "min_main_pass": 2, "min_negative_control_pass": 2, "bootstrap_draws": 32,
                 "train_seeds": {"main": [0, 1], "negative_control": [100, 101], "pilot": [200, 202]},
                 # The world trains its own models, whatever the checked-out run branch registers (#69 cites run-002).
                 "model_source": "train", "model_source_run": "",
+                "watermark": {"color": [255, 0, 255], "position": "bottom_right", "blend": "alpha"},
+                "methods": ["integrated_gradients", "guided_backprop", "saliency", "grad_cam", "random"],
                 "watermark_shapes": ["wm_guided_backprop", "wm_grad_cam", "wm_integrated_gradients", "wm_saliency",
                                      "wm_lattice", "wm_rows", "wm_border_first", "wm_interior_first", "wm_random"],
                 "ladder_rankings": list(LADDER)}
