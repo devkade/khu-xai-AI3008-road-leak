@@ -50,13 +50,14 @@ def score_cam(model, x, target, layer):
         _, activation = capture_activation(model, x, layer)
         maps = []
         for image, channels, label in zip(x, activation, target, strict=True):
+            target_index = int(label)
             scores = []
             for start in range(0, len(channels), 32):
                 masks = F.interpolate(channels[start:start + 32, None], size=x.shape[-2:],
                                       mode="bilinear", align_corners=True)
                 masks = normalize_map(masks)
                 logits = model(image[None] * masks)
-                scores.append(logits[:, int(label)])
+                scores.append(logits[:, target_index])
             weights = torch.cat(scores).softmax(0)
             maps.append((weights[:, None, None] * channels).sum(0).relu())
         return normalize_map(torch.stack(maps)[:, None])
