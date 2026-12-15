@@ -1,0 +1,161 @@
+{
+  "counterfactual_order": [
+    "guided_backprop",
+    "grad_cam",
+    "integrated_gradients",
+    "saliency"
+  ],
+  "doc": "docs/generalization-prereg.md",
+  "methods": {
+    "grad_cam": {
+      "cells": 80036,
+      "p_actual": 0.32102227042203274,
+      "p_counterfactual": 0.1798877815789471,
+      "response": 0.14113448884308563,
+      "response_over_room": 0.17209167925190688,
+      "restored_share": 0.15112702788934543,
+      "room": 0.8201122184210529
+    },
+    "guided_backprop": {
+      "cells": 100000,
+      "p_actual": 0.16275138373384035,
+      "p_counterfactual": 0.034756921508376074,
+      "response": 0.1279944622254643,
+      "response_over_room": 0.13260334632544582,
+      "restored_share": 0.1121454554051785,
+      "room": 0.9652430784916239
+    },
+    "integrated_gradients": {
+      "cells": 99996,
+      "p_actual": 0.39773661015995354,
+      "p_counterfactual": 0.3373882439391068,
+      "response": 0.06034836622084672,
+      "response_over_room": 0.09107650999071738,
+      "restored_share": 0.07115153997109318,
+      "room": 0.6626117560608932
+    },
+    "saliency": {
+      "cells": 99998,
+      "p_actual": 0.39514336951164153,
+      "p_counterfactual": 0.3382962249371214,
+      "response": 0.05684714457452012,
+      "response_over_room": 0.08591026183750909,
+      "restored_share": 0.06605159115252625,
+      "room": 0.6617037750628786
+    }
+  },
+  "models": [
+    "main-000",
+    "main-001",
+    "main-002",
+    "main-003"
+  ],
+  "noise_seeds": [
+    2,
+    3
+  ],
+  "photos": 1000,
+  "predicted_order": [
+    "guided_backprop",
+    "grad_cam",
+    "saliency",
+    "integrated_gradients"
+  ],
+  "predicted_reversed_pairs": [
+    "integrated_gradients|saliency"
+  ],
+  "relation": {
+    "intercept": 0.019,
+    "max_mean_error": 0.1,
+    "min_spearman": 0.8,
+    "slope": 1.013
+  },
+  "run": "cc-k2-block",
+  "step5_pairs": {
+    "n_certain": 5,
+    "n_uncertain": 1,
+    "pairs": [
+      {
+        "a": "grad_cam",
+        "b": "guided_backprop",
+        "certain": true,
+        "counterfactual_diff_ci95": [
+          0.13098975,
+          0.188060375
+        ]
+      },
+      {
+        "a": "grad_cam",
+        "b": "integrated_gradients",
+        "certain": true,
+        "counterfactual_diff_ci95": [
+          -0.24334362500000004,
+          -0.08783312500000004
+        ]
+      },
+      {
+        "a": "grad_cam",
+        "b": "saliency",
+        "certain": true,
+        "counterfactual_diff_ci95": [
+          -0.32123599999999997,
+          -0.008843625000000015
+        ]
+      },
+      {
+        "a": "guided_backprop",
+        "b": "integrated_gradients",
+        "certain": true,
+        "counterfactual_diff_ci95": [
+          -0.4057025000000001,
+          -0.22805912500000006
+        ]
+      },
+      {
+        "a": "guided_backprop",
+        "b": "saliency",
+        "certain": true,
+        "counterfactual_diff_ci95": [
+          -0.4787398749999999,
+          -0.1387853750000001
+        ]
+      },
+      {
+        "a": "integrated_gradients",
+        "b": "saliency",
+        "certain": false,
+        "counterfactual_diff_ci95": [
+          -0.094695625,
+          0.09396449999999994
+        ]
+      }
+    ]
+  },
+  "summary_range_ks": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ]
+}
