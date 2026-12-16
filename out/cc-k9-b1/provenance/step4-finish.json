@@ -1,0 +1,86 @@
+{
+  "argv": [
+    "finish",
+    "--run",
+    "cc-k9-b1",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/xai-lane/cc/storage/cc-k9-block/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step4-finish-20261216T192113733888Z-975088.jsonl",
+  "events_sha256": "c024355b06a270e670557d86045dc5b4e0f6c9039417357d4ea1aa1e208c651e",
+  "facts": {
+    "gate": {
+      "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+      "model_source": {
+        "checkpoint_sha256": {
+          "main-000": "1ef32d56ebf8aa7f2f403981d10482d7a94b10c41ee920af71839e712746a604",
+          "main-001": "9c8afd4f058e21b50449a0ed9448898fb2cd9a93aaa9ff0770d1a7e89bfc87fd",
+          "main-002": "3b153028d16903ffa72aea67ba03a444c121b20d52281794de84a0ea953dc678",
+          "main-003": "6dcca54acae930d487c6ec13c62888dec315c7bb4d9b7174cea91fcde2a653fc",
+          "negative_control-100": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72",
+          "negative_control-101": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e",
+          "negative_control-102": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0",
+          "negative_control-103": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f"
+        },
+        "commit": "c0fdc5dccbfb5cbd9f0fa4d48f1ea2417cd39edb",
+        "kind": "reuse",
+        "run": "cc-k9-block"
+      },
+      "models": {
+        "main": 4,
+        "negative_control": 4
+      },
+      "negative_control_any_change": {
+        "negative_control-100": 0.088,
+        "negative_control-101": 0.1,
+        "negative_control-102": 0.056,
+        "negative_control-103": 0.076
+      },
+      "pass_counts": {
+        "main": 4,
+        "negative_control": 4
+      },
+      "photos": {
+        "main": 500,
+        "negative_control": 4500
+      },
+      "split": "validation",
+      "thresholds": {
+        "gate_main_min": 0.8,
+        "gate_negative_control_max": 0.05,
+        "min_main_pass": 3,
+        "min_negative_control_pass": 3
+      }
+    }
+  },
+  "finished_at": "2026-12-16T19:22:03+00:00",
+  "head": "7d9342b9362fd8c5171b9d1cd1b8b308f1d48746",
+  "host": "moana-y5",
+  "label": "step4-finish",
+  "log": "logs/step4-finish-20261216T192113733888Z-975088.log",
+  "log_sha256": "532e9cff1ca1e842bfe97b39e46a845dab307378543d77ecd2847f0bb8662971",
+  "run": "cc-k9-b1",
+  "slurm_job_id": "229160",
+  "started_at": "2026-12-16T19:21:13+00:00"
+}
