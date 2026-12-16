@@ -1,0 +1,2 @@
+run,baseline_cf_sign,cf_difference,cf_ci95_low,cf_ci95_high,actual_difference,margin,margin_ci95_low,margin_ci95_high,judgment
+A1 9-color block,-1,-0.1741875,-0.2739517857142857,-0.03579308035714289,-0.12388392857142859,0.12388392857142859,0.015570312500000004,0.2092859375,order preserved

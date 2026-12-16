@@ -1,0 +1,26 @@
+run,ranking,metric,estimate,ci95_low,ci95_high,R,R_status
+A1 9-color block,grad_cam,CF_prob,0.3416693717700127,0.2879054783997836,0.39458303985456095,0.1408321873290453,registered aggregate point; no CI
+A1 9-color block,grad_cam,actual_prob,0.2706284870087912,0.23666052577599167,0.30102142924107217,0.1408321873290453,registered aggregate point; no CI
+A1 9-color block,grad_cam,common_window_response,-0.07104088476122142,-0.09414678122847811,-0.05111643522220616,0.1408321873290453,registered aggregate point; no CI
+A1 9-color block,grad_cam,ROADcf,0.3556517857142857,0.2986691964285714,0.41024665178571423,0.1408321873290453,registered aggregate point; no CI
+A1 9-color block,grad_cam,ROADact,0.2806071428571429,0.2438716517857143,0.31320558035714285,0.1408321873290453,registered aggregate point; no CI
+A1 9-color block,guided_backprop,CF_prob,0.0545856127433699,0.0445460919608835,0.06963307488844189,0.12067803525850783,registered aggregate point; no CI
+A1 9-color block,guided_backprop,actual_prob,0.03168790129878614,0.022636636364964026,0.04029043129968304,0.12067803525850783,registered aggregate point; no CI
+A1 9-color block,guided_backprop,common_window_response,-0.022897711444583756,-0.030416679161533802,-0.015228379995378037,0.12067803525850783,registered aggregate point; no CI
+A1 9-color block,guided_backprop,ROADcf,0.05314285714285713,0.041276116071428566,0.07083147321428569,0.12067803525850783,registered aggregate point; no CI
+A1 9-color block,guided_backprop,ROADact,0.027589285714285712,0.01705357142857143,0.03742879464285713,0.12067803525850783,registered aggregate point; no CI
+A1 9-color block,integrated_gradients,CF_prob,0.5083301455266611,0.4146750792750491,0.5984152851987431,0.1675560872757532,registered aggregate point; no CI
+A1 9-color block,integrated_gradients,actual_prob,0.39014763064766317,0.306933943405832,0.4691519455234821,0.1675560872757532,registered aggregate point; no CI
+A1 9-color block,integrated_gradients,common_window_response,-0.11818251487899792,-0.13089689021816509,-0.10630956156015602,0.1675560872757532,registered aggregate point; no CI
+A1 9-color block,integrated_gradients,ROADcf,0.5298392857142856,0.43072834821428574,0.625840625,0.1675560872757532,registered aggregate point; no CI
+A1 9-color block,integrated_gradients,ROADact,0.40449107142857144,0.3168196428571428,0.48805624999999997,0.1675560872757532,registered aggregate point; no CI
+A1 9-color block,random,CF_prob,0.9958162759064164,0.9940671277486403,0.9972194317901839,,not registered for random ranking
+A1 9-color block,random,actual_prob,0.9962581611290974,0.9946204216959188,0.9975166698161048,,not registered for random ranking
+A1 9-color block,random,common_window_response,0.00044188522268086706,0.00012871931592900568,0.0007905513173983704,,not registered for random ranking
+A1 9-color block,random,ROADcf,0.9989642857142856,0.9974821428571429,0.9999196428571429,,not registered for random ranking
+A1 9-color block,random,ROADact,0.9990089285714285,0.9975892857142857,0.9999287946428572,,not registered for random ranking
+A1 9-color block,saliency,CF_prob,0.6558807294242753,0.49341932876047945,0.8199310071513412,0.12079385029507533,registered aggregate point; no CI
+A1 9-color block,saliency,actual_prob,0.5874039121819278,0.42314065599867656,0.7549097030943294,0.12079385029507533,registered aggregate point; no CI
+A1 9-color block,saliency,common_window_response,-0.06847681724234761,-0.07582822967378922,-0.06020238619404857,0.12079385029507533,registered aggregate point; no CI
+A1 9-color block,saliency,ROADcf,0.6808482142857143,0.5171776785714286,0.8454486607142857,0.12079385029507533,registered aggregate point; no CI
+A1 9-color block,saliency,ROADact,0.6114196428571429,0.4428921874999999,0.7827861607142856,0.12079385029507533,registered aggregate point; no CI

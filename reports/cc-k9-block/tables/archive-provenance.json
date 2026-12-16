@@ -1,0 +1,98 @@
+{
+  "run": "cc-k9-block",
+  "source_commit": "869e8448ed32ebebe6990554edf5869b9b1fa822",
+  "immutable_original_url": "https://github.com/devkade/khu-xai-AI3008-road-leak/tree/869e8448ed32ebebe6990554edf5869b9b1fa822/out/cc-k9-block",
+  "reproduction": "aggregate-only replot; original raw-score supplemental producer requires ignored shards/maps; no refit",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "e1e4d7e2e13e520b495b42b30e9e82f4fdfdc4b4664b7b0e905a288e0b2b6ece",
+      "bytes": 12292,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "figures/joint-report.pdf",
+      "sha256": "19ed1df51e71483203e403f168db85f014e8c4c47b2ce3266dc80fc0c7da89ce",
+      "bytes": 20955,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/joint-report.pdf"
+    },
+    {
+      "path": "figures/joint-report.png",
+      "sha256": "bd9a4b3c14457d31f0cccc8bb0f27642df042e54ddb9f22859b8636efb062de4",
+      "bytes": 199003,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/joint-report.png"
+    },
+    {
+      "path": "scripts/checker_cam_report.py",
+      "sha256": "bfae4a5219afebd05072327242935b2536aba0b2c6b600a64494b51d81d9b769",
+      "bytes": 26658,
+      "source": ".re0/checker-cam-report/scripts/checker_cam_report.py"
+    },
+    {
+      "path": "scripts/replot.py",
+      "sha256": "975414890bbb34e0ce37bf4c665e057121311f5c7d4aa6db331ee69cf89d344e",
+      "bytes": 2678,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "tables/frozen-prediction.json",
+      "sha256": "0e10439cfc4b001d29e1042cb3d584123b372ea20f768b16014906f03cff35e5",
+      "bytes": 3293,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "tables/inventory.json",
+      "sha256": "05b77bb3653b71ef622eb6a8d9889ac8ca44655e00c11e8896516bae40f6f350",
+      "bytes": 1420,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/inventory.json"
+    },
+    {
+      "path": "tables/lock.json",
+      "sha256": "9f136102caab99e5f5fad74c6700dc1a403f1037c0cfcd6d6fc8ee762c91394c",
+      "bytes": 2563,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "tables/metrics.csv",
+      "sha256": "a8cd13f9c0703612a6a25a5d6b0a7ef7e24bb6e49d983bea08f3ebefcb98b259",
+      "bytes": 3833,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/metrics.csv"
+    },
+    {
+      "path": "tables/official-summary.json",
+      "sha256": "3f9d8cbfe43d4c8dee78b20fcd86d2a32e7789f9f5208d687cdacf49416426a8",
+      "bytes": 52754,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/official-summary.json"
+    },
+    {
+      "path": "tables/official-verdict.json",
+      "sha256": "ade93565924ccf81a9e420588b837fdd9b5051d0eb912ca14f93e865bbec7269",
+      "bytes": 5812,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/official-verdict.json"
+    },
+    {
+      "path": "tables/order.csv",
+      "sha256": "e18107b0bbc5ac265f36c01395096395701f1b8f1d16f8c4e7fa80c33db7842e",
+      "bytes": 292,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/order.csv"
+    },
+    {
+      "path": "tables/paired-means.csv",
+      "sha256": "d86cd6b92cc631c7b2cd544283a239faa01342c452997593f67e2f8c587bb31c",
+      "bytes": 2609629,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/paired-means.csv"
+    },
+    {
+      "path": "tables/predictions.csv",
+      "sha256": "40bae64eff419ac05566abadffbaaea246ea9b261c08108b6387a254f7902d0d",
+      "bytes": 642,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/predictions.csv"
+    },
+    {
+      "path": "tables/report.json",
+      "sha256": "e2e424356d1dfea44b27419517c21b53f65e97f306af3a920c533fd274bd33fa",
+      "bytes": 6639563,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/report.json"
+    }
+  ]
+}

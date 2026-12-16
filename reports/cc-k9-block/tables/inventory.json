@@ -1,0 +1,68 @@
+{
+  "lock_commit": "c0fdc5dccbfb5cbd9f0fa4d48f1ea2417cd39edb",
+  "actual_manifest_sha256": "ca04e7999ccda3f55e78bd8b875cd2e22885fcd9450bc79d4d8fe357d1a4ebea",
+  "by_role": {
+    "negative_control": {
+      "models": [
+        "negative_control-100",
+        "negative_control-101",
+        "negative_control-102",
+        "negative_control-103"
+      ],
+      "rankings": [
+        "ladder_100",
+        "ladder_25",
+        "ladder_50",
+        "ladder_75",
+        "ladder_chance",
+        "random",
+        "shortcut_first"
+      ],
+      "imputations": [
+        "actual-s0.5",
+        "actual-s1",
+        "placebo"
+      ],
+      "noise_seeds": [
+        2,
+        3
+      ],
+      "shards": 168,
+      "rows": 6552000
+    },
+    "main": {
+      "models": [
+        "main-000",
+        "main-001",
+        "main-002",
+        "main-003"
+      ],
+      "rankings": [
+        "grad_cam",
+        "guided_backprop",
+        "integrated_gradients",
+        "ladder_100",
+        "ladder_25",
+        "ladder_50",
+        "ladder_75",
+        "ladder_chance",
+        "random",
+        "saliency",
+        "shortcut_first"
+      ],
+      "imputations": [
+        "actual-s0.5",
+        "actual-s1",
+        "placebo"
+      ],
+      "noise_seeds": [
+        2,
+        3
+      ],
+      "shards": 264,
+      "rows": 10296000
+    }
+  },
+  "primary_paired_score_rows": 896000,
+  "with_random_paired_score_rows": 1120000
+}
