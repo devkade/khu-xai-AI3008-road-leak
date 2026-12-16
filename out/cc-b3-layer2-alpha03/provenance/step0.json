@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "--run",
+    "cc-b3-layer2-alpha03",
+    "--data-dir",
+    "/data/mouseku/datasets/cifar10"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step0-20261216T121244263440Z-4060612.jsonl",
+  "events_sha256": "0c9f4d700ffa07f9e142febab218738f58aa899769833038d2e8b72a45c82e82",
+  "facts": {},
+  "finished_at": "2026-12-16T12:12:49+00:00",
+  "head": "f0ec06806cdb2de5306ba15c752a5097e2c4f814",
+  "host": "moana-u1",
+  "label": "step0",
+  "log": "logs/step0-20261216T121244263440Z-4060612.log",
+  "log_sha256": "e5c344c80d005a46ecdd41d7bccc5d0338f578f4a75c6864852fde7a7d342ccf",
+  "run": "cc-b3-layer2-alpha03",
+  "slurm_job_id": "229124",
+  "started_at": "2026-12-16T12:12:44+00:00"
+}
