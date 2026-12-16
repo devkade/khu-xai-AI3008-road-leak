@@ -1,0 +1,42 @@
+{
+  "run": "checker-pretrain",
+  "kind": "before-training model-free geometry, not measured model outcomes",
+  "source_code_commit": "cd7c509606b73ee004119cb2afefd66aa0dbe335",
+  "source_archive_commit": "b3a2c21581e33a615ea4eb8b50f302510f6aea02",
+  "source_tag": "analyses/checker-cam/pretrain",
+  "phase": "before-training",
+  "model_used": false,
+  "validation_photos": 200,
+  "geometry_rows": 672,
+  "summary_groups": 48,
+  "ks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "alpha": 0.3,
+  "interpretation": "Block layout K9 R exceeds K2 for all four geometric rankings; not a monotone K law, model response or learned-ranking result",
+  "original_file_sha256": {
+    "out/checker-pretrain/geometry.csv": "efeaec7265750d2f70e01ec9e909e070ba60d9bbe44d9dc2e28887a50b36fbdb",
+    "out/checker-pretrain/geometry.json": "4f78e8c17a01d290f7a7214f24a37b2b58b7f8780c72d24520ebfe1034d75e51",
+    "configs/checker-cam.yaml": "5d5bb43fdfb5fe703cba5c9f9534b6dd2de06c709b1a83a44da1fa7abd8d9838",
+    "scripts/checker_geometry_figure.py": "5fad344ea1a9d1b390d9ae0683814cf2a0f6d66ab04d3c1d40ba284952b53318",
+    "reports/checker-pretrain/tables/checker_geometry_summary.csv": "6f3424859ded256668f2fdb102618e8563ae20c8afc2ddc88f159be93c99ae72",
+    "reports/checker-pretrain/figures/checker_geometry.pdf": "abe9d62338dcb0d71a43b955318a7e6175699ab0c04a394c0dcb4d6fa31f3e74",
+    "reports/checker-pretrain/figures/checker_geometry.png": "7568fd8af8537836c1edc17a3f3801c2f1cb184b89575e63d16336f42bce9c2d",
+    "reports/checker-pretrain/figures/checker_source_support.pdf": "9127429b636aba62888a1d52ae6601e91561487e072dc0ac8eb6ec490d10599e",
+    "reports/checker-pretrain/figures/checker_source_support.png": "5812e29fa0ce243648919f5fa994a52be8f56bc317f8fc6a6ddac00f12e96c7b"
+  },
+  "reproduction": "scripts/reproduce.py calls the existing hash-checking geometry figure producer; it reads committed CSV/JSON and does not recompute imputation or fit any relation"
+}
