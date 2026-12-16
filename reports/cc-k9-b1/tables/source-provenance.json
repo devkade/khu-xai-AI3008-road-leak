@@ -1,0 +1,332 @@
+{
+  "run": "cc-k9-b1",
+  "kind": "measured A×B1 nine-color report; official verdict and frozen relation unchanged",
+  "source_branch": "run/cc-k9-b1",
+  "source_final_commit": "ac7dcf96218f1bd06baaffdb2ac2c207a2dfbaa0",
+  "source_final_commit_authority": "Slurm229160 COMPLETED0:0; branch pushed to Moana origin; official artifact copies match final source snapshot",
+  "delta_lock_commit": "84e439852e19eaf715cfa2184de59b9020fed144",
+  "actual_registration_checkout": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-k9-b1-registration",
+  "tags": {
+    "prereg-v1": "runs/cc-k9-b1/prereg-v1",
+    "prereg-v2": "runs/cc-k9-b1/prereg-v2",
+    "delta-lock": "runs/cc-k9-b1/delta-lock"
+  },
+  "source_records": {
+    "official_summary": {
+      "path": "out/cc-k9-b1/analysis/summary.json",
+      "sha256": "87bcf3f9f64052d1772c11dd2573125115695ee76c49b64f8623ee63ea5197ef"
+    },
+    "official_verdict": {
+      "path": "out/cc-k9-b1/analysis/verdict.json",
+      "sha256": "3e1030830c0573804a0e3d43aafa158fa834a262825fd1820a51d41167b8c57e"
+    },
+    "primary_figure": {
+      "path": "out/cc-k9-b1/analysis/leaked-part-scales.png",
+      "sha256": "eb0841c57f12ed51ecc9688486977fef4360a364938d22476857893d77b99873"
+    },
+    "supplementary_report": {
+      "path": "reports/cc-k9-b1/tables/report.json",
+      "sha256": "62ccb4968af35665f797b74e950275e2291aa7b35fc97ed1be2d89a73f6898ce"
+    },
+    "frozen_forecast": {
+      "path": "out/cc-k9-b1/predictions/prediction.json",
+      "sha256": "6334b9c7511641b46bdb4a17bc40b544a740df05d308433271e8e093d81015e0"
+    }
+  },
+  "execution_records": {
+    "step7": {
+      "head": "84e439852e19eaf715cfa2184de59b9020fed144",
+      "dirty": false,
+      "slurm_job_id": "229160",
+      "started_at": "2026-12-16T20:12:07+00:00",
+      "finished_at": "2026-12-16T21:38:58+00:00",
+      "log": "logs/step7-20261216T201207272612Z-1605372.log",
+      "log_sha256": "f61a6fe4e43713c27bd2e3a41ddbb6c6fbdef8ea95902a36997ecf6670d8b5fd",
+      "events": "logs/step7-20261216T201207272612Z-1605372.jsonl",
+      "events_sha256": "be01e2c4698f78b802fd00099619f8723d6a2937e26b369e7f59ac57fbdcc721"
+    },
+    "step8": {
+      "head": "1a54b47619dbfbfc6eb146318032e0fcc7116bda",
+      "dirty": false,
+      "slurm_job_id": "229160",
+      "started_at": "2026-12-16T21:39:07+00:00",
+      "finished_at": "2026-12-16T21:40:16+00:00",
+      "log": "logs/step8-20261216T213907760534Z-2919613.log",
+      "log_sha256": "59ce7ae23f5ee3b9f8f9c9dd8158e820f5263669d011e8c8eb871e48c59628f0",
+      "events": "logs/step8-20261216T213907760534Z-2919613.jsonl",
+      "events_sha256": "3f0ae696acb7254bbedd0907065e48008e595d7250f2e4586fc593efac3cc4f3"
+    },
+    "step9": {
+      "head": "470f664b09bac4307f98fde8bf2f4f76e284e2b4",
+      "dirty": false,
+      "slurm_job_id": "229160",
+      "started_at": "2026-12-16T21:40:24+00:00",
+      "finished_at": "2026-12-16T21:40:25+00:00",
+      "log": "logs/step9-20261216T214024986098Z-2926926.log",
+      "log_sha256": "7118256b6e5b7fdec58bb1c23408cedc0f7fe9871b1e0091a0e6645793b2f6fe",
+      "events": "logs/step9-20261216T214024986098Z-2926926.jsonl",
+      "events_sha256": "e05cf2c2b08a21f5f845a85b5811b08d3211a88fbd22c9f619b8d9ff6bf59257"
+    }
+  },
+  "official_verdict": {
+    "row": 5,
+    "reason": "no row of the table matched; report which interval blocked it",
+    "inputs": {
+      "summary_range_ks": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "min_summary_range_ks": 8,
+      "gate_ok": true,
+      "min_certain_pairs": 5,
+      "equivalence_bound": 0.03,
+      "interval_alpha": 0.05,
+      "methods": [
+        "integrated_gradients",
+        "grad_cam",
+        "guided_grad_cam",
+        "block_random"
+      ],
+      "certain_pairs": [
+        "block_random|grad_cam",
+        "block_random|guided_grad_cam",
+        "block_random|integrated_gradients",
+        "grad_cam|guided_grad_cam",
+        "guided_grad_cam|integrated_gradients"
+      ],
+      "responses": {
+        "integrated_gradients": {
+          "estimate": -0.12649901321296528,
+          "ci90": [
+            -0.13888687711688463,
+            -0.11584089754888015
+          ],
+          "ci95": [
+            -0.14135108445729236,
+            -0.11433850812053213
+          ],
+          "p": 0.0001999600079984003
+        },
+        "grad_cam": {
+          "estimate": -0.09819812659837425,
+          "ci90": [
+            -0.11990618710082397,
+            -0.07851628079569828
+          ],
+          "ci95": [
+            -0.12410778005942964,
+            -0.0756587172271099
+          ],
+          "p": 0.0001999600079984003
+        },
+        "guided_grad_cam": {
+          "estimate": -0.049617999645880984,
+          "ci90": [
+            -0.06346443517643743,
+            -0.033972887683528206
+          ],
+          "ci95": [
+            -0.06540611978635473,
+            -0.031243109992051068
+          ],
+          "p": 0.0001999600079984003
+        },
+        "block_random": {
+          "estimate": -0.010924527035755234,
+          "ci90": [
+            -0.014349529061830237,
+            -0.007943907019707108
+          ],
+          "ci95": [
+            -0.015057096445348486,
+            -0.0074403646914602325
+          ],
+          "p": 0.0001999600079984003
+        }
+      },
+      "order_margins": {
+        "block_random|grad_cam": {
+          "estimate": 0.486921875,
+          "ci90": [
+            0.44073359375,
+            0.53550390625
+          ],
+          "ci95": [
+            0.433515625,
+            0.5463203124999999
+          ],
+          "p": 0.0001999600079984003
+        },
+        "block_random|guided_grad_cam": {
+          "estimate": 0.901890625,
+          "ci90": [
+            0.87296875,
+            0.92971875
+          ],
+          "ci95": [
+            0.8672796875,
+            0.9348125
+          ],
+          "p": 0.0001999600079984003
+        },
+        "block_random|integrated_gradients": {
+          "estimate": 0.3699375,
+          "ci90": [
+            0.28581093750000003,
+            0.4605640625
+          ],
+          "ci95": [
+            0.272028125,
+            0.4748867187499998
+          ],
+          "p": 0.0001999600079984003
+        },
+        "grad_cam|guided_grad_cam": {
+          "estimate": 0.41496875,
+          "ci90": [
+            0.3675,
+            0.4620703125
+          ],
+          "ci95": [
+            0.3589046875,
+            0.4695968749999999
+          ],
+          "p": 0.0001999600079984003
+        },
+        "guided_grad_cam|integrated_gradients": {
+          "estimate": 0.531953125,
+          "ci90": [
+            0.43746406250000003,
+            0.6245015625000001
+          ],
+          "ci95": [
+            0.422546875,
+            0.6447507812500001
+          ],
+          "p": 0.0001999600079984003
+        }
+      },
+      "reversed_pairs": [],
+      "monotone": false,
+      "placebo_flat": false,
+      "negative_control_flat": true
+    },
+    "locked_rules": {
+      "direction_prediction": "response grows with the leaked part scale",
+      "placebo_size_rule": {
+        "measure": "l2_total_on_erased"
+      },
+      "order_certain_min_n": 5,
+      "equivalence_bound": 0.03,
+      "holm_family_size": 4
+    }
+  },
+  "comparison_scope": {
+    "common_window_ks": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "official_exposure_ks": {
+      "block_random": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "grad_cam": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "guided_grad_cam": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "integrated_gradients": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "random": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "shortcut_first": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "R": "conditional partially-erased/nonzero-signal cases; differs from probability average domain; no R CI",
+    "reuse": "same A1 nine-color models/images;GC/IG reused under different summary window; GGC/block_random new comparisons; no independent new-model validation claim"
+  },
+  "verification": {
+    "guarded_producer": "checker_cam_report.py exact bytes; require_push=True and all rechecks maintained",
+    "CF_shards": 84,
+    "actual_shards": 192,
+    "actual_rows": 7488000,
+    "full_main_measurement_grids": "verified for all5 registered rankings,4models,1000pairs,39fullks,2seeds,CF and actual-s1",
+    "official_byte_hash_chain": "summary/verdict/manifests match final source snapshot; summary and actual manifest SHA match verdict; primary PNG SHA matches summary"
+  },
+  "causal_conditions": {
+    "monotone": false,
+    "placebo_flat": false,
+    "negative_control_flat": true,
+    "reversed_pairs": []
+  },
+  "report_writer_actions": {
+    "refit": false,
+    "experimental_values_changed": false,
+    "bootstrap_recomputed_by_report": "registered5000draws/seed0 crossed model×image pair, common-window supplementary estimands",
+    "different_vendor_review": "unmet"
+  },
+  "reproduction": {
+    "producer": "scripts/checker_cam_report.py",
+    "registration_repo": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-k9-b1-registration",
+    "artifact_dir": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-k9-b1/out/cc-k9-b1",
+    "output": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-b1"
+  }
+}
