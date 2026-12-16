@@ -1,0 +1,258 @@
+{
+  "run": "cc-b3-layer3-alpha03",
+  "lock_commit": "b007261ff23d905e6e46f1e2b354573b65a1be19",
+  "counterfactual_manifest_sha256": "6dd65b38ecdf480dd073400098d036545ea9613a1d73b3dc9014a011a9efac41",
+  "actual_manifest_sha256": "400be96bf62639b03581c9c36c1b63d471eccfcbef95ff31fb8d128475e6177c",
+  "status": "judged",
+  "row": 0,
+  "reason": "5 order-certain pairs, fewer than N=6",
+  "responses_outside_equivalence_bound": [
+    "integrated_gradients",
+    "grad_cam_layer3",
+    "guided_grad_cam",
+    "block_random_layer3"
+  ],
+  "positive_responses_after_holm": [
+    "integrated_gradients",
+    "grad_cam_layer3",
+    "guided_grad_cam",
+    "block_random_layer3"
+  ],
+  "step8_summary_sha256": "de3058aef8a3b02042387ff72458bb9da8c4f3e5d0f2f730241cdc30a5d4f33a",
+  "step7_selfcheck": {
+    "lock_commit": "b007261ff23d905e6e46f1e2b354573b65a1be19",
+    "max_gap": 8.881784197001252e-16,
+    "rows_checked": 100,
+    "tolerance": 1e-09,
+    "worst_at": "pair=60628 ranking=guided_grad_cam k=99 seed=2"
+  },
+  "locked_rules": {
+    "direction_prediction": "response grows with the leaked part scale",
+    "placebo_size_rule": {
+      "measure": "l2_total_on_erased"
+    },
+    "order_certain_min_n": 6,
+    "equivalence_bound": 0.03,
+    "holm_family_size": 4
+  },
+  "verdict_inputs": {
+    "summary_range_ks": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      35,
+      40,
+      45,
+      50,
+      60,
+      70,
+      80
+    ],
+    "min_summary_range_ks": 8,
+    "gate_ok": true,
+    "min_certain_pairs": 6,
+    "equivalence_bound": 0.03,
+    "interval_alpha": 0.05,
+    "methods": [
+      "integrated_gradients",
+      "grad_cam_layer3",
+      "guided_grad_cam",
+      "block_random_layer3"
+    ],
+    "certain_pairs": [
+      "block_random_layer3|grad_cam_layer3",
+      "block_random_layer3|guided_grad_cam",
+      "block_random_layer3|integrated_gradients",
+      "grad_cam_layer3|guided_grad_cam",
+      "grad_cam_layer3|integrated_gradients"
+    ],
+    "responses": {
+      "integrated_gradients": {
+        "estimate": 0.5495875897296356,
+        "ci90": [
+          0.5241497393088064,
+          0.5733112727996882
+        ],
+        "ci95": [
+          0.5185654325459483,
+          0.5773329766902796
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam_layer3": {
+        "estimate": 0.06521126724631422,
+        "ci90": [
+          0.018496443508695854,
+          0.11406712109186107
+        ],
+        "ci95": [
+          0.009883558917232494,
+          0.1224890331558149
+        ],
+        "p": 0.0232
+      },
+      "guided_grad_cam": {
+        "estimate": 0.18931969767667833,
+        "ci90": [
+          0.1396396482899425,
+          0.24116504290826704
+        ],
+        "ci95": [
+          0.1295878537216564,
+          0.2520568407583865
+        ],
+        "p": 0.0001999600079984003
+      },
+      "block_random_layer3": {
+        "estimate": 0.07281097996739481,
+        "ci90": [
+          0.062043600524893563,
+          0.08388074128469042
+        ],
+        "ci95": [
+          0.06034913605939639,
+          0.08591906535717758
+        ],
+        "p": 0.0001999600079984003
+      }
+    },
+    "order_margins": {
+      "block_random_layer3|grad_cam_layer3": {
+        "estimate": 0.31886868686868686,
+        "ci90": [
+          0.2409960858585858,
+          0.3949872474747475
+        ],
+        "ci95": [
+          0.22523759469696972,
+          0.4098537878787879
+        ],
+        "p": 0.0001999600079984003
+      },
+      "block_random_layer3|guided_grad_cam": {
+        "estimate": 0.46869191919191916,
+        "ci90": [
+          0.3578947601010101,
+          0.5699041035353536
+        ],
+        "ci95": [
+          0.33202651515151516,
+          0.5863241792929293
+        ],
+        "p": 0.0001999600079984003
+      },
+      "block_random_layer3|integrated_gradients": {
+        "estimate": 0.127520202020202,
+        "ci90": [
+          0.0999260101010101,
+          0.15593958333333333
+        ],
+        "ci95": [
+          0.09518708964646465,
+          0.16110435606060605
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam_layer3|guided_grad_cam": {
+        "estimate": 0.14982323232323233,
+        "ci90": [
+          0.0945417297979798,
+          0.20121976010101011
+        ],
+        "ci95": [
+          0.085404577020202,
+          0.21200056818181812
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam_layer3|integrated_gradients": {
+        "estimate": -0.19134848484848488,
+        "ci90": [
+          -0.2620523358585859,
+          -0.1240566919191919
+        ],
+        "ci95": [
+          -0.276158428030303,
+          -0.11067736742424245
+        ],
+        "p": 0.0001999600079984003
+      }
+    },
+    "reversed_pairs": [
+      "grad_cam_layer3|integrated_gradients"
+    ],
+    "monotone": false,
+    "placebo_flat": false,
+    "negative_control_flat": false
+  },
+  "uncertain_pairs": [
+    "guided_grad_cam|integrated_gradients"
+  ],
+  "scope": {
+    "target_class": 3,
+    "watermark_size": 12,
+    "alpha": 0.3,
+    "sigma": 0.01,
+    "n_photos": 1000
+  },
+  "plan_and_execution": {
+    "main": {
+      "planned_models": 12,
+      "minimum_passing": 8,
+      "analyzed_models": [
+        "main-000",
+        "main-001",
+        "main-002",
+        "main-003",
+        "main-004",
+        "main-005",
+        "main-006",
+        "main-007",
+        "main-008",
+        "main-009",
+        "main-010",
+        "main-011"
+      ]
+    },
+    "negative_control": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "negative_control-100",
+        "negative_control-101",
+        "negative_control-102",
+        "negative_control-103"
+      ]
+    },
+    "files_changed_since_lock": [
+      "out/cc-b3-layer3-alpha03/analysis/summary.json",
+      "out/cc-b3-layer3-alpha03/provenance/step7.json",
+      "out/cc-b3-layer3-alpha03/provenance/step8.json",
+      "out/cc-b3-layer3-alpha03/scores/actual/manifest.json"
+    ],
+    "deviation_notes": []
+  }
+}
