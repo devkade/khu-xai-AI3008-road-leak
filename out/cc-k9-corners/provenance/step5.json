@@ -1,0 +1,239 @@
+{
+  "argv": [
+    "--run",
+    "cc-k9-corners",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/xai-lane/cc/storage/cc-k9-corners/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step5-20261216T040436059858Z-4088082.jsonl",
+  "events_sha256": "7351083e66e8fc9e62ead96c3f784d18a3787677acff6923602c21e29667b17f",
+  "facts": {
+    "cells": {
+      "by_model": {
+        "main-000": {
+          "expected": 27,
+          "scored": 27
+        },
+        "main-001": {
+          "expected": 27,
+          "scored": 27
+        },
+        "main-002": {
+          "expected": 27,
+          "scored": 27
+        },
+        "main-003": {
+          "expected": 27,
+          "scored": 27
+        },
+        "negative_control-100": {
+          "expected": 14,
+          "scored": 14
+        },
+        "negative_control-101": {
+          "expected": 14,
+          "scored": 14
+        },
+        "negative_control-102": {
+          "expected": 14,
+          "scored": 14
+        },
+        "negative_control-103": {
+          "expected": 14,
+          "scored": 14
+        }
+      },
+      "expected": 164,
+      "photos": 1000,
+      "scored": 164
+    },
+    "certain_pairs": {
+      "below_registered_minimum": false,
+      "n_certain": 6,
+      "registered_minimum": 6
+    },
+    "image_pairs_sha256": "30f84ffbe01c62c614d24a46f9231bf0334162639b779a9e80f605956ce755fc",
+    "ladder": {
+      "ks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        35,
+        40,
+        45,
+        50,
+        60,
+        70,
+        80,
+        90,
+        99
+      ],
+      "not_nested": 0,
+      "rankings": [
+        "ladder_100",
+        "ladder_75",
+        "ladder_50",
+        "ladder_25",
+        "ladder_chance"
+      ],
+      "upper_not_ahead": 6
+    },
+    "map_regeneration": {
+      "main-000": "checked",
+      "main-001": "checked",
+      "main-002": "checked",
+      "main-003": "checked",
+      "negative_control-100": "checked",
+      "negative_control-101": "checked",
+      "negative_control-102": "checked",
+      "negative_control-103": "checked"
+    },
+    "map_sha256": {
+      "main-000": {
+        "grad_cam": "8118180b06dbef39bdb9b2eb96298e9d0d6c65338acb0f05bb115810f80dfb7a",
+        "guided_backprop": "1d6562c50baeb78bbc874e4c803321bdd507feac6b5be9a8a2d8631e1a5af791",
+        "integrated_gradients": "4b25ccf365622517ed63bca1899cd3303858d9addb1da3ac42aad140591cce43",
+        "ladder_100": "3b94f70a1495fb8fb0124a93834673c9c620ca70e09b799ee5452d5763a88d2e",
+        "ladder_25": "108fc54446791720167ead3f7412344f7724933e43d9c4a68ebeb23d2c80a744",
+        "ladder_50": "8b55bfbad64f866436846d207f7c9b2f93457697abca5910ef310a1fdc1fed43",
+        "ladder_75": "3fd83d11d6e8080fa165b4e6679ba2927ed82c9a329dafc07eff86c04907f61a",
+        "ladder_chance": "bffe34693164a1eeb469a3e20f8d45b5dd255ef66fabb328d8c9ff244d63b0f3",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "e5ae315d886369f10ee6a4ccdfeaa9e54e94b6ea69136e9b4fe79d8bde27eedf",
+        "shortcut_first": "fe0a4e7a5a071cd17b16e026bd6d38694a76cac41322cd77de759832d37dca47"
+      },
+      "main-001": {
+        "grad_cam": "9a60609121d2db94a7fa6e2caa969438478ad505fe96be97562d3a700714e910",
+        "guided_backprop": "403021e3695dd64bf7e04de491143502b2fe30eaf7c70d247b34446f0ed2f855",
+        "integrated_gradients": "3cf59abea003ed98ce4069858120d2485ae70f66c28a9201f279117c9ca8ad99",
+        "ladder_100": "3b94f70a1495fb8fb0124a93834673c9c620ca70e09b799ee5452d5763a88d2e",
+        "ladder_25": "108fc54446791720167ead3f7412344f7724933e43d9c4a68ebeb23d2c80a744",
+        "ladder_50": "8b55bfbad64f866436846d207f7c9b2f93457697abca5910ef310a1fdc1fed43",
+        "ladder_75": "3fd83d11d6e8080fa165b4e6679ba2927ed82c9a329dafc07eff86c04907f61a",
+        "ladder_chance": "bffe34693164a1eeb469a3e20f8d45b5dd255ef66fabb328d8c9ff244d63b0f3",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "c55b6073ec06f8c49bbe07688f743a0d95035fc27184f04d2354551ea0d3fa19",
+        "shortcut_first": "fe0a4e7a5a071cd17b16e026bd6d38694a76cac41322cd77de759832d37dca47"
+      },
+      "main-002": {
+        "grad_cam": "c6a323cd8eb6920acc2e7edddbbb8ae54312a4aee80bae9352a59b56122d2976",
+        "guided_backprop": "156d52396acf96d245ef445ec4585442d7ee1cdb631708e7d5ccc7f71ddde32b",
+        "integrated_gradients": "0f4abbbed436ab238542df09ca2f2ed03c9bd6c79842541d4bb4b40e905e2a85",
+        "ladder_100": "3b94f70a1495fb8fb0124a93834673c9c620ca70e09b799ee5452d5763a88d2e",
+        "ladder_25": "108fc54446791720167ead3f7412344f7724933e43d9c4a68ebeb23d2c80a744",
+        "ladder_50": "8b55bfbad64f866436846d207f7c9b2f93457697abca5910ef310a1fdc1fed43",
+        "ladder_75": "3fd83d11d6e8080fa165b4e6679ba2927ed82c9a329dafc07eff86c04907f61a",
+        "ladder_chance": "bffe34693164a1eeb469a3e20f8d45b5dd255ef66fabb328d8c9ff244d63b0f3",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "6b70d91480c0861390b7955005acf7c0a3c79b8c0ca81630374a095706967921",
+        "shortcut_first": "fe0a4e7a5a071cd17b16e026bd6d38694a76cac41322cd77de759832d37dca47"
+      },
+      "main-003": {
+        "grad_cam": "baa853e0fc4bb2d1cd511b9e76631863615757478703d178feed753b8427f6ce",
+        "guided_backprop": "68129376f5a038732210d07d358dd0b8213024d32c1d8d66039b0b033c1eead9",
+        "integrated_gradients": "673b4215e3e54678a29d751d64c95a6a4ef9ae822deb89299edd1abe4f2b0e95",
+        "ladder_100": "3b94f70a1495fb8fb0124a93834673c9c620ca70e09b799ee5452d5763a88d2e",
+        "ladder_25": "108fc54446791720167ead3f7412344f7724933e43d9c4a68ebeb23d2c80a744",
+        "ladder_50": "8b55bfbad64f866436846d207f7c9b2f93457697abca5910ef310a1fdc1fed43",
+        "ladder_75": "3fd83d11d6e8080fa165b4e6679ba2927ed82c9a329dafc07eff86c04907f61a",
+        "ladder_chance": "bffe34693164a1eeb469a3e20f8d45b5dd255ef66fabb328d8c9ff244d63b0f3",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "saliency": "7d7af90d577d933a0d39824bfc501a328d24f6b6aeb8982a880dd139db5ac225",
+        "shortcut_first": "fe0a4e7a5a071cd17b16e026bd6d38694a76cac41322cd77de759832d37dca47"
+      },
+      "negative_control-100": {
+        "ladder_100": "3b94f70a1495fb8fb0124a93834673c9c620ca70e09b799ee5452d5763a88d2e",
+        "ladder_25": "108fc54446791720167ead3f7412344f7724933e43d9c4a68ebeb23d2c80a744",
+        "ladder_50": "8b55bfbad64f866436846d207f7c9b2f93457697abca5910ef310a1fdc1fed43",
+        "ladder_75": "3fd83d11d6e8080fa165b4e6679ba2927ed82c9a329dafc07eff86c04907f61a",
+        "ladder_chance": "bffe34693164a1eeb469a3e20f8d45b5dd255ef66fabb328d8c9ff244d63b0f3",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "shortcut_first": "fe0a4e7a5a071cd17b16e026bd6d38694a76cac41322cd77de759832d37dca47"
+      },
+      "negative_control-101": {
+        "ladder_100": "3b94f70a1495fb8fb0124a93834673c9c620ca70e09b799ee5452d5763a88d2e",
+        "ladder_25": "108fc54446791720167ead3f7412344f7724933e43d9c4a68ebeb23d2c80a744",
+        "ladder_50": "8b55bfbad64f866436846d207f7c9b2f93457697abca5910ef310a1fdc1fed43",
+        "ladder_75": "3fd83d11d6e8080fa165b4e6679ba2927ed82c9a329dafc07eff86c04907f61a",
+        "ladder_chance": "bffe34693164a1eeb469a3e20f8d45b5dd255ef66fabb328d8c9ff244d63b0f3",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "shortcut_first": "fe0a4e7a5a071cd17b16e026bd6d38694a76cac41322cd77de759832d37dca47"
+      },
+      "negative_control-102": {
+        "ladder_100": "3b94f70a1495fb8fb0124a93834673c9c620ca70e09b799ee5452d5763a88d2e",
+        "ladder_25": "108fc54446791720167ead3f7412344f7724933e43d9c4a68ebeb23d2c80a744",
+        "ladder_50": "8b55bfbad64f866436846d207f7c9b2f93457697abca5910ef310a1fdc1fed43",
+        "ladder_75": "3fd83d11d6e8080fa165b4e6679ba2927ed82c9a329dafc07eff86c04907f61a",
+        "ladder_chance": "bffe34693164a1eeb469a3e20f8d45b5dd255ef66fabb328d8c9ff244d63b0f3",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "shortcut_first": "fe0a4e7a5a071cd17b16e026bd6d38694a76cac41322cd77de759832d37dca47"
+      },
+      "negative_control-103": {
+        "ladder_100": "3b94f70a1495fb8fb0124a93834673c9c620ca70e09b799ee5452d5763a88d2e",
+        "ladder_25": "108fc54446791720167ead3f7412344f7724933e43d9c4a68ebeb23d2c80a744",
+        "ladder_50": "8b55bfbad64f866436846d207f7c9b2f93457697abca5910ef310a1fdc1fed43",
+        "ladder_75": "3fd83d11d6e8080fa165b4e6679ba2927ed82c9a329dafc07eff86c04907f61a",
+        "ladder_chance": "bffe34693164a1eeb469a3e20f8d45b5dd255ef66fabb328d8c9ff244d63b0f3",
+        "random": "41025478ffc9a57833dfdb8a12ebb5d0e5623d546d6d0a210e40a736e79a26be",
+        "shortcut_first": "fe0a4e7a5a071cd17b16e026bd6d38694a76cac41322cd77de759832d37dca47"
+      }
+    }
+  },
+  "finished_at": "2026-12-16T04:39:43+00:00",
+  "head": "1b3ddc8fb447a0baa6edadfb6ba8fee36275ddff",
+  "host": "moana-u1",
+  "label": "step5",
+  "log": "logs/step5-20261216T040436059858Z-4088082.log",
+  "log_sha256": "eb9c434a48251e0b2dca53b7c5e77e4f344ca643425811709ff8ad6ed5966274",
+  "run": "cc-k9-corners",
+  "slurm_job_id": "229098",
+  "started_at": "2026-12-16T04:04:36+00:00"
+}
