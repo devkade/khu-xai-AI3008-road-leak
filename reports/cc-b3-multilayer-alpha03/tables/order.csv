@@ -1,0 +1,2 @@
+run,baseline_cf_sign,cf_difference,cf_ci95_low,cf_ci95_high,actual_difference,margin,margin_ci95_low,margin_ci95_high,judgment
+B3 Multi,,-0.06267156862745098,-0.15228314950980393,0.0370648897058823,-0.30079656862745097,,,,no reversal judgment: CF uncertain

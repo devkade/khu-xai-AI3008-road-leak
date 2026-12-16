@@ -1,0 +1,26 @@
+run,ranking,metric,estimate,ci95_low,ci95_high,R,R_status
+B3 Multi,block_random_multilayer,CF_prob,0.9716147325146797,0.9652639759496354,0.977210668159593,0.8491790684724799,registered aggregate point; no CI
+B3 Multi,block_random_multilayer,actual_prob,0.995505859585671,0.9935011451129039,0.9971422610010936,0.8491790684724799,registered aggregate point; no CI
+B3 Multi,block_random_multilayer,common_window_response,0.023891127070991284,0.0192306453790363,0.028976373250169142,0.8491790684724799,registered aggregate point; no CI
+B3 Multi,block_random_multilayer,ROADcf,0.9808823529411764,0.9752057598039215,0.9858555147058824,0.8491790684724799,registered aggregate point; no CI
+B3 Multi,block_random_multilayer,ROADact,0.9979289215686274,0.9962278799019608,0.9991765318627451,0.8491790684724799,registered aggregate point; no CI
+B3 Multi,grad_cam_multilayer,CF_prob,0.36317940112880653,0.27744230293219596,0.47158342540231984,0.6095461878862097,registered aggregate point; no CI
+B3 Multi,grad_cam_multilayer,actual_prob,0.6270637442698277,0.5547453765816008,0.708721660695404,0.6095461878862097,registered aggregate point; no CI
+B3 Multi,grad_cam_multilayer,common_window_response,0.26388434314102116,0.19738491181414053,0.3233271938403228,0.6095461878862097,registered aggregate point; no CI
+B3 Multi,grad_cam_multilayer,ROADcf,0.3758946078431372,0.28653045343137257,0.4875504289215684,0.6095461878862097,registered aggregate point; no CI
+B3 Multi,grad_cam_multilayer,ROADact,0.6523480392156863,0.5798513480392157,0.7345631740196077,0.6095461878862097,registered aggregate point; no CI
+B3 Multi,guided_grad_cam,CF_prob,0.06611786892641358,0.051471293763372006,0.08166469242710048,0.5885457793537126,registered aggregate point; no CI
+B3 Multi,guided_grad_cam,actual_prob,0.5170631229975259,0.44009399205400074,0.5906459791688086,0.5885457793537126,registered aggregate point; no CI
+B3 Multi,guided_grad_cam,common_window_response,0.45094525407111236,0.38521429963540804,0.512763929422219,0.5885457793537126,registered aggregate point; no CI
+B3 Multi,guided_grad_cam,ROADcf,0.06010784313725491,0.04391470588235294,0.07723547794117648,0.5885457793537126,registered aggregate point; no CI
+B3 Multi,guided_grad_cam,ROADact,0.5446323529411765,0.46388651960784316,0.6213346813725489,0.5885457793537126,registered aggregate point; no CI
+B3 Multi,integrated_gradients,CF_prob,0.41882664562995886,0.3549761612243118,0.4762082892827704,0.8243119942194855,registered aggregate point; no CI
+B3 Multi,integrated_gradients,actual_prob,0.9330316715667316,0.9030132935724349,0.9600961804981049,0.8243119942194855,registered aggregate point; no CI
+B3 Multi,integrated_gradients,common_window_response,0.5142050259367728,0.4783780866274201,0.554593438376207,0.8243119942194855,registered aggregate point; no CI
+B3 Multi,integrated_gradients,ROADcf,0.43856617647058826,0.3695130514705882,0.4997360294117647,0.8243119942194855,registered aggregate point; no CI
+B3 Multi,integrated_gradients,ROADact,0.9531446078431373,0.9290732230392156,0.9743536151960783,0.8243119942194855,registered aggregate point; no CI
+B3 Multi,random,CF_prob,0.980369264706722,0.9755635752926622,0.9845730554281629,,not registered for random ranking
+B3 Multi,random,actual_prob,0.9983154263105062,0.9973538266909536,0.9989761465150835,,not registered for random ranking
+B3 Multi,random,common_window_response,0.01794616160378404,0.014183686751877936,0.022143452474005544,,not registered for random ranking
+B3 Multi,random,ROADcf,0.9878995098039215,0.9835928921568629,0.9915074142156863,,not registered for random ranking
+B3 Multi,random,ROADact,0.9995073529411764,0.9986347426470589,1.0,,not registered for random ranking

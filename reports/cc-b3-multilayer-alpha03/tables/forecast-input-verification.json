@@ -1,0 +1,79 @@
+{
+  "status": "frozen_predictions_not_actual_results",
+  "run": "cc-b3-multilayer-alpha03",
+  "registration_repo": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-b3-multilayer-alpha03-actual-registration",
+  "artifact_mirror": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-b3-multilayer-alpha03/out/cc-b3-multilayer-alpha03",
+  "delta_lock": "959f373ef905438250a72f59bcf8c3d4da1063c8",
+  "prediction_sha256": "724b3d6f2d8aaa3434592410c1d437cabc81de05037669fcb553ed0cac912bd7",
+  "remote_lock_guard": "PASS require_push=True",
+  "CF_shards_verified": 220,
+  "CF_footer_rows": 8580000,
+  "map_archives_verified": 16,
+  "ranking_arrays_verified": 80,
+  "array_hash_algorithm": "roadleak.types.sha_array;dtype.str plus shape plus contiguous bytes",
+  "primary_CF_shards_full_grid_verified": 96,
+  "primary_CF_rows_verified": 3744000,
+  "CF_header_checks": "locked model/checkpoint;actual map array hash;image-pair hash;frozen spec;noise seed;Quantus0.6.0;salt;canonical path;complete planned model/ranking/seed tuples",
+  "CF_means": {
+    "integrated_gradients": 0.41882664562995886,
+    "grad_cam_multilayer": 0.36317940112880653,
+    "guided_grad_cam": 0.06611786892641358,
+    "block_random_multilayer": 0.9716147325146797
+  },
+  "maximum_CF_mean_difference": 1.1102230246251565e-16,
+  "CF_mean_tolerance": 1e-12,
+  "R_candidate_cells": 204000,
+  "R_domain": "Partially erased shortcut and nonzero erased signal only;no CI",
+  "CF_domain": "All frozen17summary k and noise2/3 cells;different averaging domain from R",
+  "summary_range_ks": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    30
+  ],
+  "CSV_units": {
+    "probability": "0-1",
+    "predicted_response_pp": "100 times original stored response;Decimal display conversion only"
+  },
+  "p_actual_in_original_JSON": "prediction,not observed probability",
+  "probability_order_flips_predicted": 0,
+  "ROAD_certain_pairs": 5,
+  "ROAD_uncertain_pairs": [
+    {
+      "a": "grad_cam_multilayer",
+      "b": "integrated_gradients",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        -0.15228314950980393,
+        0.0370648897058823
+      ]
+    }
+  ],
+  "registered_order_certain_min_n": 6,
+  "design_shortfall": "5 certain pairs below registered6;Step9row0 expected from locked code,not an observed final verdict",
+  "source_reference_matches_layer2": {
+    "models": 16,
+    "image_pairs": 16,
+    "IG_maps": 12,
+    "random_maps": 16,
+    "shortcut_maps": 16
+  },
+  "actual_outcomes_for_this_run_opened": false,
+  "actual_paths_copied": false,
+  "refit": false,
+  "new_prediction_computed_here": false,
+  "separate_blind_review_of_machine_copy": "not run;source identity and numerical extraction checks only"
+}

@@ -1,0 +1,271 @@
+{
+  "run": "cc-b3-multilayer-alpha03",
+  "display_label": "B3 Multi",
+  "source_branch": "run/cc-b3-multilayer-alpha03",
+  "source_repository": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-b3-multilayer-alpha03-actual-registration",
+  "source_final_commit": "301072601e55c8b1dd620e051704b5fd82ee0052",
+  "canonical_repository": "https://github.com/devkade/khu-xai-AI3008-road-leak",
+  "tags": {
+    "runs/cc-b3-multilayer-alpha03/prereg-v1": "be1d462b924c4fcf74efd5a0cd5a8335c31730c4",
+    "runs/cc-b3-multilayer-alpha03/prereg-v2": "fb3cb0ce7c5b7c034c1898f6755b30a0066627fe",
+    "runs/cc-b3-multilayer-alpha03/delta-lock": "959f373ef905438250a72f59bcf8c3d4da1063c8"
+  },
+  "artifact_sources": [
+    {
+      "source_path": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-b3-multilayer-alpha03/out/cc-b3-multilayer-alpha03/analysis/leaked-part-scales.png",
+      "bundle_path": "figures/official-leaked-part-scales.png",
+      "authority": "official-summary.json figure_sha256; original PNG is ignored by git"
+    }
+  ],
+  "supplementary_source": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/checker-cam-report/reports/checker-cam-report/actual/cc-b3-multilayer-alpha03",
+  "forecast_source": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/checker-cam-report/reports/checker-cam-report/forecasts/cc-b3-multilayer-alpha03",
+  "producer_source": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/checker-cam-report/scripts/checker_cam_report.py",
+  "producer_checkout_head": "e2c7464f2bdfb2e5ebfa9edbd1bb719136e20382",
+  "producer_authority": "Copied working-tree bytes; sha256 below identifies the exact producer independently of its checkout HEAD.",
+  "official": {
+    "status": "judged",
+    "row": 0,
+    "reason": "5 order-certain pairs, fewer than N=6",
+    "lock_commit": "959f373ef905438250a72f59bcf8c3d4da1063c8",
+    "verdict_sha256": "7efa8d847aa9d54ae741eceb63ba3644f9e3b75f90cf04bd96c1fff2cbacb26d",
+    "summary_sha256": "9a30943236610cd9e9eda6ae7624dc2db4654ce66b68b84400c646fb264aa6a2",
+    "counterfactual_manifest_sha256": "5de49b1aec4407f424c40c969dddcce985fc7dbd315c1296546f6d8e86e8d698",
+    "actual_manifest_sha256": "5a7bbfdcfcf29c71e06b374bcf8190ecfb06f46ff44ef38d942f9a3e3de7b13b",
+    "figure_sha256": "c49aadac260cf25fd755083ffaa3d0302dc4bb4ccd021cf804fe9cb55ade8307",
+    "positive_responses_after_holm": [
+      "integrated_gradients",
+      "grad_cam_multilayer",
+      "guided_grad_cam",
+      "block_random_multilayer"
+    ],
+    "responses_outside_equivalence_bound": [
+      "integrated_gradients",
+      "grad_cam_multilayer",
+      "guided_grad_cam"
+    ],
+    "reversed_pairs": [],
+    "observed_reversal_counts": {
+      "reversed": 0,
+      "certain": 5,
+      "all_designed": 6
+    },
+    "uncertain_pairs": [
+      "grad_cam_multilayer|integrated_gradients"
+    ],
+    "condition_failures_step8": {
+      "monotone": true,
+      "negative_control_flat": true,
+      "placebo_flat": false
+    }
+  },
+  "forecast_domains": {
+    "summary_range_ks": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      30
+    ],
+    "n_models": 12,
+    "n_photos": 1000,
+    "noise_seeds": [
+      2,
+      3
+    ],
+    "R": "conditional partial-erasure/nonzero-signal projection point; no CI",
+    "CF": "all frozen summary k and noise2/3 cells; different averaging domain from R",
+    "random": "measured CF/actual control; no registered R/forecast",
+    "frozen_prediction_used_without_refit": true,
+    "official_generalization_judgment": "excluded by generalization-prereg section7 because native row0"
+  },
+  "execution_records": {
+    "slurm_job": 229128,
+    "branch": "run/cc-b3-multilayer-alpha03",
+    "final_commit": "301072601e55c8b1dd620e051704b5fd82ee0052",
+    "step7_started_at": "2026-12-16T17:01:22+00:00",
+    "step7_finished_at": "2026-12-16T18:41:16+00:00",
+    "step8_started_at": "2026-12-16T18:41:21+00:00",
+    "step8_finished_at": "2026-12-16T18:42:39+00:00",
+    "step9_started_at": "2026-12-16T18:42:43+00:00",
+    "step9_finished_at": "2026-12-16T18:42:43+00:00",
+    "step7_head": "959f373ef905438250a72f59bcf8c3d4da1063c8",
+    "step8_head": "e8aac8273c10b4f1afdcbc8bc2a561efd927cd1f",
+    "step9_head": "3c0288c866163c7202ec3a5b502fdcf28fa4447d"
+  },
+  "step7_record": {
+    "selfcheck": {
+      "draw_seed": 0,
+      "lock_commit": "959f373ef905438250a72f59bcf8c3d4da1063c8",
+      "max_gap": 8.881784197001252e-16,
+      "rows_checked": 100,
+      "tolerance": 1e-09,
+      "worst_at": "pair=60566 ranking=random k=90 seed=3"
+    },
+    "selfcheck_scope": "100 direct fill comparisons, not all rows",
+    "shards": {
+      "count": 480,
+      "rows": 18720000,
+      "rows_per_shard": 39000
+    },
+    "size_matching": {
+      "cells": 4745040,
+      "max_residual": 1.3108942711461493,
+      "ratio_max": 2.3108942711461493,
+      "ratio_min": 0.41805899274176417
+    },
+    "size_matching_note": "max_residual is max |ratio-1|; not residual norm mismatch after matching"
+  },
+  "report_writer_actions": {
+    "refit": false,
+    "new_bootstrap": false,
+    "inference": false,
+    "out_modified": false,
+    "html_generated": true,
+    "different_vendor_review": "unmet",
+    "runtime_checks": "replay.py validates preserved hashes, native bytes and saved CSV serialization; no raw-data reaggregation"
+  },
+  "raw_data_required_for_reaggregation": [
+    "scores/counterfactual/*.parquet and manifest.json",
+    "scores/actual/*.parquet and manifest.json",
+    "maps archives and manifests",
+    "model checkpoint files and checksums",
+    "dataset image pairs and dataset manifest",
+    "registered code, config and namespaced tags"
+  ],
+  "HTML": {
+    "generator_source": "reports/checker-cam-report/reports/checker-cam-report/scripts/render_cam.py",
+    "generator_sha256": "75f790328d9971a95d216fde24bde0279913b1659f471f4aae0f4fcb8126ca1c",
+    "report_sha256": "02c37dc1c99b97888c0cc3d4db2248c8ae7764d9c94496d9fced592f45129e91",
+    "verdict_sha256": "7efa8d847aa9d54ae741eceb63ba3644f9e3b75f90cf04bd96c1fff2cbacb26d",
+    "scope": "saved supplementary report and matching native verdict; row0 excluded from official generalization judgment"
+  },
+  "replay_scope": "Verify hashes and native bytes; serialize four saved CSV and replot supplementary PNG/PDF from report.json. Official PNG is preserved, not regenerated.",
+  "native_sources": [
+    {
+      "repo_path": "out/cc-b3-multilayer-alpha03/analysis/summary.json",
+      "bundle_path": "tables/official-summary.json"
+    },
+    {
+      "repo_path": "out/cc-b3-multilayer-alpha03/analysis/verdict.json",
+      "bundle_path": "tables/official-verdict.json"
+    },
+    {
+      "repo_path": "out/cc-b3-multilayer-alpha03/predictions/prediction.json",
+      "bundle_path": "tables/frozen-prediction.json"
+    },
+    {
+      "repo_path": "out/cc-b3-multilayer-alpha03/lock.json",
+      "bundle_path": "tables/lock.json"
+    },
+    {
+      "repo_path": "out/cc-b3-multilayer-alpha03/pairs.json",
+      "bundle_path": "tables/order-pairs.json"
+    },
+    {
+      "repo_path": "configs/prereg.yaml",
+      "bundle_path": "tables/prereg.yaml"
+    }
+  ],
+  "source_records": [
+    {
+      "bundle_path": "README.md",
+      "sha256": "b5080549b80f346701d309d80ec655f7e50a93f661d30c9aaf74c15c530bc435"
+    },
+    {
+      "bundle_path": "figures/joint-report.pdf",
+      "sha256": "ee5fc1d0162b46ac197f4c7e7eb22cbf58bb8a658bc6ea143ce579def84ef523"
+    },
+    {
+      "bundle_path": "figures/joint-report.png",
+      "sha256": "15da85ad0257c269418e14cec7266c9569faa473de1207af3ce6255b453f2655"
+    },
+    {
+      "bundle_path": "figures/official-leaked-part-scales.png",
+      "sha256": "c49aadac260cf25fd755083ffaa3d0302dc4bb4ccd021cf804fe9cb55ade8307"
+    },
+    {
+      "bundle_path": "results.html",
+      "sha256": "892ea8cf134d6987b7ba76e89a1b65672bd6f0154adf782c5eb0fb8bf7df6b75"
+    },
+    {
+      "bundle_path": "scripts/checker_cam_report.py",
+      "sha256": "bfae4a5219afebd05072327242935b2536aba0b2c6b600a64494b51d81d9b769"
+    },
+    {
+      "bundle_path": "scripts/render_cam.py",
+      "sha256": "75f790328d9971a95d216fde24bde0279913b1659f471f4aae0f4fcb8126ca1c"
+    },
+    {
+      "bundle_path": "scripts/replay.py",
+      "sha256": "e3090270a3d9f84518cf6ca486d2e28c0f5cffd117f8d02fa95f694cb2af8c99"
+    },
+    {
+      "bundle_path": "tables/forecast-input-verification.json",
+      "sha256": "fe228458fd5555faba6165bcb12317bccda6a0cd41b33013fdb0285ced91f583"
+    },
+    {
+      "bundle_path": "tables/frozen-prediction.json",
+      "sha256": "724b3d6f2d8aaa3434592410c1d437cabc81de05037669fcb553ed0cac912bd7"
+    },
+    {
+      "bundle_path": "tables/frozen-values.csv",
+      "sha256": "3f3e0f394f2d8ef073c0664ffb8be60606b4895607d2f517d6fc246c4adc92d3"
+    },
+    {
+      "bundle_path": "tables/lock.json",
+      "sha256": "8d9de268a5c2a61c5374cabcd01d645cb1de54a3d21112736ae6e9d1156f7b0e"
+    },
+    {
+      "bundle_path": "tables/metrics.csv",
+      "sha256": "5b3c4d8cc340f0cd208471ebd07bd6901445ee7eda8b47526f2e663d5dfda2c6"
+    },
+    {
+      "bundle_path": "tables/official-response-intervals.csv",
+      "sha256": "18f6d867626ebb472006d50b45e1969bc2318fb0af3c0116307231eb413f68ef"
+    },
+    {
+      "bundle_path": "tables/official-summary.json",
+      "sha256": "9a30943236610cd9e9eda6ae7624dc2db4654ce66b68b84400c646fb264aa6a2"
+    },
+    {
+      "bundle_path": "tables/official-verdict.json",
+      "sha256": "7efa8d847aa9d54ae741eceb63ba3644f9e3b75f90cf04bd96c1fff2cbacb26d"
+    },
+    {
+      "bundle_path": "tables/order-pairs.json",
+      "sha256": "e62c7e4df9d0d1628b263af9a71785d4d4de7abfff8075f70a12afc489908216"
+    },
+    {
+      "bundle_path": "tables/order.csv",
+      "sha256": "64d9b49a904913d4cf625c47a69255f2550e7dde6c4c5d912dc4a57f3c9e8d2f"
+    },
+    {
+      "bundle_path": "tables/paired-means.csv",
+      "sha256": "445f9d46ae821e0412063f4c3b3d223303ec1228de1a86b1c0726deafc1aff11"
+    },
+    {
+      "bundle_path": "tables/predictions.csv",
+      "sha256": "68ccbbf2b8595b3f2f92e5a5fedfcbed0fa66872c46c97699039eeb302c92e69"
+    },
+    {
+      "bundle_path": "tables/prereg.yaml",
+      "sha256": "301548cbcf311ebb784290276bc0f7872e0365fc949a64d61bef1485ab9c6c7a"
+    },
+    {
+      "bundle_path": "tables/report.json",
+      "sha256": "02c37dc1c99b97888c0cc3d4db2248c8ae7764d9c94496d9fced592f45129e91"
+    }
+  ]
+}
