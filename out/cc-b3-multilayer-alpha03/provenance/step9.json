@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "--run",
+    "cc-b3-multilayer-alpha03"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA RTX A2000",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step9-20261216T184243574901Z-1593576.jsonl",
+  "events_sha256": "ea303496f17b2b9a49e9de47470cd7a16a51a5cad3c68eda9ed9e2e7e6fe1c3e",
+  "facts": {},
+  "finished_at": "2026-12-16T18:42:43+00:00",
+  "head": "3c0288c866163c7202ec3a5b502fdcf28fa4447d",
+  "host": "moana-u1",
+  "label": "step9",
+  "log": "logs/step9-20261216T184243574901Z-1593576.log",
+  "log_sha256": "0214220aeb993208a8775f141b6d11fa4636d2f914d155dc30835fb56f1cdc8f",
+  "run": "cc-b3-multilayer-alpha03",
+  "slurm_job_id": "229128",
+  "started_at": "2026-12-16T18:42:43+00:00"
+}
