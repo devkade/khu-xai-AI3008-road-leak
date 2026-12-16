@@ -1,0 +1,4 @@
+run,contrast,metric,estimate,ci95_low,ci95_high
+A x B1 2-color,coarse_minus_fine,common_window_response,0.012152617114012998,0.009084155534962318,0.01549810422057261
+A x B1 2-color,learned_minus_random,common_window_response,0.003806118586402339,-0.002548510998652834,0.011332714337026647
+A x B1 2-color,interaction,common_window_response,-0.017186192558816607,-0.031078960484841645,-0.007559406838043437

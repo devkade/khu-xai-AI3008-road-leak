@@ -1,0 +1,20 @@
+{
+  "figures/cam-contrasts.pdf": "335274b5bc2bf141a4f4a40e1a0a41ac2323a9671226a9cd0ada765029d774bc",
+  "figures/cam-contrasts.png": "474af7a9e3119a6cb59ba2c8390c29e597dad6b394467369a8e56395bcd7f140",
+  "figures/joint-report.pdf": "00f7e6fecba4e71b33fb8dfc64778a0796e3ca51e3de921578b7acd100b99d6f",
+  "figures/joint-report.png": "867d03b916462ba14dcff4cdbd7614d2d3c331c254de2937fe0862bfa7bc8a86",
+  "figures/official-leaked-part-scales.png": "b350940f351f87cddac4c38d34f0a17c66fd73c2fc706c30f26e0cecd7a5cde3",
+  "scripts/checker_cam_report.py": "bfae4a5219afebd05072327242935b2536aba0b2c6b600a64494b51d81d9b769",
+  "scripts/replay.py": "9d48d2ab43b64f2ff5963bcfec763404fab2b986421c0353a220e78a370791b7",
+  "tables/contrasts.csv": "139fd738a8369d0228e15b0f7badffdcece8c6de3cd425a0138efc9686033e71",
+  "tables/frozen-prediction.json": "db0df59d444d73c5aba9549a00a568520bf0ffd6227d60d2f766cd33615ae506",
+  "tables/metrics.csv": "ae75839d0fc4c469ce272e57a90de1b421cc7c30d39b9f442a273c5467428cae",
+  "tables/official-summary.json": "d44afa232df88315cc4d043aa55eec00449a3b93a43979fea010a23f9fd37e45",
+  "tables/official-verdict.json": "17eac73933756cca6435fe4a1336f87cc9a162747857d4b93228a0aff624e600",
+  "tables/order.csv": "0d996f249dbb5c38a2aea467c78061c3a525a92e213edd76c0cb3b61cfa46d10",
+  "tables/paired-means.csv": "0a878ac577876bb1b9037020b0347e12ca8319e46782448758f027ea670b2445",
+  "tables/predictions.csv": "8c1121d182ad21ac6dd054c8aa46f9979cc83c1b9a4d15f620a9263a37ec7dd0",
+  "tables/registered-settings.json": "681b7cfb72ab803db2eadb93f57bb8cfa1e6ce0e5b4072761afdccc21fa17566",
+  "tables/report.json": "1862283834bd103d80958bc10f2dbf6e1bd987d144703dd7dd4d2b7b9133afbd",
+  "tables/source-provenance.json": "1aab9f8f6b48f2c491f3046cf6fd96be717e9a4788220b067e70987fd075d0ec"
+}
