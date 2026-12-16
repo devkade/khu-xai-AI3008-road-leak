@@ -1,0 +1,60 @@
+{
+  "n_certain": 5,
+  "n_uncertain": 1,
+  "pairs": [
+    {
+      "a": "block_random_layer2",
+      "b": "grad_cam_layer2",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.6026533680555556,
+        0.7821893402777778
+      ]
+    },
+    {
+      "a": "block_random_layer2",
+      "b": "guided_grad_cam",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.7986130208333335,
+        0.8979525347222221
+      ]
+    },
+    {
+      "a": "block_random_layer2",
+      "b": "integrated_gradients",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.646585625,
+        0.7276829861111113
+      ]
+    },
+    {
+      "a": "grad_cam_layer2",
+      "b": "guided_grad_cam",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        0.10073159722222222,
+        0.20867298611111104
+      ]
+    },
+    {
+      "a": "grad_cam_layer2",
+      "b": "integrated_gradients",
+      "certain": false,
+      "counterfactual_diff_ci95": [
+        -0.07841489583333333,
+        0.06405493055555533
+      ]
+    },
+    {
+      "a": "guided_grad_cam",
+      "b": "integrated_gradients",
+      "certain": true,
+      "counterfactual_diff_ci95": [
+        -0.2094859027777778,
+        -0.11595722222222224
+      ]
+    }
+  ]
+}
