@@ -1,0 +1,49 @@
+{
+  "run": "cc-k9-dots",
+  "source_commit": "e19ea742e10394c36738ec0e623ce01cf0ce76cc",
+  "source_branch": "run/cc-k9-dots",
+  "slurm_job": 229127,
+  "job_exit": "FAILED 1:0",
+  "failure_class": "registered scientific design stop at Step 2 exposure criterion; not infrastructure",
+  "stopped_before": "prereg-v1 tag, model training, actual scores, Step 9",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "a28db8a4a2356ffd5c889fb0615e27c18a1488285b558d4bc9f9f635772daac4",
+      "bytes": 3376,
+      "source": "publication report"
+    },
+    {
+      "path": "tables/exposure.json",
+      "sha256": "f4f7ef6cd5da0ce9fe024d723c40bbfad494401597d73a050e7fff61057d493b",
+      "bytes": 21723,
+      "source": "original job artifact copy"
+    },
+    {
+      "path": "tables/step0.json",
+      "sha256": "096aa87f5c4aae12b74d731011a2e3789305db28b88d261607e3bd3106ed6c3b",
+      "bytes": 1064,
+      "source": "original job artifact copy"
+    },
+    {
+      "path": "tables/step1.json",
+      "sha256": "74019af7444d25f3e38896b443a5637dc8ddd9f17cc6fd4e61ebd53a4a76613f",
+      "bytes": 1119,
+      "source": "original job artifact copy"
+    },
+    {
+      "path": "tables/step0-summary.json",
+      "sha256": "f69ef1c8827a9011be81672b616ba0a71ef032423d72a45ee9def9cb227e7bba",
+      "bytes": 749,
+      "source": "original job artifact copy"
+    },
+    {
+      "path": "tables/step2.log",
+      "sha256": "4bb1b4d5558b5c1279cd7b0ac6a409a8c4bc0f995111bd59180e03acc0fedcbf",
+      "bytes": 321,
+      "source": "original job artifact copy"
+    }
+  ],
+  "provenance_note": "source out/ was untracked in the stopped worktree; exposed JSON and logs copied byte-for-byte; no generated result or plot",
+  "reproduction": "not applicable: no source scores or rows were computed; raw Step2 output is retained"
+}
