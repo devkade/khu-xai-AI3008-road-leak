@@ -1,0 +1,699 @@
+{
+  "run": "cc-k9-corners",
+  "source_branch": "run/cc-k9-corners",
+  "source_remote": "moana:/data/mouseku/xai-lane/cc/origin.git",
+  "source_final_commit": "e35b3e18db12fda97fe6643d6173d6d2f3a992e1",
+  "tags": {
+    "runs/cc-k9-corners/prereg-v1": "0ff585f218e17bf941ae62e95a9d33a3be2d7527",
+    "runs/cc-k9-corners/prereg-v2": "ff388c85a9f54345c394b98d15a0f48f53ebb421",
+    "runs/cc-k9-corners/delta-lock": "a81ee035ad1e90b4c1bbbfc9f06e7917ee99ff6a"
+  },
+  "native_sources": [
+    {
+      "repo_path": "out/cc-k9-corners/analysis/summary.json",
+      "bundle_path": "tables/official-summary.json"
+    },
+    {
+      "repo_path": "out/cc-k9-corners/analysis/verdict.json",
+      "bundle_path": "tables/official-verdict.json"
+    },
+    {
+      "repo_path": "out/cc-k9-corners/predictions/prediction.json",
+      "bundle_path": "tables/frozen-prediction.json"
+    },
+    {
+      "repo_path": "out/cc-k9-corners/lock.json",
+      "bundle_path": "tables/lock.json"
+    }
+  ],
+  "artifact_sources": [
+    {
+      "source_path": ".re0/cc-k9-corners/out/cc-k9-corners/analysis/leaked-part-scales.png",
+      "bundle_path": "figures/official-leaked-part-scales.png",
+      "authority": "official-summary.json figure_sha256; original PNG is ignored by git"
+    }
+  ],
+  "supplementary_source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-corners",
+  "forecast_source": ".re0/checker-cam-report/reports/checker-cam-report/forecasts/cc-k9-corners",
+  "producer_source": ".re0/checker-cam-report/scripts/checker_cam_report.py",
+  "source_records": [
+    {
+      "bundle_path": "figures/joint-report.pdf",
+      "sha256": "161e1515f43e1b6b41c8974a4875f8fa5e68c71069318cdff603fad6ec912cb8"
+    },
+    {
+      "bundle_path": "figures/joint-report.png",
+      "sha256": "41557f8905e5ca7fb8f645f25bb56b93b9df7975462262296bdc1dc4504dfbd0"
+    },
+    {
+      "bundle_path": "figures/official-leaked-part-scales.png",
+      "sha256": "a9eb128a7fc495f3769e1b89888e9d40b7e4c5a2705e6b456d7bf91d39aeadf4"
+    },
+    {
+      "bundle_path": "scripts/checker_cam_report.py",
+      "sha256": "bfae4a5219afebd05072327242935b2536aba0b2c6b600a64494b51d81d9b769"
+    },
+    {
+      "bundle_path": "tables/forecast-input-verification.json",
+      "sha256": "3a7fb1c60974c3b036cd5eaf93c90aed03959feabd9c04cfe85abb5819eb5531"
+    },
+    {
+      "bundle_path": "tables/frozen-prediction.json",
+      "sha256": "7dc4c734c4c98c6f79ad85b6aec30f8e34f56aa79d62d17d954113f2c9a4e15a"
+    },
+    {
+      "bundle_path": "tables/frozen-values.csv",
+      "sha256": "0526755b1b4841017356df074277e722e4990841157c718668504ddff9120bf2"
+    },
+    {
+      "bundle_path": "tables/lock.json",
+      "sha256": "37a282c646c7426efff02b4ea192669f544e23bcb657e2c27ca53c6546a528fb"
+    },
+    {
+      "bundle_path": "tables/metrics.csv",
+      "sha256": "b22c14d53f6c3b0464bb42329fe5fbd787d4680095870588024f35f10f2a878f"
+    },
+    {
+      "bundle_path": "tables/official-response-intervals.csv",
+      "sha256": "725db1f60e98734023a823728d90f1c0e37f47be0d71a8ce3a2759ac63ba0398"
+    },
+    {
+      "bundle_path": "tables/official-summary.json",
+      "sha256": "4846a5b39c6f0341906ac23bba22faee7944a52b30d5e86f23913716f80b34b9"
+    },
+    {
+      "bundle_path": "tables/official-verdict.json",
+      "sha256": "7fe9d1f454efd665166c3b83956d7814fc2d3bbd498e08319b168e471a2ce994"
+    },
+    {
+      "bundle_path": "tables/order.csv",
+      "sha256": "e40bcba6fb4f5de8618462e7a8a9ef4fb13f50da85a33faf8437ab119eda1d89"
+    },
+    {
+      "bundle_path": "tables/paired-means.csv",
+      "sha256": "7f346cb00cdbaac324703addbba2f9715b47636c4e214926baa8a7b3ac4ece25"
+    },
+    {
+      "bundle_path": "tables/predictions.csv",
+      "sha256": "d99d27ca5a9f632571a349917617f8de75691f8628a95be11b0ab5756eb6258c"
+    },
+    {
+      "bundle_path": "tables/report.json",
+      "sha256": "7c6963654c1f756fbd2c73e4bd81dc945e174927b66d5eb503677b4a6f7cd150"
+    }
+  ],
+  "official": {
+    "row": 5,
+    "reason": "no row of the table matched; report which interval blocked it",
+    "causal_flags": {
+      "monotone": false,
+      "placebo_flat": false,
+      "negative_control_flat": true
+    },
+    "equivalence_bound": 0.03,
+    "responses_outside_equivalence_bound": [
+      "integrated_gradients",
+      "saliency"
+    ],
+    "positive_responses_after_holm": [],
+    "exposure_ks": {
+      "grad_cam": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "guided_backprop": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "integrated_gradients": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "random": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "saliency": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "shortcut_first": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    }
+  },
+  "forecast_domains": {
+    "status": "frozen_predictions_not_actual_results",
+    "run": "cc-k9-corners",
+    "registration_repo": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-k9-corners-registration",
+    "artifact_mirror": ".re0/cc-k9-corners/out/cc-k9-corners",
+    "delta_lock": "a81ee035ad1e90b4c1bbbfc9f06e7917ee99ff6a",
+    "prediction_sha256": "7dc4c734c4c98c6f79ad85b6aec30f8e34f56aa79d62d17d954113f2c9a4e15a",
+    "remote_lock_guard": "PASS require_push=True",
+    "CF_shards_verified": 164,
+    "map_archives_verified": 8,
+    "primary_CF_shards_full_grid_verified": 32,
+    "primary_CF_rows_verified": 1248000,
+    "CF_means": {
+      "grad_cam": 0.3332143904661543,
+      "guided_backprop": 0.02196061342940916,
+      "integrated_gradients": 0.5214097415116199,
+      "saliency": 0.6112881537328622
+    },
+    "maximum_CF_mean_difference": 0.0,
+    "R_candidate_cells": 56000,
+    "R_domain": "Partially erased shortcut and nonzero erased signal only; excludes none/all erasure;no noise multiplier;no CI",
+    "CF_domain": "Every frozen summary/noise2,3 cell;different averaging domain from R",
+    "CSV_units": {
+      "probability": "0-1",
+      "predicted_response_pp": "100 times original stored response;only display conversion"
+    },
+    "p_actual_in_original_JSON": "prediction,not observed probability",
+    "probability_order_flips_predicted": 0,
+    "actual_outcomes_for_this_run_opened": false,
+    "actual_paths_copied": false,
+    "refit": false,
+    "new_prediction_computed_here": false,
+    "separate_blind_review_of_machine_copy": "not run;original-source identity and numeric extraction checks only"
+  },
+  "execution_records": {
+    "step8": {
+      "argv": [
+        "--run",
+        "cc-k9-corners",
+        "--data-dir",
+        "/data/mouseku/datasets/cifar10"
+      ],
+      "dirty": false,
+      "earlier_attempts": [],
+      "env": {
+        "captum": "0.9.0",
+        "cuda_available": true,
+        "cuda_runtime": "12.6",
+        "gpu": "NVIDIA RTX A2000",
+        "matplotlib": "3.11.2",
+        "numpy": "2.5.4",
+        "pandas": "3.1.0",
+        "pyarrow": "26.0.0",
+        "python": "3.12.16",
+        "quantus": "0.6.0",
+        "torch": "2.14.1+cu126",
+        "torch_imported": true,
+        "torchvision": "0.29.1+cu126"
+      },
+      "events": "logs/step8-20261216T061030365399Z-4022869.jsonl",
+      "events_sha256": "f318db8b99a1fd1169ca2622a8197f22cb5a04c7c291cd151c0e847882c2bc55",
+      "facts": {
+        "condition_failures": {
+          "monotone": {
+            "failures": [
+              {
+                "checks": {
+                  "growth_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.06003296564217989,
+                        -0.037692094444452075
+                      ],
+                      "ci95": [
+                        -0.06281658422916654,
+                        -0.03482365726491774
+                      ],
+                      "estimate": -0.04852095393759785,
+                      "p": 0.0001999600079984003
+                    },
+                    "passed": false
+                  },
+                  "scale_half_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.06788088126172526,
+                        -0.04164385977743798
+                      ],
+                      "ci95": [
+                        -0.07205189242067142,
+                        -0.040475160940572526
+                      ],
+                      "estimate": -0.053546630295007044,
+                      "p": 0.0001999600079984003
+                    },
+                    "passed": false
+                  }
+                },
+                "failed": [
+                  "scale_half_above_zero",
+                  "growth_above_zero"
+                ],
+                "method": "integrated_gradients"
+              },
+              {
+                "checks": {
+                  "growth_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.004315767826885841,
+                        -0.0016737440507130813
+                      ],
+                      "ci95": [
+                        -0.004565092279406745,
+                        -0.001552186097226624
+                      ],
+                      "estimate": -0.002933651290959452,
+                      "p": 0.0001999600079984003
+                    },
+                    "passed": false
+                  },
+                  "scale_half_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.007619209210264552,
+                        -0.002687979814094928
+                      ],
+                      "ci95": [
+                        -0.008049694230183707,
+                        -0.0022594759314872592
+                      ],
+                      "estimate": -0.005071276911693323,
+                      "p": 0.0001999600079984003
+                    },
+                    "passed": false
+                  }
+                },
+                "failed": [
+                  "scale_half_above_zero",
+                  "growth_above_zero"
+                ],
+                "method": "guided_backprop"
+              },
+              {
+                "checks": {
+                  "growth_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.03282940367659029,
+                        -0.017184038946014474
+                      ],
+                      "ci95": [
+                        -0.03454138729957325,
+                        -0.015144606520235226
+                      ],
+                      "estimate": -0.02474445867085577,
+                      "p": 0.0001999600079984003
+                    },
+                    "passed": false
+                  },
+                  "scale_half_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.036879938769915487,
+                        -0.01847599281603013
+                      ],
+                      "ci95": [
+                        -0.038413339146910676,
+                        -0.017688021586125292
+                      ],
+                      "estimate": -0.02694433842450328,
+                      "p": 0.0001999600079984003
+                    },
+                    "passed": false
+                  }
+                },
+                "failed": [
+                  "scale_half_above_zero",
+                  "growth_above_zero"
+                ],
+                "method": "saliency"
+              },
+              {
+                "checks": {
+                  "growth_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.004017856908104847,
+                        -0.00079678332608971
+                      ],
+                      "ci95": [
+                        -0.004266440691969649,
+                        -0.00040286171544967955
+                      ],
+                      "estimate": -0.00244189740432809,
+                      "p": 0.0156
+                    },
+                    "passed": false
+                  },
+                  "scale_half_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.005355032210389179,
+                        -0.0003143579070511848
+                      ],
+                      "ci95": [
+                        -0.006161138511854877,
+                        -2.7008064636288583e-05
+                      ],
+                      "estimate": -0.0026533597830839264,
+                      "p": 0.048
+                    },
+                    "passed": false
+                  }
+                },
+                "failed": [
+                  "scale_half_above_zero",
+                  "growth_above_zero"
+                ],
+                "method": "grad_cam"
+              }
+            ],
+            "passed": false
+          },
+          "negative_control_flat": {
+            "failures": [],
+            "passed": true
+          },
+          "placebo_flat": {
+            "failures": [
+              {
+                "checks": {
+                  "control_inside_bound": {
+                    "interval": {
+                      "ci90": [
+                        -0.06376739566641379,
+                        0.026142285741164627
+                      ],
+                      "ci95": [
+                        -0.06769021215798776,
+                        0.0361710242612648
+                      ],
+                      "estimate": -0.02328234345286955,
+                      "p": 0.4384
+                    },
+                    "passed": false
+                  },
+                  "scale_one_minus_control_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.15882972317901733,
+                        -0.026692563522067385
+                      ],
+                      "ci95": [
+                        -0.16988789225210263,
+                        -0.023286983530859517
+                      ],
+                      "estimate": -0.07878524077973534,
+                      "p": 0.0001999600079984003
+                    },
+                    "passed": false
+                  }
+                },
+                "failed": [
+                  "control_inside_bound",
+                  "scale_one_minus_control_above_zero"
+                ],
+                "method": "integrated_gradients"
+              },
+              {
+                "checks": {
+                  "control_inside_bound": {
+                    "interval": {
+                      "ci90": [
+                        -0.00798469385447746,
+                        0.005236720923355393
+                      ],
+                      "ci95": [
+                        -0.008388760907257261,
+                        0.0060091663925702105
+                      ],
+                      "estimate": -0.0017777224614792745,
+                      "p": 0.6896
+                    },
+                    "passed": true
+                  },
+                  "scale_one_minus_control_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.01661895041359781,
+                        0.0018030274691809166
+                      ],
+                      "ci95": [
+                        -0.018981730140991446,
+                        0.0026257462685458023
+                      ],
+                      "estimate": -0.006227205741173499,
+                      "p": 0.2964
+                    },
+                    "passed": false
+                  }
+                },
+                "failed": [
+                  "scale_one_minus_control_above_zero"
+                ],
+                "method": "guided_backprop"
+              },
+              {
+                "checks": {
+                  "control_inside_bound": {
+                    "interval": {
+                      "ci90": [
+                        -0.08994031386254975,
+                        0.042906473450332605
+                      ],
+                      "ci95": [
+                        -0.0970503605435094,
+                        0.047152861634349626
+                      ],
+                      "estimate": -0.024772899840173657,
+                      "p": 0.5072
+                    },
+                    "passed": false
+                  },
+                  "scale_one_minus_control_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.10566313912949821,
+                        0.041118077736434194
+                      ],
+                      "ci95": [
+                        -0.11874552716118483,
+                        0.04924398433299082
+                      ],
+                      "estimate": -0.026915897255185398,
+                      "p": 0.5784
+                    },
+                    "passed": false
+                  }
+                },
+                "failed": [
+                  "control_inside_bound",
+                  "scale_one_minus_control_above_zero"
+                ],
+                "method": "saliency"
+              },
+              {
+                "checks": {
+                  "control_inside_bound": {
+                    "interval": {
+                      "ci90": [
+                        -0.010195871832989138,
+                        -0.004244995138944588
+                      ],
+                      "ci95": [
+                        -0.010687797877225227,
+                        -0.003664710038421948
+                      ],
+                      "estimate": -0.007202394685666613,
+                      "p": 0.0001999600079984003
+                    },
+                    "passed": true
+                  },
+                  "scale_one_minus_control_above_zero": {
+                    "interval": {
+                      "ci90": [
+                        -0.0026135268710153164,
+                        0.0067114368045774475
+                      ],
+                      "ci95": [
+                        -0.003460528927946353,
+                        0.007430104906240826
+                      ],
+                      "estimate": 0.002107137498254598,
+                      "p": 0.4832
+                    },
+                    "passed": false
+                  }
+                },
+                "failed": [
+                  "scale_one_minus_control_above_zero"
+                ],
+                "method": "grad_cam"
+              }
+            ],
+            "passed": false
+          }
+        },
+        "leak_size_zeroed": {
+          "cells": 4000,
+          "definition": "Leak size replaced by 0 for a photo and k whose erased region covers the whole watermark patch, so no leaked part is left. Counted once per distinct attribution map set.",
+          "k": [
+            15,
+            16,
+            17,
+            18
+          ],
+          "photos": 1000
+        },
+        "mean_response_omitted": [],
+        "result_cells": {
+          "missing": [],
+          "total": 142,
+          "with_interval": 142
+        },
+        "source_blobs_at_head": {
+          "src/roadleak/stats.py": "25146aa83f199066456fa626aa0d216fab72361b",
+          "src/roadleak/steps/step8_analysis.py": "2c7e7474e96f1af781842f2f6526ed0b8a2de02c",
+          "src/roadleak/steps/step9_verdict.py": "0faa344d5f99cd250d0bb5fe7624aff82f3c2295"
+        }
+      },
+      "finished_at": "2026-12-16T06:11:09+00:00",
+      "head": "50453f87003448a3881dcc5f82e0094c26e124a3",
+      "host": "moana-u1",
+      "label": "step8",
+      "log": "logs/step8-20261216T061030365399Z-4022869.log",
+      "log_sha256": "a38eaa409fe8d754a1ceea4869a9bf0520cef1176b55a026425a2f7cb3692f2f",
+      "run": "cc-k9-corners",
+      "slurm_job_id": "229098",
+      "started_at": "2026-12-16T06:10:30+00:00"
+    },
+    "step9": {
+      "argv": [
+        "--run",
+        "cc-k9-corners"
+      ],
+      "dirty": false,
+      "earlier_attempts": [],
+      "env": {
+        "captum": "0.9.0",
+        "cuda_available": true,
+        "cuda_runtime": "12.6",
+        "gpu": "NVIDIA RTX A2000",
+        "matplotlib": "3.11.2",
+        "numpy": "2.5.4",
+        "pandas": "3.1.0",
+        "pyarrow": "26.0.0",
+        "python": "3.12.16",
+        "quantus": "0.6.0",
+        "torch": "2.14.1+cu126",
+        "torch_imported": true,
+        "torchvision": "0.29.1+cu126"
+      },
+      "events": "logs/step9-20261216T061113390508Z-4030168.jsonl",
+      "events_sha256": "78ef4b7ce10480c925a1e40ffb8be04473f820fc15d926cd06eb155a60bf37ca",
+      "facts": {},
+      "finished_at": "2026-12-16T06:11:13+00:00",
+      "head": "849ed3861488099039aa5722f357256e8d90578c",
+      "host": "moana-u1",
+      "label": "step9",
+      "log": "logs/step9-20261216T061113390508Z-4030168.log",
+      "log_sha256": "9e831a1de3544ad3d727c9da814f29b8f6b055a8c332c244e5f45bf1cec306ac",
+      "run": "cc-k9-corners",
+      "slurm_job_id": "229098",
+      "started_at": "2026-12-16T06:11:13+00:00"
+    }
+  },
+  "step7_record": {
+    "repo_path": "out/cc-k9-corners/provenance/step7.json",
+    "sha256": "06e1d4a23b3292e119bcb25b41674cc51ed4f368c2fc26dc39dba7792402d702",
+    "selfcheck": {
+      "lock_commit": "a81ee035ad1e90b4c1bbbfc9f06e7917ee99ff6a",
+      "max_gap": 6.661338147750939e-16,
+      "rows_checked": 100,
+      "tolerance": 1e-09,
+      "worst_at": "pair=60503 ranking=ladder_chance k=90 seed=3"
+    },
+    "size_matching": {
+      "cells": 3996998,
+      "max_residual": 0.972526986878059,
+      "ratio_max": 1.6350553003765989,
+      "ratio_min": 0.027473013121940917
+    }
+  },
+  "report_writer_actions": {
+    "refit": false,
+    "new_bootstrap": false,
+    "inference": false,
+    "out_modified": false,
+    "html_copied": false,
+    "different_vendor_review": "unmet"
+  },
+  "raw_data_required_for_reaggregation": [
+    "scores/counterfactual/*.parquet and manifest.json",
+    "scores/actual/*.parquet and manifest.json",
+    "maps archives and manifests",
+    "model checkpoint files and checksums",
+    "dataset image pairs and dataset manifest",
+    "registered code, config and namespaced tags"
+  ],
+  "replay_scope": "Verify hashes and native bytes; serialize four saved CSVs and replot supplementary PNG/PDF from report.json. Official PNG is preserved, not regenerated."
+}

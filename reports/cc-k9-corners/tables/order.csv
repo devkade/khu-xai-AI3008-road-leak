@@ -1,0 +1,2 @@
+run,baseline_cf_sign,cf_difference,cf_ci95_low,cf_ci95_high,actual_difference,margin,margin_ci95_low,margin_ci95_high,judgment
+A2 · 9-color four corners,-1,-0.20852678571428573,-0.2566897321428572,-0.16107053571428573,-0.10230357142857141,0.10230357142857141,0.04063660714285715,0.15916071428571427,order preserved

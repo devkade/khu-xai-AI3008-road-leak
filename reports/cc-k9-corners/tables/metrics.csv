@@ -1,0 +1,26 @@
+run,ranking,metric,estimate,ci95_low,ci95_high,R,R_status
+A2 · 9-color four corners,grad_cam,CF_prob,0.33321439046615436,0.27989114722642777,0.38628677493166935,0.0562319001261131,registered aggregate point; no CI
+A2 · 9-color four corners,grad_cam,actual_prob,0.3302322898236852,0.27927719066121287,0.3814928657117418,0.0562319001261131,registered aggregate point; no CI
+A2 · 9-color four corners,grad_cam,common_window_response,-0.0029821006424691635,-0.006063954321369093,-0.0003401792035571711,0.0562319001261131,registered aggregate point; no CI
+A2 · 9-color four corners,grad_cam,ROADcf,0.3419910714285714,0.2885308035714286,0.3950725446428571,0.0562319001261131,registered aggregate point; no CI
+A2 · 9-color four corners,grad_cam,ROADact,0.3382142857142857,0.2881388392857142,0.38833928571428566,0.0562319001261131,registered aggregate point; no CI
+A2 · 9-color four corners,guided_backprop,CF_prob,0.021960613429409165,0.017831956609100547,0.026209229353211523,0.12299670695401091,registered aggregate point; no CI
+A2 · 9-color four corners,guided_backprop,actual_prob,0.01395568522675639,0.011956704894124277,0.016109151069470848,0.12299670695401091,registered aggregate point; no CI
+A2 · 9-color four corners,guided_backprop,common_window_response,-0.008004928202652774,-0.012551739103234021,-0.0038167628687374344,0.12299670695401091,registered aggregate point; no CI
+A2 · 9-color four corners,guided_backprop,ROADcf,0.01476785714285714,0.009767633928571428,0.019973437499999996,0.12299670695401091,registered aggregate point; no CI
+A2 · 9-color four corners,guided_backprop,ROADact,0.006928571428571428,0.004714285714285713,0.009161160714285707,0.12299670695401091,registered aggregate point; no CI
+A2 · 9-color four corners,integrated_gradients,CF_prob,0.5214097415116199,0.45078483247701784,0.5945533549808405,0.18454435499705962,registered aggregate point; no CI
+A2 · 9-color four corners,integrated_gradients,actual_prob,0.41934215727901497,0.35902547433466814,0.4953462331860746,0.18454435499705962,registered aggregate point; no CI
+A2 · 9-color four corners,integrated_gradients,common_window_response,-0.1020675842326049,-0.135047116880274,-0.0754645857886444,0.18454435499705962,registered aggregate point; no CI
+A2 · 9-color four corners,integrated_gradients,ROADcf,0.5505178571428571,0.4784924107142857,0.6231703125000001,0.18454435499705962,registered aggregate point; no CI
+A2 · 9-color four corners,integrated_gradients,ROADact,0.4405178571428571,0.37618549107142857,0.5201374999999999,0.18454435499705962,registered aggregate point; no CI
+A2 · 9-color four corners,random,CF_prob,0.9973985107635215,0.9958272182794761,0.9986139785748764,,not registered for random ranking
+A2 · 9-color four corners,random,actual_prob,0.9978904759802721,0.9965816046812604,0.9988657017190009,,not registered for random ranking
+A2 · 9-color four corners,random,common_window_response,0.0004919652167508112,0.00016013161766209862,0.0009337263495569839,,not registered for random ranking
+A2 · 9-color four corners,random,ROADcf,0.9991517857142858,0.9978301339285713,0.9998928571428571,,not registered for random ranking
+A2 · 9-color four corners,random,ROADact,0.9994553571428572,0.9984285714285714,0.9999642857142857,,not registered for random ranking
+A2 · 9-color four corners,saliency,CF_prob,0.6112881537328622,0.5049904148016455,0.685743449853976,0.15779713718704408,registered aggregate point; no CI
+A2 · 9-color four corners,saliency,actual_prob,0.559599356637503,0.46910463171461586,0.6331081742661058,0.15779713718704408,registered aggregate point; no CI
+A2 · 9-color four corners,saliency,common_window_response,-0.051688797095359056,-0.07290294090462385,-0.03383256931700644,0.15779713718704408,registered aggregate point; no CI
+A2 · 9-color four corners,saliency,ROADcf,0.6406607142857143,0.5334421874999999,0.7138587053571428,0.15779713718704408,registered aggregate point; no CI
+A2 · 9-color four corners,saliency,ROADact,0.58875,0.49548013392857143,0.6625549107142856,0.15779713718704408,registered aggregate point; no CI
