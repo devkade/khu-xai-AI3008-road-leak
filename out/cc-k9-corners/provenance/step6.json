@@ -1,0 +1,204 @@
+{
+  "argv": [
+    "--run",
+    "cc-k9-corners"
+  ],
+  "dirty": false,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": false,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step6-20261216T044015179706Z-1070222.jsonl",
+  "events_sha256": "12d746182988015a5135f8c5ec364c2034bc3ab63a82cbed5932d475fa49bd0d",
+  "facts": {
+    "lock": {
+      "all_match": true,
+      "fields": [
+        {
+          "field": "schema_version",
+          "matches": true,
+          "source": 1,
+          "written": 1
+        },
+        {
+          "field": "run",
+          "matches": true,
+          "source": "cc-k9-corners",
+          "written": "cc-k9-corners"
+        },
+        {
+          "field": "pairs_sha256",
+          "matches": true,
+          "source": "6a474f28d14c5ba5fa41bd7b4435cf1cd7e871a1a56d7dd4d298d86009f81a6a",
+          "written": "6a474f28d14c5ba5fa41bd7b4435cf1cd7e871a1a56d7dd4d298d86009f81a6a"
+        },
+        {
+          "field": "gate_passed_models",
+          "matches": true,
+          "source": [
+            {
+              "checkpoint_sha256": "c4dd559832a9e1c270124be1e75266ae09d47f96109910f3d95d1d05140e9552",
+              "id": "main-000",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "caa8c00f29d3d0c27e598153e5642d6829a7b25a831472bfe6105845c3f225d2",
+              "id": "main-001",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "4bd4b35af373c4c017f681a49a7ae12c433a04073a66fe74fca51e25ad99003c",
+              "id": "main-002",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "8eb3f28f4f7f4cfd5c4514c5236d6fea50a95d4b65e991456cfb2980074c0cf1",
+              "id": "main-003",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72",
+              "id": "negative_control-100",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e",
+              "id": "negative_control-101",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0",
+              "id": "negative_control-102",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f",
+              "id": "negative_control-103",
+              "role": "negative_control"
+            }
+          ],
+          "written": [
+            {
+              "checkpoint_sha256": "c4dd559832a9e1c270124be1e75266ae09d47f96109910f3d95d1d05140e9552",
+              "id": "main-000",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "caa8c00f29d3d0c27e598153e5642d6829a7b25a831472bfe6105845c3f225d2",
+              "id": "main-001",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "4bd4b35af373c4c017f681a49a7ae12c433a04073a66fe74fca51e25ad99003c",
+              "id": "main-002",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "8eb3f28f4f7f4cfd5c4514c5236d6fea50a95d4b65e991456cfb2980074c0cf1",
+              "id": "main-003",
+              "role": "main"
+            },
+            {
+              "checkpoint_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72",
+              "id": "negative_control-100",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e",
+              "id": "negative_control-101",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0",
+              "id": "negative_control-102",
+              "role": "negative_control"
+            },
+            {
+              "checkpoint_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f",
+              "id": "negative_control-103",
+              "role": "negative_control"
+            }
+          ]
+        },
+        {
+          "field": "summary_range_sha256",
+          "matches": true,
+          "source": "7e219095c34e08afc734c5ed0857285b7502a4bf56f9ffe07d3bfcce1ecd76de",
+          "written": "7e219095c34e08afc734c5ed0857285b7502a4bf56f9ffe07d3bfcce1ecd76de"
+        },
+        {
+          "field": "equivalence_bound",
+          "matches": true,
+          "source": 0.03,
+          "written": 0.03
+        },
+        {
+          "field": "direction_prediction",
+          "matches": true,
+          "source": "response grows with the leaked part scale",
+          "written": "response grows with the leaked part scale"
+        },
+        {
+          "field": "placebo_size_rule",
+          "matches": true,
+          "source": {
+            "measure": "l2_total_on_erased"
+          },
+          "written": {
+            "measure": "l2_total_on_erased"
+          }
+        },
+        {
+          "field": "locked_paths",
+          "matches": true,
+          "source": {
+            "run_step7.py": "475deb3e1b9c9d336eb5b2d07e584881d223c869",
+            "src/roadleak/imputation": "b0413d7560ec408e309434d31880c13e60e99edf",
+            "src/roadleak/scoring": "18bbd52f516f644a0eddb5dad32abeb646f3cbc9",
+            "src/roadleak/stats.py": "25146aa83f199066456fa626aa0d216fab72361b",
+            "src/roadleak/steps/step7": "d9a9a085955f2f1b65b52121c73a4a56e0988ffe",
+            "src/roadleak/steps/step7_run.py": "b6db1c5fd8d4842221976c164c731e8571dccd16",
+            "src/roadleak/steps/step8_shapes.py": "d4067ec5f265ddb639cac8c79359a02a525ddd65",
+            "src/roadleak/steps/step9_verdict.py": "0faa344d5f99cd250d0bb5fe7624aff82f3c2295",
+            "src/roadleak/types.py": "db516709c4906d9218d2d8455b194e3d11c1f74a"
+          },
+          "written": {
+            "run_step7.py": "475deb3e1b9c9d336eb5b2d07e584881d223c869",
+            "src/roadleak/imputation": "b0413d7560ec408e309434d31880c13e60e99edf",
+            "src/roadleak/scoring": "18bbd52f516f644a0eddb5dad32abeb646f3cbc9",
+            "src/roadleak/stats.py": "25146aa83f199066456fa626aa0d216fab72361b",
+            "src/roadleak/steps/step7": "d9a9a085955f2f1b65b52121c73a4a56e0988ffe",
+            "src/roadleak/steps/step7_run.py": "b6db1c5fd8d4842221976c164c731e8571dccd16",
+            "src/roadleak/steps/step8_shapes.py": "d4067ec5f265ddb639cac8c79359a02a525ddd65",
+            "src/roadleak/steps/step9_verdict.py": "0faa344d5f99cd250d0bb5fe7624aff82f3c2295",
+            "src/roadleak/types.py": "db516709c4906d9218d2d8455b194e3d11c1f74a"
+          }
+        },
+        {
+          "field": "counterfactual_manifest_sha256",
+          "matches": true,
+          "source": "b570f9a75923165dd3725152e60ca3943c2619047f1a63513ff555d04e0757b5",
+          "written": "b570f9a75923165dd3725152e60ca3943c2619047f1a63513ff555d04e0757b5"
+        }
+      ]
+    }
+  },
+  "finished_at": "2026-12-16T04:40:15+00:00",
+  "head": "178a8753203a69b68b289f55551b39fe133b8a31",
+  "host": "moana-u1",
+  "label": "step6",
+  "log": "logs/step6-20261216T044015179706Z-1070222.log",
+  "log_sha256": "9f2061bf9b898f8e4bad5f6371c27b35c44f5140af3c9a25a38cb0e50e10f6c5",
+  "run": "cc-k9-corners",
+  "slurm_job_id": "229098",
+  "started_at": "2026-12-16T04:40:15+00:00"
+}
