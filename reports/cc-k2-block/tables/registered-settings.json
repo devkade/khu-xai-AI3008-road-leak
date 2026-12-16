@@ -1,0 +1,20 @@
+{
+  "run": "cc-k2-block",
+  "prereg_v1_tag": "runs/cc-k2-block/prereg-v1",
+  "prereg_v1_commit": "123e7030e54d9ed3adca07db79f7918a58c4d24a",
+  "prereg_v1_config_sha256": "2535b69135901636ecd830351743c0ae02f35ba2a1521a8d42d2b6f11bcfdcdc",
+  "gate_source_commit": "18d7417b74e45842bf061fa4afbb77e4c414b325",
+  "gate_source_path": "out/cc-k2-block/models/gate.json",
+  "gate_sha256": "316d4323f68fa94484174e50d090aad9c16c576ac266c2cc261151e92284f432",
+  "settings": {
+    "gate_main_min": 0.8,
+    "gate_negative_control_max": 0.05,
+    "min_main_pass": 3,
+    "min_negative_control_pass": 3,
+    "alpha_candidates": [
+      0.3
+    ],
+    "pc": 1.0,
+    "sigma": 0.01
+  }
+}

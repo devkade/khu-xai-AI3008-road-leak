@@ -1,0 +1,2 @@
+run,baseline_cf_sign,cf_difference,cf_ci95_low,cf_ci95_high,actual_difference,margin,margin_ci95_low,margin_ci95_high,judgment
+A1 2-color block,-1,-0.161925,-0.24334362500000004,-0.08783312500000004,-0.022435,0.022435,-0.015500874999999999,0.07573025,actual order uncertain

@@ -1,0 +1,146 @@
+{
+  "run": "cc-k2-block",
+  "source_commit": "8262e00bebd02b117c40243d44840439f9f913b0",
+  "immutable_original_url": "https://github.com/devkade/khu-xai-AI3008-road-leak/tree/8262e00bebd02b117c40243d44840439f9f913b0/out/cc-k2-block",
+  "reproduction": "aggregate-only replot; original raw-score supplemental producer requires ignored shards/maps; no refit",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "9ae2eb8060d91d9929b1ce37262d4f0e29bf09abaca2f679080080c8f6cc563d",
+      "bytes": 22399,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "figures/a1-comparison.pdf",
+      "sha256": "491993cc547b5771496886b0be069b70f0f9645fde3877e031f25d60123cf183",
+      "bytes": 30255,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/a1/comparison.pdf"
+    },
+    {
+      "path": "figures/a1-comparison.png",
+      "sha256": "908079c41d7818979193554b7e0706138fd9cc991b33ad8fae6fdb7a28893013",
+      "bytes": 153831,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/a1/comparison.png"
+    },
+    {
+      "path": "figures/joint-report.pdf",
+      "sha256": "7e79133ac698c16f77041dd3d61d72b64abc1181c4ea36afc9c6a7130497f4a8",
+      "bytes": 20939,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/joint-report.pdf"
+    },
+    {
+      "path": "figures/joint-report.png",
+      "sha256": "7eab9a0a210a5051e75c98c8065e0a5f53e06402114b7391ec0414bcc205e7c6",
+      "bytes": 202433,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/joint-report.png"
+    },
+    {
+      "path": "scripts/a1_summary.py",
+      "sha256": "3a86b7ae6d80cf3639ec7cb69df932546403df3198323b51e31e941da17b6b7c",
+      "bytes": 46360,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "scripts/checker_cam_report.py",
+      "sha256": "bfae4a5219afebd05072327242935b2536aba0b2c6b600a64494b51d81d9b769",
+      "bytes": 26658,
+      "source": ".re0/checker-cam-report/scripts/checker_cam_report.py"
+    },
+    {
+      "path": "scripts/replot.py",
+      "sha256": "975414890bbb34e0ce37bf4c665e057121311f5c7d4aa6db331ee69cf89d344e",
+      "bytes": 2678,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "tables/a1-checks.csv",
+      "sha256": "e755b99629402b73f2501913a702a6d755f3740efa5fde345a3c05f10bc90a4d",
+      "bytes": 534,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/a1/checks.csv"
+    },
+    {
+      "path": "tables/a1-methods.csv",
+      "sha256": "3ee977a89a7606bece33c27230b267b8eb01c7fd745a9616c940806bbc6412d5",
+      "bytes": 5103,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/a1/methods.csv"
+    },
+    {
+      "path": "tables/a1-provenance.json",
+      "sha256": "ed6d41923d24fe45fa10fadafd2893600c90fc7a6c0291a8e9c12bbb04cad02d",
+      "bytes": 2911,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/a1/provenance.json"
+    },
+    {
+      "path": "tables/a1-summary.json",
+      "sha256": "c5f475ebdc8809b9e9f75c7175907ee9141f8da8c758d39a8a6963456dd8f194",
+      "bytes": 54763,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/a1/summary.json"
+    },
+    {
+      "path": "tables/frozen-prediction.json",
+      "sha256": "a163d526a94c246d1061543bc5146b6547f8de55182db2fb50e1c193e3db248a",
+      "bytes": 3406,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "tables/lock.json",
+      "sha256": "7fe4420231cd1b518d5fe54c7e46deedcaae466f3491aab7645a1317f318f80a",
+      "bytes": 2563,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "tables/metrics.csv",
+      "sha256": "25045b69302cce9dc63c021f221d812efb81babb18da002b8169f03d31c4ccd1",
+      "bytes": 3752,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/metrics.csv"
+    },
+    {
+      "path": "tables/official-gates.json",
+      "sha256": "316d4323f68fa94484174e50d090aad9c16c576ac266c2cc261151e92284f432",
+      "bytes": 1434,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/official-gates.json"
+    },
+    {
+      "path": "tables/official-summary.json",
+      "sha256": "f0fc7e79edabfd6a6702a8927134d2b3e9b9ce2d1241561efa0e9d7b51eea6c1",
+      "bytes": 49593,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/official-summary.json"
+    },
+    {
+      "path": "tables/official-verdict.json",
+      "sha256": "7338a828fa990e32eb4264887a0abbfcf62cab706053c8b84b7493f6b432c75e",
+      "bytes": 5547,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/official-verdict.json"
+    },
+    {
+      "path": "tables/order.csv",
+      "sha256": "64a8554920119336b6b1c9520672aeb59bacf356cf7b6856ba319060f76b1662",
+      "bytes": 276,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/order.csv"
+    },
+    {
+      "path": "tables/paired-means.csv",
+      "sha256": "5546fe372635bef84a1283d5180b98a8840d8c9b5b034c3a0e50ecc9abe2eebb",
+      "bytes": 2311748,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/paired-means.csv"
+    },
+    {
+      "path": "tables/predictions.csv",
+      "sha256": "a132d8f7a6b5f018bf19ce0d15521f46a3bd5f17b14dfa7a8322f045f331c6bd",
+      "bytes": 659,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/predictions.csv"
+    },
+    {
+      "path": "tables/registered-settings.json",
+      "sha256": "d916f2e4dfa31cc28b2761f936f0e23c18dfc618bf5e3716799699b7f98c1d86",
+      "bytes": 672,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/registered-settings.json"
+    },
+    {
+      "path": "tables/report.json",
+      "sha256": "fec8107d7ace3fa8911b8918009833131f86a4299958444394be5ceacce723ed",
+      "bytes": 6341781,
+      "source": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/report.json"
+    }
+  ]
+}

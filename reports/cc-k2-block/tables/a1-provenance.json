@@ -1,0 +1,67 @@
+{
+  "generator": {
+    "path": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/checker-cam-report/reports/checker-cam-report/scripts/a1_summary.py",
+    "sha256": "3a86b7ae6d80cf3639ec7cb69df932546403df3198323b51e31e941da17b6b7c"
+  },
+  "experiment_commits": {
+    "cc-k2-block": {
+      "experiment_final": "8262e00bebd02b117c40243d44840439f9f913b0",
+      "step7_snapshot": "b968ee3fa7bd3527b41b61bae1202a63b66ce036",
+      "lock": "9247c5b284630b1efd65dbaf2169f21a5d1ae179"
+    },
+    "cc-k4-block": {
+      "archive": "fa035ca2602c0612381b6ed44ab9413bbdda8c87"
+    },
+    "cc-k9-block": {
+      "experiment_final": "869e8448ed32ebebe6990554edf5869b9b1fa822",
+      "lock": "c0fdc5dccbfb5cbd9f0fa4d48f1ea2417cd39edb"
+    }
+  },
+  "inputs": {
+    "k2_report": {
+      "path": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/report.json",
+      "sha256": "fec8107d7ace3fa8911b8918009833131f86a4299958444394be5ceacce723ed",
+      "bytes": 6341781
+    },
+    "k2_official_summary": {
+      "path": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/official-summary.json",
+      "sha256": "f0fc7e79edabfd6a6702a8927134d2b3e9b9ce2d1241561efa0e9d7b51eea6c1",
+      "bytes": 49593
+    },
+    "k2_official_verdict": {
+      "path": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-block/official-verdict.json",
+      "sha256": "7338a828fa990e32eb4264887a0abbfcf62cab706053c8b84b7493f6b432c75e",
+      "bytes": 5547
+    },
+    "k2_frozen_prediction": {
+      "path": ".re0/checker-cam-report/reports/checker-cam-report/forecasts/cc-k2-block/prediction.json",
+      "sha256": "a163d526a94c246d1061543bc5146b6547f8de55182db2fb50e1c193e3db248a",
+      "bytes": 3406
+    },
+    "k9_report": {
+      "path": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/report.json",
+      "sha256": "e2e424356d1dfea44b27419517c21b53f65e97f306af3a920c533fd274bd33fa",
+      "bytes": 6639563
+    },
+    "k9_official_summary": {
+      "path": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/official-summary.json",
+      "sha256": "3f9d8cbfe43d4c8dee78b20fcd86d2a32e7789f9f5208d687cdacf49416426a8",
+      "bytes": 52754
+    },
+    "k9_official_verdict": {
+      "path": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-k9-block/official-verdict.json",
+      "sha256": "ade93565924ccf81a9e420588b837fdd9b5051d0eb912ca14f93e865bbec7269",
+      "bytes": 5812
+    },
+    "k9_frozen_prediction": {
+      "path": ".re0/cc-k9-block/out/cc-k9-block/predictions/prediction.json",
+      "sha256": "0e10439cfc4b001d29e1042cb3d584123b372ea20f768b16014906f03cff35e5",
+      "bytes": 3293
+    },
+    "k4_pilot_failure": {
+      "path": ".re0/cc-k4-block/out/cc-k4-block/analysis/pilot-failure.json",
+      "sha256": "459b4e1cb052793039c3dd1b222208bfc08ada55249ab7dc6097a849ba3ff86f",
+      "bytes": 700
+    }
+  }
+}

@@ -1,0 +1,4 @@
+run,status,normalized_response_mae,max_mean_error,magnitude_pass,probability_spearman,min_spearman,probability_order_pass,predicted_probability_flips,observed_probability_flips,probability_flips_pass,all_thresholds_met,official_verdict_row,summary_k_count,stop_reason
+cc-k2-block,completed,0.21703293489317715,0.1,False,0.8,0.8,True,integrated_gradients|saliency,,False,False,5,25,
+cc-k4-block,design_not_met,,,,,,,,,,,,7,summary_range_shortfall
+cc-k9-block,completed,0.30112498302587876,0.1,False,1.0,0.8,True,,,True,False,5,14,
