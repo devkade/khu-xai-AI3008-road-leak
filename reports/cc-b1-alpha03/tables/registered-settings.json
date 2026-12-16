@@ -1,0 +1,916 @@
+{
+  "run": "cc-b1-alpha03",
+  "sources": {
+    "delta-lock": {
+      "ref": "runs/cc-b1-alpha03/delta-lock",
+      "commit": "89a08a62b56a8f5b89b9972c5efd8000a075f310"
+    },
+    "prereg-v1": {
+      "ref": "runs/cc-b1-alpha03/prereg-v1",
+      "commit": "0a15764856dd3e02cd8168931d6c3b0bd9bd5ac8"
+    },
+    "prereg-v2": {
+      "ref": "runs/cc-b1-alpha03/prereg-v2",
+      "commit": "3110682495479d5a8733d67c17567847c27b447a"
+    }
+  },
+  "registered_values_by_tag": {
+    "delta-lock": {
+      "alpha": 0.3,
+      "alpha_candidates": [
+        0.3
+      ],
+      "alpha_max_clean_drop": 0.02,
+      "bootstrap_draws": 5000,
+      "bootstrap_seed": 0,
+      "channel_sum": {
+        "auxiliary": "signed",
+        "grad_cam": "as_is",
+        "main": "abs"
+      },
+      "checkpoint_keep_every": 5,
+      "dataset": {
+        "name": "CIFAR-10",
+        "split_seed": 0,
+        "stratified": true,
+        "train": 45000,
+        "validation": 5000
+      },
+      "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+      "direction_prediction": "response grows with the leaked part scale",
+      "equivalence_bound": 0.03,
+      "exposure_min_ratio": 1.0,
+      "gate_main_min": 0.8,
+      "gate_negative_control_max": 0.05,
+      "generalization_relation": {
+        "intercept": 0.019,
+        "max_mean_error": 0.1,
+        "min_spearman": 0.8,
+        "slope": 1.013
+      },
+      "grad_cam_layer": "layer4",
+      "imputation_dtype": {
+        "compute_and_store": "float64",
+        "model_input": "float32"
+      },
+      "integrated_gradients": {
+        "baselines": 0,
+        "check_photos": 100,
+        "completeness_median_max": 0.05,
+        "fallback_steps": 128,
+        "steps": 64
+      },
+      "interval_alpha_difference": 0.05,
+      "interval_alpha_equivalence": 0.1,
+      "ks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        35,
+        40,
+        45,
+        50,
+        60,
+        70,
+        80,
+        90,
+        99
+      ],
+      "ladder_rankings": [],
+      "leaked_part_scales": [
+        0.5,
+        1.0
+      ],
+      "methods": [
+        "integrated_gradients",
+        "grad_cam",
+        "guided_grad_cam",
+        "block_random",
+        "random"
+      ],
+      "min_main_pass": 8,
+      "min_methods": 2,
+      "min_negative_control_pass": 3,
+      "model": {
+        "maxpool": false,
+        "name": "resnet18_cifar",
+        "stem": "3x3"
+      },
+      "model_source": "reuse",
+      "model_source_run": "ext-alpha03",
+      "n_main_models": 12,
+      "n_negative_control_models": 4,
+      "n_pilot_models": 2,
+      "nli_neighbour_weights": {
+        "diagonal": 0.08333333333333333,
+        "direct": 0.16666666666666666
+      },
+      "noise_seed_selection": 1,
+      "noise_seeds_measure": [
+        2,
+        3
+      ],
+      "normalization": {
+        "mean": [
+          0.4914,
+          0.4822,
+          0.4465
+        ],
+        "std": [
+          0.247,
+          0.2435,
+          0.2616
+        ]
+      },
+      "order_certain_min_n": 6,
+      "pc": 1.0,
+      "placebo_color": [
+        0,
+        255,
+        0
+      ],
+      "placebo_size_rule": {
+        "measure": "l2_total_on_erased"
+      },
+      "probability_window": [
+        0.1,
+        0.9
+      ],
+      "sigma": 0.01,
+      "sigma_extension": 0.1,
+      "summary_min_ks": 8,
+      "summary_range_ks": [
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20
+      ],
+      "target_class": 3,
+      "tie_seed": 0,
+      "train_seeds": {
+        "main": [
+          0,
+          11
+        ],
+        "negative_control": [
+          100,
+          103
+        ],
+        "pilot": [
+          201,
+          202
+        ]
+      },
+      "training": {
+        "batch_size": 128,
+        "epochs": 40,
+        "lr": 0.01,
+        "lr_gamma": 0.1,
+        "lr_milestones": [
+          25
+        ],
+        "momentum": 0.9,
+        "optimizer": "sgd",
+        "schedule": "multistep",
+        "watermark_after_augmentation": true,
+        "weight_decay": 0.0005
+      },
+      "watermark": {
+        "blend": "alpha",
+        "color": [
+          255,
+          0,
+          255
+        ],
+        "position": "bottom_right"
+      },
+      "watermark_shapes": [],
+      "watermark_size": 12,
+      "watermark_size_candidates": [
+        12
+      ]
+    },
+    "prereg-v1": {
+      "dataset": {
+        "name": "CIFAR-10",
+        "train": 45000,
+        "validation": 5000,
+        "split_seed": 0,
+        "stratified": true
+      },
+      "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+      "target_class": 3,
+      "model": {
+        "name": "resnet18_cifar",
+        "stem": "3x3",
+        "maxpool": false
+      },
+      "normalization": {
+        "mean": [
+          0.4914,
+          0.4822,
+          0.4465
+        ],
+        "std": [
+          0.247,
+          0.2435,
+          0.2616
+        ]
+      },
+      "training": {
+        "optimizer": "sgd",
+        "momentum": 0.9,
+        "lr": 0.01,
+        "schedule": "multistep",
+        "lr_milestones": [
+          25
+        ],
+        "lr_gamma": 0.1,
+        "weight_decay": 0.0005,
+        "batch_size": 128,
+        "epochs": 40,
+        "watermark_after_augmentation": true
+      },
+      "checkpoint_keep_every": 5,
+      "n_main_models": 12,
+      "n_negative_control_models": 4,
+      "n_pilot_models": 2,
+      "min_main_pass": 8,
+      "min_negative_control_pass": 3,
+      "model_source": "reuse",
+      "model_source_run": "ext-alpha03",
+      "train_seeds": {
+        "main": [
+          0,
+          11
+        ],
+        "negative_control": [
+          100,
+          103
+        ],
+        "pilot": [
+          201,
+          202
+        ]
+      },
+      "pc": 1.0,
+      "watermark": {
+        "color": [
+          255,
+          0,
+          255
+        ],
+        "position": "bottom_right",
+        "blend": "alpha"
+      },
+      "watermark_size_candidates": [
+        12
+      ],
+      "watermark_size": 12,
+      "alpha_candidates": [
+        0.3
+      ],
+      "alpha_max_clean_drop": 0.02,
+      "alpha": null,
+      "gate_main_min": 0.8,
+      "gate_negative_control_max": 0.05,
+      "methods": [
+        "integrated_gradients",
+        "grad_cam",
+        "guided_grad_cam",
+        "block_random",
+        "random"
+      ],
+      "watermark_shapes": [],
+      "ladder_rankings": [],
+      "integrated_gradients": {
+        "baselines": 0,
+        "steps": 64,
+        "fallback_steps": 128,
+        "completeness_median_max": 0.05,
+        "check_photos": 100
+      },
+      "channel_sum": {
+        "main": "abs",
+        "auxiliary": "signed",
+        "grad_cam": "as_is"
+      },
+      "grad_cam_layer": "layer4",
+      "ks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        35,
+        40,
+        45,
+        50,
+        60,
+        70,
+        80,
+        90,
+        99
+      ],
+      "tie_seed": 0,
+      "sigma": 0.01,
+      "sigma_extension": 0.1,
+      "noise_seed_selection": 1,
+      "noise_seeds_measure": [
+        2,
+        3
+      ],
+      "imputation_dtype": {
+        "compute_and_store": "float64",
+        "model_input": "float32"
+      },
+      "nli_neighbour_weights": {
+        "direct": 0.16666666666666666,
+        "diagonal": 0.08333333333333333
+      },
+      "exposure_min_ratio": 1.0,
+      "generalization_relation": {
+        "slope": 1.013,
+        "intercept": 0.019,
+        "max_mean_error": 0.1,
+        "min_spearman": 0.8
+      },
+      "min_methods": 2,
+      "summary_min_ks": 8,
+      "probability_window": null,
+      "summary_range_ks": null,
+      "order_certain_min_n": null,
+      "leaked_part_scales": [
+        0.5,
+        1.0
+      ],
+      "placebo_color": [
+        0,
+        255,
+        0
+      ],
+      "placebo_size_rule": {
+        "measure": "l2_total_on_erased"
+      },
+      "direction_prediction": "response grows with the leaked part scale",
+      "equivalence_bound": 0.03,
+      "bootstrap_draws": 5000,
+      "bootstrap_seed": 0,
+      "interval_alpha_equivalence": 0.1,
+      "interval_alpha_difference": 0.05
+    },
+    "prereg-v2": {
+      "alpha": 0.3,
+      "alpha_candidates": [
+        0.3
+      ],
+      "alpha_max_clean_drop": 0.02,
+      "bootstrap_draws": 5000,
+      "bootstrap_seed": 0,
+      "channel_sum": {
+        "auxiliary": "signed",
+        "grad_cam": "as_is",
+        "main": "abs"
+      },
+      "checkpoint_keep_every": 5,
+      "dataset": {
+        "name": "CIFAR-10",
+        "split_seed": 0,
+        "stratified": true,
+        "train": 45000,
+        "validation": 5000
+      },
+      "dataset_manifest_sha256": "f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357",
+      "direction_prediction": "response grows with the leaked part scale",
+      "equivalence_bound": 0.03,
+      "exposure_min_ratio": 1.0,
+      "gate_main_min": 0.8,
+      "gate_negative_control_max": 0.05,
+      "generalization_relation": {
+        "intercept": 0.019,
+        "max_mean_error": 0.1,
+        "min_spearman": 0.8,
+        "slope": 1.013
+      },
+      "grad_cam_layer": "layer4",
+      "imputation_dtype": {
+        "compute_and_store": "float64",
+        "model_input": "float32"
+      },
+      "integrated_gradients": {
+        "baselines": 0,
+        "check_photos": 100,
+        "completeness_median_max": 0.05,
+        "fallback_steps": 128,
+        "steps": 64
+      },
+      "interval_alpha_difference": 0.05,
+      "interval_alpha_equivalence": 0.1,
+      "ks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        35,
+        40,
+        45,
+        50,
+        60,
+        70,
+        80,
+        90,
+        99
+      ],
+      "ladder_rankings": [],
+      "leaked_part_scales": [
+        0.5,
+        1.0
+      ],
+      "methods": [
+        "integrated_gradients",
+        "grad_cam",
+        "guided_grad_cam",
+        "block_random",
+        "random"
+      ],
+      "min_main_pass": 8,
+      "min_methods": 2,
+      "min_negative_control_pass": 3,
+      "model": {
+        "maxpool": false,
+        "name": "resnet18_cifar",
+        "stem": "3x3"
+      },
+      "model_source": "reuse",
+      "model_source_run": "ext-alpha03",
+      "n_main_models": 12,
+      "n_negative_control_models": 4,
+      "n_pilot_models": 2,
+      "nli_neighbour_weights": {
+        "diagonal": 0.08333333333333333,
+        "direct": 0.16666666666666666
+      },
+      "noise_seed_selection": 1,
+      "noise_seeds_measure": [
+        2,
+        3
+      ],
+      "normalization": {
+        "mean": [
+          0.4914,
+          0.4822,
+          0.4465
+        ],
+        "std": [
+          0.247,
+          0.2435,
+          0.2616
+        ]
+      },
+      "order_certain_min_n": 6,
+      "pc": 1.0,
+      "placebo_color": [
+        0,
+        255,
+        0
+      ],
+      "placebo_size_rule": {
+        "measure": "l2_total_on_erased"
+      },
+      "probability_window": [
+        0.1,
+        0.9
+      ],
+      "sigma": 0.01,
+      "sigma_extension": 0.1,
+      "summary_min_ks": 8,
+      "summary_range_ks": [
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20
+      ],
+      "target_class": 3,
+      "tie_seed": 0,
+      "train_seeds": {
+        "main": [
+          0,
+          11
+        ],
+        "negative_control": [
+          100,
+          103
+        ],
+        "pilot": [
+          201,
+          202
+        ]
+      },
+      "training": {
+        "batch_size": 128,
+        "epochs": 40,
+        "lr": 0.01,
+        "lr_gamma": 0.1,
+        "lr_milestones": [
+          25
+        ],
+        "momentum": 0.9,
+        "optimizer": "sgd",
+        "schedule": "multistep",
+        "watermark_after_augmentation": true,
+        "weight_decay": 0.0005
+      },
+      "watermark": {
+        "blend": "alpha",
+        "color": [
+          255,
+          0,
+          255
+        ],
+        "position": "bottom_right"
+      },
+      "watermark_shapes": [],
+      "watermark_size": 12,
+      "watermark_size_candidates": [
+        12
+      ]
+    }
+  },
+  "delta_lock_record": {
+    "counterfactual_manifest_sha256": "64d1b65363b0e113b2e9117be5b1a41366a6fc3f27e29f958eb46e9718140a88",
+    "direction_prediction": "response grows with the leaked part scale",
+    "equivalence_bound": 0.03,
+    "gate_passed_models": [
+      {
+        "checkpoint_sha256": "15e7530110918c14647bbe8befca6b67fd6b3043a16561cff4e52bb497c6ecf9",
+        "id": "main-000",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "9f40e477b401927f1f48a7f3303aa80c71f42142f0b59b45034fab0eb01d1814",
+        "id": "main-001",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "e74276ed5105d535594104fab5e443e2bb4bc97cca64b735de3f1f9a85c95a04",
+        "id": "main-002",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "f050c60cd140d20681d3877df0b55e9cb3a71f82ec6e01785af0f77e984d0c36",
+        "id": "main-003",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "d71fde8e3ab2966514ad997588639deca4f714ac8247ca61c8c11c38199e293e",
+        "id": "main-004",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "9198d4f4dcfbcf3ca025f16b5c52db160541535da52ce2d1c948049b7d2d6f1c",
+        "id": "main-005",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "ca6e94d58deb6d537eb7e90e0cfca591932b74c6310ee5aa32fa62ab6a99a054",
+        "id": "main-006",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "837591e26d78fdb17debfc6e896332bf0d4284ef0a737773b219fa7e2a6a43d5",
+        "id": "main-007",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "51fa06bd65747b73e18896d0a0af656349f2310fbfe991ef22d62f8e2774da65",
+        "id": "main-008",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "7a17efa44b6b271ff1f36b65c914f52ca72a0f3ab480d9017a81b11b7072226d",
+        "id": "main-009",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "51ed9c3830559f5d2f9c755bb63c1f8ee9b4cb9d6962c7da74428f8570548b9f",
+        "id": "main-010",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "ade68d4df3f53991a61fd44dfa7a305bab7757f7364c74f709a77b98c79b930d",
+        "id": "main-011",
+        "role": "main"
+      },
+      {
+        "checkpoint_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72",
+        "id": "negative_control-100",
+        "role": "negative_control"
+      },
+      {
+        "checkpoint_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e",
+        "id": "negative_control-101",
+        "role": "negative_control"
+      },
+      {
+        "checkpoint_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0",
+        "id": "negative_control-102",
+        "role": "negative_control"
+      },
+      {
+        "checkpoint_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f",
+        "id": "negative_control-103",
+        "role": "negative_control"
+      }
+    ],
+    "locked_paths": {
+      "run_step7.py": "475deb3e1b9c9d336eb5b2d07e584881d223c869",
+      "src/roadleak/imputation": "b0413d7560ec408e309434d31880c13e60e99edf",
+      "src/roadleak/scoring": "18bbd52f516f644a0eddb5dad32abeb646f3cbc9",
+      "src/roadleak/stats.py": "25146aa83f199066456fa626aa0d216fab72361b",
+      "src/roadleak/steps/step7": "d9a9a085955f2f1b65b52121c73a4a56e0988ffe",
+      "src/roadleak/steps/step7_run.py": "b6db1c5fd8d4842221976c164c731e8571dccd16",
+      "src/roadleak/steps/step8_shapes.py": "d4067ec5f265ddb639cac8c79359a02a525ddd65",
+      "src/roadleak/steps/step9_verdict.py": "0faa344d5f99cd250d0bb5fe7624aff82f3c2295",
+      "src/roadleak/types.py": "db516709c4906d9218d2d8455b194e3d11c1f74a"
+    },
+    "pairs_sha256": "cc35f84815ec74f778e78d4662f37d6c958c0ea6ebedd841d227ae3ee5c00bcc",
+    "placebo_size_rule": {
+      "measure": "l2_total_on_erased"
+    },
+    "run": "cc-b1-alpha03",
+    "schema_version": 1,
+    "summary_range_sha256": "b7976c1f30f69ca00c51ed557309a670805f7634c09e7c09c5bd3bbf885a5307"
+  },
+  "observed_analysis_axes": {
+    "models": {
+      "main": [
+        "main-000",
+        "main-001",
+        "main-002",
+        "main-003",
+        "main-004",
+        "main-005",
+        "main-006",
+        "main-007",
+        "main-008",
+        "main-009",
+        "main-010",
+        "main-011"
+      ],
+      "negative_control": [
+        "negative_control-100",
+        "negative_control-101",
+        "negative_control-102",
+        "negative_control-103"
+      ]
+    },
+    "n_photos": 1000,
+    "summary_range_ks": [
+      5,
+      6,
+      7,
+      8,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      20
+    ],
+    "noise_seeds": [
+      2,
+      3
+    ],
+    "bootstrap": {
+      "n_boot": 5000,
+      "alpha_equivalence": 0.1,
+      "alpha_difference": 0.05,
+      "bound": 0.03,
+      "seed": 0
+    },
+    "sigma": 0.01,
+    "exposure_ks": {
+      "block_random": [
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20
+      ],
+      "grad_cam": [
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20
+      ],
+      "guided_grad_cam": [
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20
+      ],
+      "integrated_gradients": [
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20
+      ],
+      "random": [
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20
+      ],
+      "shortcut_first": [
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    }
+  },
+  "forecast_relation": {
+    "intercept": 0.019,
+    "max_mean_error": 0.1,
+    "min_spearman": 0.8,
+    "slope": 1.013
+  },
+  "forecast_roles": {
+    "guided_grad_cam": "new prediction target",
+    "block_random": "new prediction target / control ranking",
+    "grad_cam": "reused calibration reference",
+    "integrated_gradients": "reused calibration reference"
+  },
+  "aggregation": {
+    "common_window_response": "Actual-s1 minus counterfactual P(correct class), averaged over every frozen summary k and measurement noise seed within each model/image pair; paired differences are then averaged.",
+    "official_response": "Actual minus counterfactual P(correct class) restricted to the method-specific exposure ks inside the frozen summary range.",
+    "R": "Frozen conditional restored_share point; valid cells only, excluding none/all-erased shortcut and zero erased signal norm; no confidence interval.",
+    "R_candidates_per_method": 168000,
+    "R_valid_cells_by_method": {
+      "block_random": 87984,
+      "grad_cam": 167998,
+      "guided_grad_cam": 167052,
+      "integrated_gradients": 167998
+    },
+    "R_noise_multiplier": false,
+    "bootstrap": "Crossed independent model and common image-pair resampling after k/noise averaging; percentile intervals; original registered count and seed retained."
+  },
+  "criteria_changed": false,
+  "refit": false
+}

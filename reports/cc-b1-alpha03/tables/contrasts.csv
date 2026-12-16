@@ -1,0 +1,4 @@
+run,contrast,metric,estimate,ci95_low,ci95_high
+B1 alpha0.3,coarse_minus_fine,common_window_response,-0.03408448758028078,-0.06698335990214768,-0.0027507380104759916
+B1 alpha0.3,learned_minus_random,common_window_response,0.40997966721693635,0.3658422938627138,0.45416314165977323
+B1 alpha0.3,interaction,common_window_response,-0.1262427766865311,-0.18848098669430963,-0.06539298390233357

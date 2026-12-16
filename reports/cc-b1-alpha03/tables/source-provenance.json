@@ -1,0 +1,269 @@
+{
+  "run": "cc-b1-alpha03",
+  "kind": "measured B1 report with unchanged official verdict and frozen forecast",
+  "source_final_commit": "8c00f18bc2af7b59b94973d91009f846c3ed6265",
+  "source_final_commit_authority": "Final run commit pushed to Moana origin; Slurm COMPLETED 0:0; official JSON copies checked byte-for-byte against this committed snapshot.",
+  "source_registration_checkout": ".re0/cc-b1-actual-registration",
+  "delta_lock_commit": "89a08a62b56a8f5b89b9972c5efd8000a075f310",
+  "tags": {
+    "delta-lock": {
+      "ref": "runs/cc-b1-alpha03/delta-lock",
+      "commit": "89a08a62b56a8f5b89b9972c5efd8000a075f310"
+    },
+    "prereg-v1": {
+      "ref": "runs/cc-b1-alpha03/prereg-v1",
+      "commit": "0a15764856dd3e02cd8168931d6c3b0bd9bd5ac8"
+    },
+    "prereg-v2": {
+      "ref": "runs/cc-b1-alpha03/prereg-v2",
+      "commit": "3110682495479d5a8733d67c17567847c27b447a"
+    }
+  },
+  "source_records": {
+    "official_summary": {
+      "path_from_checkout_root": ".re0/cc-b1-alpha03/out/cc-b1-alpha03/analysis/summary.json",
+      "sha256": "e8bb521836335c68957f15754fa1d26179434c782346ab243740b5504d7d9e35"
+    },
+    "official_verdict": {
+      "path_from_checkout_root": ".re0/cc-b1-alpha03/out/cc-b1-alpha03/analysis/verdict.json",
+      "sha256": "70b37bf7d75318e1bda269ac5a7d9a3917f5e63adee9573d997409f54cabb13c"
+    },
+    "supplementary_report": {
+      "path_from_checkout_root": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-b1-alpha03/report.json",
+      "sha256": "ac7644911f194c92540d07b6b40684b8bbc31ed39fbc7ea20da45fd7deadffd2"
+    },
+    "frozen_forecast": {
+      "path_from_checkout_root": ".re0/checker-cam-report/reports/checker-cam-report/forecasts/cc-b1-alpha03/prediction.json",
+      "sha256": "3f61d8b0ba80e89ba4fc9f1dc4ad07adbba321e70e62fc29e22f4f661d1b4ad2"
+    },
+    "step8_provenance": {
+      "path_from_checkout_root": ".re0/cc-b1-actual-registration/out/cc-b1-alpha03/provenance/step8.json",
+      "sha256": "c3b0bc6c0225ab797fe324c2bf27cb602257fa74e18355e6f3207fd121e59ddb"
+    },
+    "step9_provenance": {
+      "path_from_checkout_root": ".re0/cc-b1-actual-registration/out/cc-b1-alpha03/provenance/step9.json",
+      "sha256": "a62a8cc522603188ed188c2a4ba1daa555c272efb35f80330a671c2d5af5f225"
+    },
+    "config_delta-lock": {
+      "git_source": "runs/cc-b1-alpha03/delta-lock:configs/prereg.yaml",
+      "commit": "89a08a62b56a8f5b89b9972c5efd8000a075f310",
+      "sha256": "8aaaaa6d89e87948bec4267b5e6cc114404e0c97212990cc9177318222090db1"
+    },
+    "config_prereg-v1": {
+      "git_source": "runs/cc-b1-alpha03/prereg-v1:configs/prereg.yaml",
+      "commit": "0a15764856dd3e02cd8168931d6c3b0bd9bd5ac8",
+      "sha256": "5e7621429de38b67b0fd96205566fab7f0d90ad677bc484d9b4032074f7b3444"
+    },
+    "config_prereg-v2": {
+      "git_source": "runs/cc-b1-alpha03/prereg-v2:configs/prereg.yaml",
+      "commit": "3110682495479d5a8733d67c17567847c27b447a",
+      "sha256": "8aaaaa6d89e87948bec4267b5e6cc114404e0c97212990cc9177318222090db1"
+    }
+  },
+  "official_copies": {
+    "official-summary.json": "Byte-preserving UTF-8 copy of original analysis/summary.json",
+    "official-verdict.json": "Byte-preserving UTF-8 copy of original analysis/verdict.json"
+  },
+  "official_manifests": {
+    "counterfactual_manifest_sha256": "64d1b65363b0e113b2e9117be5b1a41366a6fc3f27e29f958eb46e9718140a88",
+    "actual_manifest_sha256": "711a2839c7f5140f937386dda412c634fb47d79e0224d165a2caf302ed23b1c0",
+    "step8_summary_sha256": "e8bb521836335c68957f15754fa1d26179434c782346ab243740b5504d7d9e35"
+  },
+  "execution_records": {
+    "step8": {
+      "head": "b2b535762134099dbd7898eb623e087467c601bb",
+      "dirty": false,
+      "slurm_job_id": "228992",
+      "started_at": "2026-12-15T23:42:21+00:00",
+      "finished_at": "2026-12-15T23:45:17+00:00",
+      "argv": [
+        "--run",
+        "cc-b1-alpha03",
+        "--data-dir",
+        "/data/mouseku/datasets/cifar10"
+      ],
+      "log": "logs/step8-20261215T234221417775Z-261136.log",
+      "log_sha256": "4bf4dea5c2f9d4e59974c8cbcb635b1eb03f6aef7dd7625f61c649f283e97a05",
+      "events": "logs/step8-20261215T234221417775Z-261136.jsonl",
+      "events_sha256": "a762ebf7a4e328c0719285f7e7719a12d096cebe119afd718c314e4f6e38184c"
+    },
+    "step9": {
+      "head": "9345fc126082b4fed1f6aa42fd01d81e166d2efa",
+      "dirty": false,
+      "slurm_job_id": "228992",
+      "started_at": "2026-12-15T23:45:25+00:00",
+      "finished_at": "2026-12-15T23:45:26+00:00",
+      "argv": [
+        "--run",
+        "cc-b1-alpha03"
+      ],
+      "log": "logs/step9-20261215T234525681932Z-261553.log",
+      "log_sha256": "b81eb1f474925b6365fae0392ef10a2ba08ed1046674f1cf6d5b9db54b3474e1",
+      "events": "logs/step9-20261215T234525681932Z-261553.jsonl",
+      "events_sha256": "3b8f877fd9d93aba48ae95efd9ad1728d161c6c2381f0e0e6ca40ca956666ed6"
+    }
+  },
+  "causal_condition_trace": {
+    "monotone": {
+      "failures": [],
+      "passed": true
+    },
+    "negative_control_flat": {
+      "failures": [],
+      "passed": true
+    },
+    "placebo_flat": {
+      "failures": [
+        {
+          "checks": {
+            "control_inside_bound": {
+              "interval": {
+                "ci90": [
+                  -0.20485970697721925,
+                  -0.13737351372325396
+                ],
+                "ci95": [
+                  -0.21048354411715237,
+                  -0.13045027760595249
+                ],
+                "estimate": -0.17154964624252642,
+                "p": 0.0001999600079984003
+              },
+              "passed": false
+            },
+            "scale_one_minus_control_above_zero": {
+              "interval": {
+                "ci90": [
+                  0.6440599128145436,
+                  0.6895788084936214
+                ],
+                "ci95": [
+                  0.6396424748179506,
+                  0.6942679958374105
+                ],
+                "estimate": 0.6667529051969409,
+                "p": 0.0001999600079984003
+              },
+              "passed": true
+            }
+          },
+          "failed": [
+            "control_inside_bound"
+          ],
+          "method": "integrated_gradients"
+        },
+        {
+          "checks": {
+            "control_inside_bound": {
+              "interval": {
+                "ci90": [
+                  -0.12848949786427355,
+                  -0.0964138424846674
+                ],
+                "ci95": [
+                  -0.13142382696943994,
+                  -0.09337961864461229
+                ],
+                "estimate": -0.11210243824679,
+                "p": 0.0001999600079984003
+              },
+              "passed": false
+            },
+            "scale_one_minus_control_above_zero": {
+              "interval": {
+                "ci90": [
+                  0.46039263794418533,
+                  0.5401397591888998
+                ],
+                "ci95": [
+                  0.45349251843725863,
+                  0.5479365941087004
+                ],
+                "estimate": 0.4995582612721878,
+                "p": 0.0001999600079984003
+              },
+              "passed": true
+            }
+          },
+          "failed": [
+            "control_inside_bound"
+          ],
+          "method": "grad_cam"
+        },
+        {
+          "checks": {
+            "control_inside_bound": {
+              "interval": {
+                "ci90": [
+                  -0.04808786317616946,
+                  -0.019510090294891633
+                ],
+                "ci95": [
+                  -0.05068552761468824,
+                  -0.016885239040915035
+                ],
+                "estimate": -0.03343117410878406,
+                "p": 0.0001999600079984003
+              },
+              "passed": false
+            },
+            "scale_one_minus_control_above_zero": {
+              "interval": {
+                "ci90": [
+                  0.448105260513242,
+                  0.5858479975913035
+                ],
+                "ci95": [
+                  0.43502439462635445,
+                  0.5985364972247487
+                ],
+                "estimate": 0.5180928730577282,
+                "p": 0.0001999600079984003
+              },
+              "passed": true
+            }
+          },
+          "failed": [
+            "control_inside_bound"
+          ],
+          "method": "guided_grad_cam"
+        }
+      ],
+      "passed": false
+    }
+  },
+  "interpretation_limits": [
+    "GC and IG reuse calibration data; they are not independent new forecast validations.",
+    "B1 contrasts compare four ranking constructions; neither shape nor learned location is independently isolated.",
+    "Conditional R and all-cell probabilities have different valid subsets; random has no registered R.",
+    "Official row 2 establishes method-order reversal, not its learned-shortcut cause.",
+    "New targets and calibration references are displayed together only to retain the frozen comparison; no pooled threshold is recast as independent validation."
+  ],
+  "report_writer_actions": {
+    "local_number_extraction": true,
+    "criteria_changed": false,
+    "refit": false,
+    "checks_executed": true,
+    "html_generated": true,
+    "verification": [
+      "Guarded producer passed remote delta-lock, committed manifests, all shard hashes and primary full grids",
+      "Four main responses and 95% intervals agree with official results on the identical frozen exposure domain",
+      "Official summary/verdict copies match final committed blobs; Markdown links and reproduction syntax checked",
+      "Joint figure's 15 method/run records preserve source points, interval endpoints and units",
+      "Independent-context report/figure reads completed; operational definitions and display qualifications added",
+      "Native WebKit desktop/390px mobile layout and both visible source plots checked"
+    ],
+    "official_figure": {
+      "file": "official-leaked-part-scales.png",
+      "sha256": "3fe8b3e1e05651943b315a56210686e019ee62651c1c5d23ee0cb47a9bdf18f3",
+      "authority": "original Step 8 PNG matches committed summary.figure_sha256"
+    }
+  },
+  "reproduction": {
+    "producer": "scripts/checker_cam_report.py",
+    "registration_repo": ".re0/cc-b1-actual-registration",
+    "artifact_dir": ".re0/cc-b1-alpha03/out/cc-b1-alpha03",
+    "existing_output": ".re0/checker-cam-report/reports/checker-cam-report/actual/cc-b1-alpha03",
+    "forecast_git_source": "runs/cc-b1-alpha03/delta-lock:out/cc-b1-alpha03/predictions/prediction.json"
+  }
+}
