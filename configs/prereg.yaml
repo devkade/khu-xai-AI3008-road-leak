@@ -8,8 +8,8 @@ dataset:
   status: proposal
   step: 0
 dataset_manifest_sha256:
-  value: null
-  status: undecided
+  value: f79c89eb7498b2a4bd5d59421a22755d4919fbbb0ded668a55598d1d18ca3357
+  status: decided
   step: 0
 target_class:
   value: 3
