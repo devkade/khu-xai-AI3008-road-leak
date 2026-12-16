@@ -9,8 +9,8 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "a28db8a4a2356ffd5c889fb0615e27c18a1488285b558d4bc9f9f635772daac4",
-      "bytes": 3376,
+      "sha256": "efc305ff965766c35fa661cdc36ab817a9e8683db88bd5422e4880dc1029d575",
+      "bytes": 3380,
       "source": "publication report"
     },
     {
@@ -38,12 +38,12 @@
       "source": "original job artifact copy"
     },
     {
-      "path": "tables/step2.log",
+      "path": "tables/step2-log.txt",
       "sha256": "4bb1b4d5558b5c1279cd7b0ac6a409a8c4bc0f995111bd59180e03acc0fedcbf",
       "bytes": 321,
       "source": "original job artifact copy"
     }
   ],
-  "provenance_note": "source out/ was untracked in the stopped worktree; exposed JSON and logs copied byte-for-byte; no generated result or plot",
+  "provenance_note": "source out/ was untracked in the stopped worktree; exposure JSON and step2 log copied byte-for-byte as tracked .json/.txt; no generated result or plot",
   "reproduction": "not applicable: no source scores or rows were computed; raw Step2 output is retained"
 }

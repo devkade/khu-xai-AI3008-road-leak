@@ -1,0 +1,5 @@
+Reading CIFAR-10 from /data/mouseku/datasets/cifar10
+Measuring 12x12, alpha=0.3 (200 photos)
+Step 2 saved: /data/mouseku/xai-lane/cc/wt-cc-k9-dots/out/cc-k9-dots/checks/exposure.json
+12x12 exposure k counts: shortcut_first=0, shortcut_neighbor_first=39, random=39
+Planned 12x12 criterion (>=10 shortcut-first k): not met

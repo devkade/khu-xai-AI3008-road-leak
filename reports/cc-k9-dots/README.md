@@ -42,7 +42,7 @@ Step 2 로그의 판정은 `shortcut_first=0, shortcut_neighbor_first=39, random
 
 ## 원문과 검증 범위
 
-[exposure 원문](tables/exposure.json) · [Step 0 provenance](tables/step0.json) · [Step 1 provenance](tables/step1.json) · [Step 2 로그](tables/step2.log) · [보관 provenance](tables/archive-provenance.json)
+[exposure 원문](tables/exposure.json) · [Step 0 provenance](tables/step0.json) · [Step 1 provenance](tables/step1.json) · [Step 2 로그](tables/step2-log.txt) · [보관 provenance](tables/archive-provenance.json)
 
 실행은 Slurm job 229127에서 2026-12-17 00:31:44+09:00부터 00:44:08+09:00까지 실행됐고 `FAILED 1:0`으로 끝났습니다.
 Step 0~2는 완료 소요 안에서 끝났고, 학습 시작 전 Step 2가 nonzero로 종료했습니다.
