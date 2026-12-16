@@ -1,0 +1,172 @@
+{
+  "counterfactual_order": [
+    "guided_grad_cam",
+    "grad_cam_layer2",
+    "integrated_gradients",
+    "block_random_layer2"
+  ],
+  "doc": "docs/generalization-prereg.md",
+  "methods": {
+    "block_random_layer2": {
+      "cells": 356052,
+      "p_actual": 0.9944859724776883,
+      "p_counterfactual": 0.9436611359871488,
+      "response": 0.05082483649053953,
+      "response_over_room": 0.9021274635382451,
+      "restored_share": 0.871794139721861,
+      "room": 0.05633886401285115
+    },
+    "grad_cam_layer2": {
+      "cells": 349830,
+      "p_actual": 0.7240314231584561,
+      "p_counterfactual": 0.25325653867781056,
+      "response": 0.47077488448064564,
+      "response_over_room": 0.630437236969023,
+      "restored_share": 0.6035905596930139,
+      "room": 0.7467434613221895
+    },
+    "guided_grad_cam": {
+      "cells": 340790,
+      "p_actual": 0.6419481283242084,
+      "p_counterfactual": 0.11012726319529284,
+      "response": 0.5318208651289156,
+      "response_over_room": 0.5976369913731044,
+      "restored_share": 0.5712112451856906,
+      "room": 0.8898727368047071
+    },
+    "integrated_gradients": {
+      "cells": 359966,
+      "p_actual": 0.8779492347958584,
+      "p_counterfactual": 0.26556515951500237,
+      "response": 0.612384075280856,
+      "response_over_room": 0.8338167547667766,
+      "restored_share": 0.804360073807282,
+      "room": 0.7344348404849976
+    }
+  },
+  "models": [
+    "main-000",
+    "main-001",
+    "main-002",
+    "main-003",
+    "main-004",
+    "main-005",
+    "main-006",
+    "main-007",
+    "main-008",
+    "main-009",
+    "main-010",
+    "main-011"
+  ],
+  "noise_seeds": [
+    2,
+    3
+  ],
+  "photos": 1000,
+  "predicted_order": [
+    "guided_grad_cam",
+    "grad_cam_layer2",
+    "integrated_gradients",
+    "block_random_layer2"
+  ],
+  "predicted_reversed_pairs": [],
+  "relation": {
+    "intercept": 0.019,
+    "max_mean_error": 0.1,
+    "min_spearman": 0.8,
+    "slope": 1.013
+  },
+  "run": "cc-b3-layer2-alpha03",
+  "step5_pairs": {
+    "n_certain": 5,
+    "n_uncertain": 1,
+    "pairs": [
+      {
+        "a": "block_random_layer2",
+        "b": "grad_cam_layer2",
+        "certain": true,
+        "counterfactual_diff_ci95": [
+          0.6026533680555556,
+          0.7821893402777778
+        ]
+      },
+      {
+        "a": "block_random_layer2",
+        "b": "guided_grad_cam",
+        "certain": true,
+        "counterfactual_diff_ci95": [
+          0.7986130208333335,
+          0.8979525347222221
+        ]
+      },
+      {
+        "a": "block_random_layer2",
+        "b": "integrated_gradients",
+        "certain": true,
+        "counterfactual_diff_ci95": [
+          0.646585625,
+          0.7276829861111113
+        ]
+      },
+      {
+        "a": "grad_cam_layer2",
+        "b": "guided_grad_cam",
+        "certain": true,
+        "counterfactual_diff_ci95": [
+          0.10073159722222222,
+          0.20867298611111104
+        ]
+      },
+      {
+        "a": "grad_cam_layer2",
+        "b": "integrated_gradients",
+        "certain": false,
+        "counterfactual_diff_ci95": [
+          -0.07841489583333333,
+          0.06405493055555533
+        ]
+      },
+      {
+        "a": "guided_grad_cam",
+        "b": "integrated_gradients",
+        "certain": true,
+        "counterfactual_diff_ci95": [
+          -0.2094859027777778,
+          -0.11595722222222224
+        ]
+      }
+    ]
+  },
+  "summary_range_ks": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    35,
+    40,
+    45,
+    50
+  ]
+}
