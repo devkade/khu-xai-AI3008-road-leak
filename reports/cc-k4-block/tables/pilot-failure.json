@@ -1,0 +1,28 @@
+{
+  "actual_scores_created": false,
+  "alpha": 0.3,
+  "counterfactual_manifest_sha256": "7be4ba306fb99a81461831dc91acc36ff0840779bd6230be11a96dcc645a868a",
+  "counterfactual_rows": 97500,
+  "main_training_started": false,
+  "method_effects_evaluable": false,
+  "minimum_summary_k_count": 8,
+  "pilot_alpha_passes": true,
+  "pilot_gate": 1.0,
+  "pilot_photos": 500,
+  "planned_main_models": 4,
+  "policy": "retain this failure; do not lower the minimum or rerun this condition",
+  "reason": "summary_range_shortfall",
+  "run": "cc-k4-block",
+  "status": "design_not_met",
+  "stopped_at": "Step 3",
+  "summary_k_count": 7,
+  "summary_range_ks": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ]
+}

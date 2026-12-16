@@ -1,0 +1,68 @@
+{
+  "run": "cc-k4-block",
+  "source_commit": "309374db8d8dbdc31c4f26daba5243536a5278e2",
+  "immutable_original_url": "https://github.com/devkade/khu-xai-AI3008-road-leak/tree/309374db8d8dbdc31c4f26daba5243536a5278e2/out/cc-k4-block",
+  "reproduction": "aggregate-only replot; original raw-score supplemental producer requires ignored shards/maps; no refit",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "1bf515ae2b09d7861f6202819e964aa9b234cea8bb45f830d0838784713ffb38",
+      "bytes": 3767,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "figures/pilot-counterfactual.pdf",
+      "sha256": "7a716eca2330265aa130097eeeef6c47f920730ee6a1fbcf8068e5a7792ac9de",
+      "bytes": 29936,
+      "source": "source commit 309374db8d8dbdc31c4f26daba5243536a5278e2 reports/cc-k4-block/figures/pilot-counterfactual.pdf"
+    },
+    {
+      "path": "figures/pilot-counterfactual.png",
+      "sha256": "a4c22e68c013a3b35d55b6972ec52676810bd071f408d1656cf6cca7c4fa1713",
+      "bytes": 194766,
+      "source": "source commit 309374db8d8dbdc31c4f26daba5243536a5278e2 reports/cc-k4-block/figures/pilot-counterfactual.png"
+    },
+    {
+      "path": "pilot-failure.md",
+      "sha256": "31799fb7887c466cc0dff4bbee27adfcd97e985dcd8a98fdb6a96a38d4e8c794",
+      "bytes": 742,
+      "source": "source commit 309374db8d8dbdc31c4f26daba5243536a5278e2 reports/cc-k4-block/pilot-failure.md"
+    },
+    {
+      "path": "scripts/replot.py",
+      "sha256": "975414890bbb34e0ce37bf4c665e057121311f5c7d4aa6db331ee69cf89d344e",
+      "bytes": 2678,
+      "source": "publication report from locked source"
+    },
+    {
+      "path": "scripts/summarize_pilot.py",
+      "sha256": "e6b25ee25371e597ec61435cf176c45df471c78bcf6d80c2503e139b7d412c22",
+      "bytes": 7700,
+      "source": "source commit 309374db8d8dbdc31c4f26daba5243536a5278e2 reports/cc-k4-block/scripts/summarize_pilot.py"
+    },
+    {
+      "path": "tables/pilot-alpha.json",
+      "sha256": "7f2b1374827304ca21ec2bb1522714d1707bb3886c0ca8968db2deab9a1f3162",
+      "bytes": 789,
+      "source": "source commit 309374db8d8dbdc31c4f26daba5243536a5278e2 reports/cc-k4-block/tables/pilot-alpha.json"
+    },
+    {
+      "path": "tables/pilot-counterfactual.csv",
+      "sha256": "a6777ffd5bbcb16867f7863a79836e844ec43bd0258cb387e749a465c4750671",
+      "bytes": 9173,
+      "source": "source commit 309374db8d8dbdc31c4f26daba5243536a5278e2 reports/cc-k4-block/tables/pilot-counterfactual.csv"
+    },
+    {
+      "path": "tables/pilot-exposure.json",
+      "sha256": "9d1a8ba7ea6582c654457f4b1f79d8c84ebcdd0411c2f2df887c1924311fe87b",
+      "bytes": 3943,
+      "source": "source commit 309374db8d8dbdc31c4f26daba5243536a5278e2 reports/cc-k4-block/tables/pilot-exposure.json"
+    },
+    {
+      "path": "tables/pilot-failure.json",
+      "sha256": "459b4e1cb052793039c3dd1b222208bfc08ada55249ab7dc6097a849ba3ff86f",
+      "bytes": 700,
+      "source": "source commit 309374db8d8dbdc31c4f26daba5243536a5278e2 reports/cc-k4-block/tables/pilot-failure.json"
+    }
+  ]
+}
