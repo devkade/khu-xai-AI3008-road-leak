@@ -1,0 +1,223 @@
+{
+  "run": "cc-k9-b3-layer3",
+  "lock_commit": "420c91c0ab7d3f7c7f88e9e76b25624f945dcf9a",
+  "counterfactual_manifest_sha256": "b16a82a76beac2c1ddd40f0c88871b453bac1ff137cf063c905e58829755c835",
+  "actual_manifest_sha256": "7b60e4e342a67eee0d1af2cc8d1dbdc88c3bc71e4d31fb9e9513aff47529ab74",
+  "status": "judged",
+  "row": 0,
+  "reason": "5 order-certain pairs, fewer than N=6",
+  "responses_outside_equivalence_bound": [
+    "integrated_gradients",
+    "grad_cam_layer3",
+    "guided_grad_cam"
+  ],
+  "positive_responses_after_holm": [],
+  "step8_summary_sha256": "4546cdf506323272bcdcc57c601ce8dc61ac7b187423c945f8a18752bd967bba",
+  "step7_selfcheck": {
+    "lock_commit": "420c91c0ab7d3f7c7f88e9e76b25624f945dcf9a",
+    "max_gap": 6.661338147750939e-16,
+    "rows_checked": 100,
+    "tolerance": 1e-09,
+    "worst_at": "pair=60379 ranking=block_random_layer3 k=90 seed=3"
+  },
+  "locked_rules": {
+    "direction_prediction": "response grows with the leaked part scale",
+    "placebo_size_rule": {
+      "measure": "l2_total_on_erased"
+    },
+    "order_certain_min_n": 6,
+    "equivalence_bound": 0.03,
+    "holm_family_size": 4
+  },
+  "verdict_inputs": {
+    "summary_range_ks": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "min_summary_range_ks": 8,
+    "gate_ok": true,
+    "min_certain_pairs": 6,
+    "equivalence_bound": 0.03,
+    "interval_alpha": 0.05,
+    "methods": [
+      "integrated_gradients",
+      "grad_cam_layer3",
+      "guided_grad_cam",
+      "block_random_layer3"
+    ],
+    "certain_pairs": [
+      "block_random_layer3|grad_cam_layer3",
+      "block_random_layer3|guided_grad_cam",
+      "block_random_layer3|integrated_gradients",
+      "grad_cam_layer3|guided_grad_cam",
+      "guided_grad_cam|integrated_gradients"
+    ],
+    "responses": {
+      "integrated_gradients": {
+        "estimate": -0.11818251487899792,
+        "ci90": [
+          -0.12871105427135943,
+          -0.10807758213460707
+        ],
+        "ci95": [
+          -0.13089689021816509,
+          -0.10630956156015602
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam_layer3": {
+        "estimate": -0.24601637265085105,
+        "ci90": [
+          -0.3311403860712039,
+          -0.16646900176776308
+        ],
+        "ci95": [
+          -0.3516050486919874,
+          -0.15767279761294606
+        ],
+        "p": 0.0001999600079984003
+      },
+      "guided_grad_cam": {
+        "estimate": -0.12758443477418896,
+        "ci90": [
+          -0.19707226944299944,
+          -0.06489964750964237
+        ],
+        "ci95": [
+          -0.21486152865124353,
+          -0.05655676497787037
+        ],
+        "p": 0.0001999600079984003
+      },
+      "block_random_layer3": {
+        "estimate": -0.005721051600398628,
+        "ci90": [
+          -0.0076020795520401795,
+          -0.004129829923592907
+        ],
+        "ci95": [
+          -0.007967211342475444,
+          -0.003869517441308144
+        ],
+        "p": 0.0001999600079984003
+      }
+    },
+    "order_margins": {
+      "block_random_layer3|grad_cam_layer3": {
+        "estimate": 0.8118660714285716,
+        "ci90": [
+          0.7005607142857143,
+          0.9340736607142857
+        ],
+        "ci95": [
+          0.6828004464285713,
+          0.9385004464285714
+        ],
+        "p": 0.0001999600079984003
+      },
+      "block_random_layer3|guided_grad_cam": {
+        "estimate": 0.9019107142857142,
+        "ci90": [
+          0.8447723214285715,
+          0.9650178571428571
+        ],
+        "ci95": [
+          0.8335348214285714,
+          0.9684741071428571
+        ],
+        "p": 0.0001999600079984003
+      },
+      "block_random_layer3|integrated_gradients": {
+        "estimate": 0.5808839285714286,
+        "ci90": [
+          0.5140084821428571,
+          0.6520419642857143
+        ],
+        "ci95": [
+          0.5014787946428572,
+          0.6642205357142855
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam_layer3|guided_grad_cam": {
+        "estimate": 0.09004464285714286,
+        "ci90": [
+          0.033468750000000005,
+          0.14325625
+        ],
+        "ci95": [
+          0.029401116071428566,
+          0.15151874999999998
+        ],
+        "p": 0.0001999600079984003
+      },
+      "guided_grad_cam|integrated_gradients": {
+        "estimate": 0.3210267857142857,
+        "ci90": [
+          0.21829330357142862,
+          0.4199285714285714
+        ],
+        "ci95": [
+          0.18262388392857143,
+          0.44733169642857123
+        ],
+        "p": 0.0001999600079984003
+      }
+    },
+    "reversed_pairs": [],
+    "monotone": false,
+    "placebo_flat": false,
+    "negative_control_flat": true
+  },
+  "uncertain_pairs": [
+    "grad_cam_layer3|integrated_gradients"
+  ],
+  "scope": {
+    "target_class": 3,
+    "watermark_size": 12,
+    "alpha": 0.3,
+    "sigma": 0.01,
+    "n_photos": 1000
+  },
+  "plan_and_execution": {
+    "main": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "main-000",
+        "main-001",
+        "main-002",
+        "main-003"
+      ]
+    },
+    "negative_control": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "negative_control-100",
+        "negative_control-101",
+        "negative_control-102",
+        "negative_control-103"
+      ]
+    },
+    "files_changed_since_lock": [
+      "out/cc-k9-b3-layer3/analysis/summary.json",
+      "out/cc-k9-b3-layer3/provenance/step7.json",
+      "out/cc-k9-b3-layer3/provenance/step8.json",
+      "out/cc-k9-b3-layer3/scores/actual/manifest.json"
+    ],
+    "deviation_notes": []
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "status": "locked_prediction_not_external_forecast_delivery",
+  "run": "cc-k9-b3-layer3",
+  "delta_lock": "420c91c0ab7d3f7c7f88e9e76b25624f945dcf9a",
+  "prediction_sha256": "7adc8117a94df76dbc30ce38525cc2a00f8f020bb90107675d0623e2f4fbc134",
+  "summary_range_ks": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "CF_shards_verified": 84,
+  "map_archives_verified": 8,
+  "ranking_arrays_verified": 32,
+  "CF_means": {
+    "grad_cam_layer3": 0.4232300192228524,
+    "block_random_layer3": 0.9825542273615211,
+    "guided_grad_cam": 0.21763738249283085,
+    "integrated_gradients": 0.508330145526661
+  },
+  "maximum_CF_mean_difference": 1.1102230246251565e-16,
+  "R_candidate_cells": 56000,
+  "external_delivery_before_actual": false,
+  "locked_before_actual_step6": true,
+  "actual_outcomes_for_this_run_opened": false,
+  "actual_paths_copied": false,
+  "refit": false
+}
