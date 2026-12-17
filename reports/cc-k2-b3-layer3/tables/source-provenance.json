@@ -1,0 +1,167 @@
+{
+  "run": "cc-k2-b3-layer3",
+  "display_label": "B3 K2 layer3",
+  "source_branch": "run/cc-k2-b3-layer3",
+  "source_repository": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-k2-b3-layer3-registration",
+  "source_final_commit": "c984083917c2a3e57d767bacaa946c43dbcf9e92",
+  "canonical_repository": "https://github.com/devkade/khu-xai-AI3008-road-leak",
+  "tags": {
+    "runs/cc-k2-b3-layer3/prereg-v1": "430eaeec1f5d97186561cd19f1587364e3cc9ebb",
+    "runs/cc-k2-b3-layer3/prereg-v2": "6137e28901c9d457a5796e934b704740373cc36f",
+    "runs/cc-k2-b3-layer3/delta-lock": "a8382a307b2ef7682ee76f4ff756e2881565627f"
+  },
+  "artifact_sources": [
+    {
+      "source_path": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-k2-b3-layer3/out/cc-k2-b3-layer3/analysis/leaked-part-scales.png",
+      "bundle_path": "figures/official-leaked-part-scales.png",
+      "authority": "official-summary.json figure_sha256; original PNG is ignored by git"
+    }
+  ],
+  "supplementary_source": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/checker-cam-report/reports/checker-cam-report/actual/cc-k2-b3-layer3",
+  "forecast_source": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/checker-cam-report/reports/checker-cam-report/forecasts/cc-k2-b3-layer3",
+  "producer_source": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/checker-cam-report/scripts/checker_cam_report.py",
+  "producer_checkout_head": "5b501af108f0f65e76a9127d07e7171f9d15375b",
+  "producer_authority": "Copied working-tree bytes; sha256 below identifies the exact producer independently of its checkout HEAD.",
+  "official": {
+    "status": "judged",
+    "row": 5,
+    "reason": "no row of the table matched; report which interval blocked it",
+    "lock_commit": "a8382a307b2ef7682ee76f4ff756e2881565627f",
+    "verdict_sha256": "9aa15275397bb5977266513d32888fe2e1acc676655e652c55a5e43cfd81996b",
+    "summary_sha256": "e72c1ae0dc1468f83299bd2c97c4bfec1be5300a2b795a097787e09d8234a193",
+    "counterfactual_manifest_sha256": "d6a105adcf7e7b03ebabe8fd0851d1c169b942e635671aee3eaf7b769e4bcb0a",
+    "actual_manifest_sha256": "2dc365487d35130a99120ae37db80ceb9d02cab5b13c172609814447101ae213",
+    "figure_sha256": "4f7f17b64882213f99bf5ca30c15fd74996dd170adc918437252db75152c8b7b",
+    "positive_responses_after_holm": [],
+    "responses_outside_equivalence_bound": [
+      "integrated_gradients",
+      "guided_grad_cam"
+    ],
+    "reversed_pairs": [],
+    "observed_reversal_counts": {
+      "reversed": 0,
+      "certain": 6,
+      "all_designed": 6
+    },
+    "uncertain_pairs": [],
+    "condition_failures_step8": {
+      "monotone": false,
+      "negative_control_flat": true,
+      "placebo_flat": false
+    }
+  },
+  "forecast_domains": {
+    "summary_range_ks": [
+      4,
+      5,
+      6,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
+    ],
+    "n_models": 4,
+    "n_photos": 1000,
+    "noise_seeds": [
+      2,
+      3
+    ],
+    "R": "conditional partial-erasure/nonzero-signal projection point; no CI",
+    "CF": "all frozen summary k and noise2/3 cells; different averaging domain from R",
+    "random": "measured CF/actual control; no registered R/forecast",
+    "frozen_prediction_used_without_refit": true,
+    "official_generalization_judgment": "excluded by generalization-prereg section7 because native row0"
+  },
+  "execution_records": {
+    "slurm_job": 229178,
+    "branch": "run/cc-k2-b3-layer3",
+    "final_commit": "c984083917c2a3e57d767bacaa946c43dbcf9e92",
+    "step7_started_at": "2026-12-16T23:07:49+00:00",
+    "step7_finished_at": "2026-12-17T00:30:33+00:00",
+    "step8_started_at": "2026-12-17T00:30:42+00:00",
+    "step8_finished_at": "2026-12-17T00:31:55+00:00",
+    "step9_started_at": "2026-12-17T00:32:03+00:00",
+    "step9_finished_at": "2026-12-17T00:32:03+00:00",
+    "step7_head": "a8382a307b2ef7682ee76f4ff756e2881565627f",
+    "step8_head": "fbaf487a3f020104ababcfd8b1991ec5ac944942",
+    "step9_head": "d05340da78b4a858fb27ff6fabce0754a6f3e377"
+  },
+  "step7_record": {
+    "selfcheck": {
+      "draw_seed": 0,
+      "lock_commit": "a8382a307b2ef7682ee76f4ff756e2881565627f",
+      "max_gap": 6.661338147750939e-16,
+      "rows_checked": 100,
+      "tolerance": 1e-09,
+      "worst_at": "pair=60749 ranking=random k=80 seed=3"
+    },
+    "selfcheck_scope": "100 direct fill comparisons, not all rows",
+    "shards": {
+      "count": 192,
+      "rows": 7488000,
+      "rows_per_shard": 39000
+    },
+    "size_matching": {
+      "cells": 1732114,
+      "max_residual": 0.9845933713869246,
+      "ratio_max": 1.569673034884941,
+      "ratio_min": 0.015406628613075431
+    },
+    "size_matching_note": "max_residual is max |ratio-1|; not residual norm mismatch after matching"
+  },
+  "report_writer_actions": {
+    "refit": false,
+    "new_bootstrap": false,
+    "inference": false,
+    "out_modified": false,
+    "html_generated": true,
+    "different_vendor_review": "unmet",
+    "runtime_checks": "replay.py validates preserved hashes, native bytes and saved CSV serialization; no raw-data reaggregation"
+  },
+  "raw_data_required_for_reaggregation": [
+    "scores/counterfactual/*.parquet and manifest.json",
+    "scores/actual/*.parquet and manifest.json",
+    "maps archives and manifests",
+    "model checkpoint files and checksums",
+    "dataset image pairs and dataset manifest",
+    "registered code, config and namespaced tags"
+  ],
+  "HTML": {
+    "generator_source": "reports/checker-cam-report/reports/checker-cam-report/scripts/render_cam.py",
+    "generator_sha256": "75f790328d9971a95d216fde24bde0279913b1659f471f4aae0f4fcb8126ca1c",
+    "report_sha256": "6f7f7b61225c52a7c021aa913115a59a4b989ea1e7b38eaace647f4d1da67e3d",
+    "verdict_sha256": "9aa15275397bb5977266513d32888fe2e1acc676655e652c55a5e43cfd81996b",
+    "scope": "saved supplementary report and matching native verdict; row0 excluded from official generalization judgment"
+  },
+  "replay_scope": "Verify hashes and native bytes; serialize four saved CSV and replot supplementary PNG/PDF from report.json. Official PNG is preserved, not regenerated.",
+  "native_sources": [
+    {
+      "repo_path": "out/cc-k2-b3-layer3/analysis/summary.json",
+      "bundle_path": "tables/official-summary.json"
+    },
+    {
+      "repo_path": "out/cc-k2-b3-layer3/analysis/verdict.json",
+      "bundle_path": "tables/official-verdict.json"
+    },
+    {
+      "repo_path": "out/cc-k2-b3-layer3/predictions/prediction.json",
+      "bundle_path": "tables/frozen-prediction.json"
+    },
+    {
+      "repo_path": "out/cc-k2-b3-layer3/lock.json",
+      "bundle_path": "tables/lock.json"
+    },
+    {
+      "repo_path": "out/cc-k2-b3-layer3/pairs.json",
+      "bundle_path": "tables/order-pairs.json"
+    },
+    {
+      "repo_path": "configs/prereg.yaml",
+      "bundle_path": "tables/prereg.yaml"
+    }
+  ]
+}
