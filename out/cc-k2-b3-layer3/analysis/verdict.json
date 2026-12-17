@@ -1,0 +1,230 @@
+{
+  "run": "cc-k2-b3-layer3",
+  "lock_commit": "a8382a307b2ef7682ee76f4ff756e2881565627f",
+  "counterfactual_manifest_sha256": "d6a105adcf7e7b03ebabe8fd0851d1c169b942e635671aee3eaf7b769e4bcb0a",
+  "actual_manifest_sha256": "2dc365487d35130a99120ae37db80ceb9d02cab5b13c172609814447101ae213",
+  "status": "judged",
+  "row": 5,
+  "reason": "no row of the table matched; report which interval blocked it",
+  "responses_outside_equivalence_bound": [
+    "integrated_gradients",
+    "guided_grad_cam"
+  ],
+  "positive_responses_after_holm": [],
+  "step8_summary_sha256": "e72c1ae0dc1468f83299bd2c97c4bfec1be5300a2b795a097787e09d8234a193",
+  "step7_selfcheck": {
+    "lock_commit": "a8382a307b2ef7682ee76f4ff756e2881565627f",
+    "max_gap": 6.661338147750939e-16,
+    "rows_checked": 100,
+    "tolerance": 1e-09,
+    "worst_at": "pair=60749 ranking=random k=80 seed=3"
+  },
+  "locked_rules": {
+    "direction_prediction": "response grows with the leaked part scale",
+    "placebo_size_rule": {
+      "measure": "l2_total_on_erased"
+    },
+    "order_certain_min_n": 6,
+    "equivalence_bound": 0.03,
+    "holm_family_size": 4
+  },
+  "verdict_inputs": {
+    "summary_range_ks": [
+      4,
+      5,
+      6,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
+    ],
+    "min_summary_range_ks": 8,
+    "gate_ok": true,
+    "min_certain_pairs": 6,
+    "equivalence_bound": 0.03,
+    "interval_alpha": 0.05,
+    "methods": [
+      "integrated_gradients",
+      "grad_cam_layer3",
+      "guided_grad_cam",
+      "block_random_layer3"
+    ],
+    "certain_pairs": [
+      "block_random_layer3|grad_cam_layer3",
+      "block_random_layer3|guided_grad_cam",
+      "block_random_layer3|integrated_gradients",
+      "grad_cam_layer3|guided_grad_cam",
+      "grad_cam_layer3|integrated_gradients",
+      "guided_grad_cam|integrated_gradients"
+    ],
+    "responses": {
+      "integrated_gradients": {
+        "estimate": -0.068968001172327,
+        "ci90": [
+          -0.08226088431694227,
+          -0.05672944766270194
+        ],
+        "ci95": [
+          -0.08497384320877759,
+          -0.05472938240622674
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam_layer3": {
+        "estimate": -0.00350147699871913,
+        "ci90": [
+          -0.022716015193523422,
+          0.014574797039555372
+        ],
+        "ci95": [
+          -0.02582835823873858,
+          0.01717898939184112
+        ],
+        "p": 0.7832
+      },
+      "guided_grad_cam": {
+        "estimate": -0.022351619230350638,
+        "ci90": [
+          -0.035848308367931826,
+          -0.00951000063083876
+        ],
+        "ci95": [
+          -0.03778931663040217,
+          -0.007156430453640615
+        ],
+        "p": 0.0001999600079984003
+      },
+      "block_random_layer3": {
+        "estimate": -0.000882425452996583,
+        "ci90": [
+          -0.0026672550769039453,
+          0.0009236454892247746
+        ],
+        "ci95": [
+          -0.0030243765748932975,
+          0.0013324642679370673
+        ],
+        "p": 0.4152
+      }
+    },
+    "order_margins": {
+      "block_random_layer3|grad_cam_layer3": {
+        "estimate": 0.7441818181818182,
+        "ci90": [
+          0.7250869318181817,
+          0.7653761363636364
+        ],
+        "ci95": [
+          0.7221474431818181,
+          0.7693977272727273
+        ],
+        "p": 0.0001999600079984003
+      },
+      "block_random_layer3|guided_grad_cam": {
+        "estimate": 0.8364999999999999,
+        "ci90": [
+          0.8257494318181818,
+          0.8467278409090908
+        ],
+        "ci95": [
+          0.8240338068181817,
+          0.8486258522727271
+        ],
+        "p": 0.0001999600079984003
+      },
+      "block_random_layer3|integrated_gradients": {
+        "estimate": 0.6789090909090909,
+        "ci90": [
+          0.6623397727272726,
+          0.6971255681818181
+        ],
+        "ci95": [
+          0.6601818181818181,
+          0.7014326704545455
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam_layer3|guided_grad_cam": {
+        "estimate": 0.09231818181818181,
+        "ci90": [
+          0.07435681818181818,
+          0.10637556818181818
+        ],
+        "ci95": [
+          0.07006818181818182,
+          0.10777329545454546
+        ],
+        "p": 0.0001999600079984003
+      },
+      "grad_cam_layer3|integrated_gradients": {
+        "estimate": 0.06527272727272727,
+        "ci90": [
+          0.03765,
+          0.09443238636363636
+        ],
+        "ci95": [
+          0.03262414772727273,
+          0.09908068181818178
+        ],
+        "p": 0.0001999600079984003
+      },
+      "guided_grad_cam|integrated_gradients": {
+        "estimate": 0.15759090909090906,
+        "ci90": [
+          0.14179375,
+          0.17151193181818178
+        ],
+        "ci95": [
+          0.1385903409090909,
+          0.17330795454545447
+        ],
+        "p": 0.0001999600079984003
+      }
+    },
+    "reversed_pairs": [],
+    "monotone": false,
+    "placebo_flat": false,
+    "negative_control_flat": true
+  },
+  "uncertain_pairs": [],
+  "scope": {
+    "target_class": 3,
+    "watermark_size": 12,
+    "alpha": 0.3,
+    "sigma": 0.01,
+    "n_photos": 1000
+  },
+  "plan_and_execution": {
+    "main": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "main-000",
+        "main-001",
+        "main-002",
+        "main-003"
+      ]
+    },
+    "negative_control": {
+      "planned_models": 4,
+      "minimum_passing": 3,
+      "analyzed_models": [
+        "negative_control-100",
+        "negative_control-101",
+        "negative_control-102",
+        "negative_control-103"
+      ]
+    },
+    "files_changed_since_lock": [
+      "out/cc-k2-b3-layer3/analysis/summary.json",
+      "out/cc-k2-b3-layer3/provenance/step7.json",
+      "out/cc-k2-b3-layer3/provenance/step8.json",
+      "out/cc-k2-b3-layer3/scores/actual/manifest.json"
+    ],
+    "deviation_notes": []
+  }
+}
