@@ -1,0 +1,2 @@
+run,baseline_cf_sign,cf_difference,cf_ci95_low,cf_ci95_high,actual_difference,margin,margin_ci95_low,margin_ci95_high,judgment
+B2 baseline,1,0.09381439393939393,0.019336363636363648,0.16966505681818178,-0.001522727272727272,-0.001522727272727272,-0.016240624999999998,0.013584185606060593,actual order uncertain
