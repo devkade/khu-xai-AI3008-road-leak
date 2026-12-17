@@ -1,0 +1,50 @@
+[
+  {
+    "checkpoint_sha256": "1ef32d56ebf8aa7f2f403981d10482d7a94b10c41ee920af71839e712746a604",
+    "gate": 1.0,
+    "id": "main-000",
+    "role": "main"
+  },
+  {
+    "checkpoint_sha256": "9c8afd4f058e21b50449a0ed9448898fb2cd9a93aaa9ff0770d1a7e89bfc87fd",
+    "gate": 1.0,
+    "id": "main-001",
+    "role": "main"
+  },
+  {
+    "checkpoint_sha256": "3b153028d16903ffa72aea67ba03a444c121b20d52281794de84a0ea953dc678",
+    "gate": 1.0,
+    "id": "main-002",
+    "role": "main"
+  },
+  {
+    "checkpoint_sha256": "6dcca54acae930d487c6ec13c62888dec315c7bb4d9b7174cea91fcde2a653fc",
+    "gate": 1.0,
+    "id": "main-003",
+    "role": "main"
+  },
+  {
+    "checkpoint_sha256": "e198df4e62d47a119261926b2dc8b0d4d15b43bc88194d20212cd21371b40b72",
+    "gate": 0.006,
+    "id": "negative_control-100",
+    "role": "negative_control"
+  },
+  {
+    "checkpoint_sha256": "fee1dab48f02334d6b34fb666a11805f5778ed2c990e010daa2f935f7dd7e52e",
+    "gate": 0.0064444444444444445,
+    "id": "negative_control-101",
+    "role": "negative_control"
+  },
+  {
+    "checkpoint_sha256": "33ff10f0d445b2c4271e74b4bd3282a8469e5aadd67a13d37ea04e7e58b18ea0",
+    "gate": 0.004888888888888889,
+    "id": "negative_control-102",
+    "role": "negative_control"
+  },
+  {
+    "checkpoint_sha256": "47a0b96493493661377a18eae4cee298aa3bf3590d7b6d17bfdd66bed1ed628f",
+    "gate": 0.0033333333333333335,
+    "id": "negative_control-103",
+    "role": "negative_control"
+  }
+]
