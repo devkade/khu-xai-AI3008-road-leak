@@ -1,0 +1,106 @@
+{
+  "argv": [
+    "evaluate",
+    "--run",
+    "cc-k9-b3-layer2",
+    "--data-root",
+    "/data/mouseku/datasets/cifar10",
+    "--checkpoints",
+    "/data/mouseku/xai-lane/cc/storage/cc-k9-b3-layer2/checkpoints",
+    "--device",
+    "cuda"
+  ],
+  "dirty": true,
+  "earlier_attempts": [],
+  "env": {
+    "captum": "0.9.0",
+    "cuda_available": true,
+    "cuda_runtime": "12.6",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "pyarrow": "26.0.0",
+    "python": "3.12.16",
+    "quantus": "0.6.0",
+    "torch": "2.14.1+cu126",
+    "torch_imported": true,
+    "torchvision": "0.29.1+cu126"
+  },
+  "events": "logs/step3-evaluate-20261217T145136933977Z-1836109.jsonl",
+  "events_sha256": "262440d55c955b4fee46c45593bbc24a31faa7f1c7ef98da4b752a0c56a9fb15",
+  "facts": {
+    "alpha_denominators": {
+      "pilot-201": {
+        "accuracy_photos": 4500,
+        "gate_photos": 500,
+        "role": "pilot"
+      },
+      "pilot-202": {
+        "accuracy_photos": 4500,
+        "gate_photos": 4500,
+        "role": "negative_control"
+      }
+    },
+    "summary_range": {
+      "ks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        35,
+        40,
+        45,
+        50,
+        60,
+        70,
+        80,
+        90,
+        99
+      ],
+      "min_methods": 2,
+      "noise_seed": 1,
+      "probability_window": [
+        0.1,
+        0.9
+      ],
+      "sigma": 0.01,
+      "validation_photos": 5000
+    }
+  },
+  "finished_at": "2026-12-17T14:55:18+00:00",
+  "head": "21b91d86c9f550d74cdce85aedaf0e9cae43a190",
+  "host": "moana-y5",
+  "label": "step3-evaluate",
+  "log": "logs/step3-evaluate-20261217T145136933977Z-1836109.log",
+  "log_sha256": "7629bcaa54192aabb3f7e9d2b1e0aad86e0689a46c1770ed08c76f4eef9f1aa3",
+  "run": "cc-k9-b3-layer2",
+  "slurm_job_id": "229287",
+  "started_at": "2026-12-17T14:51:36+00:00"
+}
