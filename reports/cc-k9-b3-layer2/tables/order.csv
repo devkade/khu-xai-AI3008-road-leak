@@ -1,0 +1,2 @@
+run,baseline_cf_sign,cf_difference,cf_ci95_low,cf_ci95_high,actual_difference,margin,margin_ci95_low,margin_ci95_high,judgment
+B3 K9 layer2,,0.1584475806451613,-0.13231068548387093,0.45010645161290314,-0.03826612903225807,,,,no reversal judgment: CF uncertain
