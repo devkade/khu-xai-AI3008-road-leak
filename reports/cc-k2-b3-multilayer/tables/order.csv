@@ -1,0 +1,2 @@
+run,baseline_cf_sign,cf_difference,cf_ci95_low,cf_ci95_high,actual_difference,margin,margin_ci95_low,margin_ci95_high,judgment
+B3 K2 multilayer,-1,-0.126125,-0.18462784090909093,-0.07196505681818183,-0.04925,0.04925,0.0044082386363636416,0.09904176136363625,order preserved

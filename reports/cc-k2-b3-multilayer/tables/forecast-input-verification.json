@@ -1,0 +1,41 @@
+{
+  "status": "locked_prediction_not_external_forecast_delivery",
+  "run": "cc-k2-b3-multilayer",
+  "registration_repo": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-k2-b3-multilayer-registration",
+  "artifact_mirror": "/Users/devkade/src/github.com/devkade/khu-xai-wt/checker-cam/.re0/cc-k2-b3-multilayer/out/cc-k2-b3-multilayer",
+  "delta_lock": "de7005f2d15b4d932e19b51481ab9daf342234f2",
+  "prediction_sha256": "890147c991578e01f0b9b5a2b7487d9afa7993973298f99c4580644000c29647",
+  "remote_lock_guard": "PASS require_push=True",
+  "CF_shards_verified": 84,
+  "map_archives_verified": 8,
+  "ranking_arrays_verified": 32,
+  "primary_CF_shards_full_grid_verified": 32,
+  "CF_means": {
+    "integrated_gradients": 0.35953300762280205,
+    "grad_cam_multilayer": 0.22255736359156836,
+    "guided_grad_cam": 0.11977938676226312,
+    "block_random_multilayer": 0.9057511293078322
+  },
+  "maximum_CF_mean_difference": 1.1102230246251565e-16,
+  "CF_mean_tolerance": 1e-12,
+  "summary_range_ks": [
+    4,
+    5,
+    6,
+    7,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "R_candidate_cells": 44000,
+  "external_delivery_before_actual": false,
+  "locked_before_actual_step6": true,
+  "actual_outcomes_for_this_run_opened": false,
+  "actual_paths_copied": false,
+  "refit": false,
+  "new_prediction_computed_here": false
+}
