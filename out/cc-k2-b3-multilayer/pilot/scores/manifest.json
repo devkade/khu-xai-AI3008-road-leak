@@ -1,0 +1,24 @@
+{
+  "shards": {
+    "pilot-201/1-block_random_multilayer.parquet": {
+      "rows": 19500,
+      "sha256": "7510fbdb019792b739892f211699c2895b3b53f7cb2b28b65391af749224846d"
+    },
+    "pilot-201/1-grad_cam_multilayer.parquet": {
+      "rows": 19500,
+      "sha256": "78d6c715dd1ec7a21907f1725a8cf4428755dbc77e6f2e8efa369defac3ee15f"
+    },
+    "pilot-201/1-guided_grad_cam.parquet": {
+      "rows": 19500,
+      "sha256": "38e88aa111734e0e7a36103e55ebbe22fed9e357312efea303c95b45c17e75d5"
+    },
+    "pilot-201/1-integrated_gradients.parquet": {
+      "rows": 19500,
+      "sha256": "76376b4cd2f211947a64c6034b86c3cef63f962aa85a1e1f1faf3a21e493500a"
+    },
+    "pilot-201/1-random.parquet": {
+      "rows": 19500,
+      "sha256": "2b3f9057736d7f3c0681a441f9c98fa566dce21b52b0e776ea8aba7e1253be21"
+    }
+  }
+}
