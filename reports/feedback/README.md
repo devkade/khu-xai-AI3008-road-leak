@@ -12,7 +12,8 @@
 | `scripts/analyze_fills.py` | 점수 parquet에서 실험 A의 표를 만든다(결과를 보기 전에 커밋, d0ec807). Kendall τ 부호는 965bf8a에서 고쳤다(아래 "고친 것"). |
 | `scripts/report_fills.py` | 아래 표를 `tables/`의 파일에서 다시 만든다. 이 노트의 숫자는 모두 그 출력 [tables/fills_report.md](tables/fills_report.md)에서 가져왔다. |
 | `scripts/analyze_roar.py` | 실험 B의 표를 만든다(결과 전). |
-| `scripts/figures.py` | `figures/`의 그림 3개를 `tables/`의 파일에서 다시 만든다. |
+| `scripts/figures.py` | `figures/`의 그림을 `tables/`의 파일에서 다시 만든다. |
+| `tables/<run>/examples/*.npz` | 채움 예시 그림의 재료: 테스트 사진 앞의 4장, 모델 main-000, GB 지도 상위 20%, 채움 7종 × 양쪽 이미지와 고양이 확률. `feedback_run examples`가 delta-lock 확인 뒤 `run_feedback.py` 안에서 만들었다(잡 229479, 229480). |
 | `tables/<run>/roar-results/` | 재학습 모델마다 결과 하나(JSON). Moana의 `/local_datasets/sslmyo/road-leak/feedback/<run>/roar/results`에서 복사했다. |
 | `tables/<run>/roar_*.csv`, `roar_summary.json` | `analyze_roar.py`의 출력: 재학습 결과, ROAR 점수, B1(actual - counterfactual), B2(방법 - random), 순위와 Kendall τ. |
 | `tables/<run>/fills_methods.csv` | 범위 × 단위 × 채움 × 방법(+ random ranking)별 번진 양과 95% 구간, 두 채움의 ROAD 점수. |
