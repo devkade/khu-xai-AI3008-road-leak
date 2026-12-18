@@ -6,6 +6,7 @@ that may build fills of the shortcut image. Results go to `--out` (node storage)
   fills      experiment A on the source run's locked main models
   roar-maps  attribution maps of the source model on every train and test image (no fill)
   roar       every ROAR retraining of the registered grid for one source run, skipping finished ones
+  examples   pictures of every fill on the first few test photos at one k (reports/feedback/figures)
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import yaml
 
 from roadleak import data, paths
 from roadleak.attribution.methods import attribution_maps
+from roadleak.attribution.units import unit_labels
 from roadleak.provenance.lock.verify import verify_delta_lock
 from roadleak.scoring.key import Model
 from roadleak.steps import step4_models
@@ -122,6 +124,28 @@ def cmd_fills(args) -> int:
                            noise_seed=seed, dataset_mean=np.asarray(cfg.norm_mean), batch=cfg.batch_size,
                            out_dir=Path(args.out) / run.name, reference_shards=reference)
     print(f"fills done: {n} new files for {run.name} (ks {ks})")
+    return 0
+
+
+def cmd_examples(args) -> int:
+    conf = config()["fills"]
+    run, clearance, v1, _v2, cfg, device, descriptor, splits = _source(args)
+    pairs = load_image_pairs(splits["test"].records(), run.dataset_manifest(), descriptor)[: args.photos]
+    model = next(m for m in locked_main_models(run, clearance, cfg, args.checkpoints, device) if m.id == args.model)
+    maps = next(r for r in load_rankings(run, model.id) if r.name == args.ranking).maps[: args.photos]
+    rf = runner(Path(args.code))
+    out = Path(args.out) / run.name / "examples"
+    out.mkdir(parents=True, exist_ok=True)
+    for unit in args.units or ["pixel"]:
+        labels = [unit_labels(unit, p.shortcut) for p in pairs]
+        with _Deterministic():
+            got = rf.example_fills(clearance, model=model, pairs=pairs, attr=maps, labels=labels, fills=conf["fills"],
+                                   k=args.k, sigma=float(v1["sigma"]), tie_seed=int(v1["tie_seed"]),
+                                   noise_seed=int(conf["noise_seed"]), dataset_mean=np.asarray(cfg.norm_mean),
+                                   batch=cfg.batch_size)
+        path = out / f"{model.id}-{args.ranking}-{unit}-k{args.k}.npz"
+        np.savez_compressed(path, unit=unit, ranking=args.ranking, **got)
+        print(f"examples {path}: {len(pairs)} photos, {len(got['variants'])} fills", flush=True)
     return 0
 
 
@@ -236,7 +260,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="roadleak.steps.feedback_run", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
-    for name, fn in (("fills", cmd_fills), ("roar-maps", cmd_roar_maps), ("roar", cmd_roar)):
+    for name, fn in (("fills", cmd_fills), ("roar-maps", cmd_roar_maps), ("roar", cmd_roar),
+                     ("examples", cmd_examples)):
         s = sub.add_parser(name)
         s.add_argument("--repo", type=Path, required=True, help="the source run's checkout (its out/ and tags)")
         s.add_argument("--code", type=Path, default=CONFIG.parents[1], help="checkout holding run_feedback.py")
@@ -250,6 +275,12 @@ def build_parser() -> argparse.ArgumentParser:
             s.add_argument("--models", nargs="*", default=None)
         if name == "roar":
             s.add_argument("--seed", type=int, default=None)
+        if name == "examples":
+            s.add_argument("--model", default="main-000")
+            s.add_argument("--ranking", default="guided_backprop")
+            s.add_argument("--k", type=int, default=20)
+            s.add_argument("--photos", type=int, default=4)
+            s.add_argument("--units", nargs="*", default=None)
         s.set_defaults(func=fn)
     return p
 

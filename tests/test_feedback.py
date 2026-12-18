@@ -219,6 +219,22 @@ def test_score_cell_rows_and_the_source_free_side(rng, monkeypatch):
     assert (nli["actual"] >= nli["counterfactual"] - 1e-12).mean() > 0.5  # magenta leaks back in
 
 
+def test_example_fills_match_score_cell(rng, monkeypatch):
+    monkeypatch.setattr(rf, "ActualFiller", lambda clearance: _filler())
+    pairs = [Pair(i, rng.random((3, 32, 32))) for i in range(3)]
+    attr = rng.random((3, 1024))
+    common = {"model": FakeModel(), "pairs": pairs, "attr": attr, "labels": [None] * 3, "fills": list(fills.FILLS),
+              "sigma": 0.01, "tie_seed": 0, "noise_seed": 2, "dataset_mean": np.zeros(3), "batch": 4}
+    got = rf.example_fills(None, k=20, **common)
+    df = rf.score_cell(None, ranking="saliency", unit="pixel", ks=[20], workers=1, **common)
+    assert got["images"].shape == (3, len(rf.variants(fills.FILLS)), 3, 32, 32)
+    assert (got["masks"].reshape(3, -1).sum(1) == erased_count(20, 1024)).all()
+    for v, name in enumerate(got["variants"]):
+        kind, side = name.split("|")
+        rows = df[(df["fill"] == kind) & (df["side"] == side)].sort_values("pair_id")
+        assert np.allclose(rows["p_correct"].to_numpy(), got["p_correct"][:, v])
+
+
 def test_selfcheck_accepts_equal_rows_and_refuses_a_gap():
     mine = pd.DataFrame({"fill": "nli", "unit": "pixel", "side": ["counterfactual", "actual"] * 2,
                          "k": [5, 5, 10, 10], "pair_id": [1, 1, 1, 1], "p_correct": [0.2, 0.7, 0.1, 0.6]})

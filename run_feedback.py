@@ -5,6 +5,7 @@ It builds fills of the shortcut image, so every entry here takes a `DeltaLockCle
 
   score_fills   experiment A: fill method x erasure unit, both sides, on the source run's locked models
   roar_train    experiment B: one ROAR retraining (fill, ranking, k, seed) and its test scores
+  example_fills pictures for the report: every (fill, side) of a few photos at one k, with the model's probability
 """
 
 from __future__ import annotations
@@ -132,6 +133,35 @@ def score_cell(clearance: DeltaLockClearance, *, model, pairs: Sequence[ImagePai
             print(f"  {model.id} {unit} {ranking} k={k}: {time.perf_counter() - t0:.0f}s so far "
                   f"(predict {time.perf_counter() - t_fill:.1f}s)", flush=True)
     return pd.DataFrame(rows, columns=list(ROW_COLUMNS))
+
+
+def example_fills(clearance: DeltaLockClearance, *, model, pairs: Sequence[ImagePair], attr: np.ndarray,
+                  labels: Sequence[np.ndarray | None], fills: Sequence[str], k: int, sigma: float, tie_seed: int,
+                  noise_seed: int, dataset_mean: np.ndarray, batch: int) -> dict[str, Any]:
+    """The images score_cell feeds the model for `pairs` at one k, kept for drawing, and the correct-class probability.
+
+    Same region, stored noise and fills as score_cell; nothing is written to the scores.
+    """
+    filler = ActualFiller(clearance)
+    mean = np.asarray(dataset_mean, np.float64)
+    images, masks, probs = [], [], []
+    for j, pair in enumerate(pairs):
+        region = unit_region(attr[j], k, labels[j], tie_seed, pair.id)
+        noise = draw_stored_noise(noise_seed, pair.id, k, pair.clean.shape[0], len(region.idx)).values
+        z = np.stack(_region_fills(filler, pair, region.idx, noise, fills, sigma, mean))
+        probs.append(_predict(model, z, batch)[:, pair.label])
+        images.append(z)
+        mask = np.zeros(pair.clean.shape[1] * pair.clean.shape[2], bool)
+        mask[region.idx] = True
+        masks.append(mask.reshape(pair.clean.shape[1:]))
+    return {"variants": np.array([f"{f}|{s}" for f, s in variants(fills)]), "pair_ids": np.array([p.id for p in pairs]),
+            "clean": np.stack([p.clean for p in pairs]), "shortcut": np.stack([p.shortcut for p in pairs]),
+            "masks": np.stack(masks), "images": np.stack(images), "p_correct": np.stack(probs),
+            "p_clean": _predict(model, np.stack([p.clean for p in pairs]), batch)[np.arange(len(pairs)),
+                                                                                    [p.label for p in pairs]],
+            "p_shortcut": _predict(model, np.stack([p.shortcut for p in pairs]), batch)[np.arange(len(pairs)),
+                                                                                        [p.label for p in pairs]],
+            "k": k, "model_id": model.id}
 
 
 def selfcheck_against_step7(rows: pd.DataFrame, counterfactual: pd.DataFrame, actual: pd.DataFrame) -> dict:
