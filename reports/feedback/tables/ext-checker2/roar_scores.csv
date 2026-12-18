@@ -1,0 +1,16 @@
+seed,fill,ranking,target_accuracy,accuracy
+0,dataset_mean,grad_cam,0.849,0.7118
+0,dataset_mean,guided_backprop,0.9916,0.79674
+0,dataset_mean,integrated_gradients,0.9937999999999999,0.84318
+0,dataset_mean,random,0.9998000000000001,0.86754
+0,dataset_mean,saliency,0.9972,0.83858
+0,nli,grad_cam,0.8238,0.71794
+0,nli,guided_backprop,0.9798,0.78428
+0,nli,integrated_gradients,0.9888,0.84246
+0,nli,random,0.9994,0.88548
+0,nli,saliency,0.9902,0.84102
+0,nli_cf,grad_cam,0.8238,0.71816
+0,nli_cf,guided_backprop,0.9794,0.78858
+0,nli_cf,integrated_gradients,0.985,0.84418
+0,nli_cf,random,0.9998000000000001,0.8850200000000001
+0,nli_cf,saliency,0.9940000000000001,0.8437999999999999

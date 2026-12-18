@@ -1,0 +1,27 @@
+{
+  "weights_sha256": "d589339e209715b242679ac89cd5877c2d0e1254f9d01b1a0eb14c8fc9847d9e",
+  "erased_per_image": 102,
+  "accuracy": 0.9255,
+  "target_accuracy": 1.0,
+  "target_p_mean": 0.9998154806494712,
+  "per_class_accuracy": [
+    0.914,
+    0.944,
+    0.864,
+    1.0,
+    0.886,
+    0.908,
+    0.921,
+    0.929,
+    0.943,
+    0.946
+  ],
+  "n": 10000,
+  "n_target": 1000,
+  "run": "ext-checker2",
+  "model_id": "roar-nli_cf-grad_cam-k10-s0",
+  "seed": 0,
+  "fill": "nli_cf",
+  "ranking": "grad_cam",
+  "k": 10
+}

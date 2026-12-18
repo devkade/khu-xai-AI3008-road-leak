@@ -1,0 +1,27 @@
+{
+  "weights_sha256": "ece03354c5523b12655ae40b24be70f0c9a90daa986d5a0eccc1303c6fe855cd",
+  "erased_per_image": 921,
+  "accuracy": 0.6148,
+  "target_accuracy": 0.97,
+  "target_p_mean": 0.9253017558623106,
+  "per_class_accuracy": [
+    0.652,
+    0.616,
+    0.424,
+    0.97,
+    0.513,
+    0.583,
+    0.524,
+    0.562,
+    0.687,
+    0.617
+  ],
+  "n": 10000,
+  "n_target": 1000,
+  "run": "ext-alpha03",
+  "model_id": "roar-dataset_mean-guided_backprop-k90-s0",
+  "seed": 0,
+  "fill": "dataset_mean",
+  "ranking": "guided_backprop",
+  "k": 90
+}

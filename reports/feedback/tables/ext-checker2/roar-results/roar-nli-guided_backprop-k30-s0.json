@@ -1,0 +1,27 @@
+{
+  "weights_sha256": "d8e272aa91e4b7332f2970c99dc6da3a1d1c3d085a01dd94244cc493fc9a478b",
+  "erased_per_image": 307,
+  "accuracy": 0.8739,
+  "target_accuracy": 0.998,
+  "target_p_mean": 0.996346172709018,
+  "per_class_accuracy": [
+    0.852,
+    0.908,
+    0.787,
+    0.998,
+    0.77,
+    0.84,
+    0.882,
+    0.898,
+    0.91,
+    0.894
+  ],
+  "n": 10000,
+  "n_target": 1000,
+  "run": "ext-checker2",
+  "model_id": "roar-nli-guided_backprop-k30-s0",
+  "seed": 0,
+  "fill": "nli",
+  "ranking": "guided_backprop",
+  "k": 30
+}

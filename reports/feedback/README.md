@@ -3,7 +3,7 @@
 사전 등록은 [docs/feedback-runs.md](../../docs/feedback-runs.md)에 있다. 이 노트는 그 결과를 정리한다. 이 실험은 탐색 실험이므로 판정표(docs/experiment.md 4절)에는 들어가지 않는다. 결론도 두 run의 조건(단색 마젠타 α 0.3, 체커보드 α 0.5, NLI σ 0.01, pc=100%) 안에서만 쓴다. 용어는 [GLOSSARY.md](../../GLOSSARY.md)를 따른다.
 
 - 실험 A (채움 방식 × 지우는 단위): 결과를 아래에 정리했다 **(확인됨)**.
-- 실험 B (ROAR): Moana에서 재학습이 진행 중이다 **(미완료)**. 결과는 `scripts/analyze_roar.py`로 정리해 이 노트에 추가한다.
+- 실험 B (ROAR): 재학습 225회가 끝났다. 표는 `tables/<run>/roar_*.csv`, 그림은 `figures/`에 있고, 요약은 이슈 #92에 있다 **(확인됨)**. 이 노트의 실험 B 절은 아직 쓰지 않았다 **(미완료)**.
 
 ## 폴더
 
@@ -12,6 +12,9 @@
 | `scripts/analyze_fills.py` | 점수 parquet에서 실험 A의 표를 만든다(결과를 보기 전에 커밋, d0ec807). Kendall τ 부호는 965bf8a에서 고쳤다(아래 "고친 것"). |
 | `scripts/report_fills.py` | 아래 표를 `tables/`의 파일에서 다시 만든다. 이 노트의 숫자는 모두 그 출력 [tables/fills_report.md](tables/fills_report.md)에서 가져왔다. |
 | `scripts/analyze_roar.py` | 실험 B의 표를 만든다(결과 전). |
+| `scripts/figures.py` | `figures/`의 그림 3개를 `tables/`의 파일에서 다시 만든다. |
+| `tables/<run>/roar-results/` | 재학습 모델마다 결과 하나(JSON). Moana의 `/local_datasets/sslmyo/road-leak/feedback/<run>/roar/results`에서 복사했다. |
+| `tables/<run>/roar_*.csv`, `roar_summary.json` | `analyze_roar.py`의 출력: 재학습 결과, ROAR 점수, B1(actual - counterfactual), B2(방법 - random), 순위와 Kendall τ. |
 | `tables/<run>/fills_methods.csv` | 범위 × 단위 × 채움 × 방법(+ random ranking)별 번진 양과 95% 구간, 두 채움의 ROAD 점수. |
 | `tables/<run>/fills_pairs.csv` | 같은 칸의 방법 쌍 6개: counterfactual 차이, order-certain 여부, order margin, 뒤집힘 여부. |
 | `tables/<run>/fills_summary.json` | 위 두 표의 원본과 채움 사이 Kendall τ. |

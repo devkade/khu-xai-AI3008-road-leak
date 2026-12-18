@@ -1,0 +1,27 @@
+{
+  "weights_sha256": "45a50787bd7dc5469270066fe103d865a7133dbc7ac49ee2309cf84f494efc56",
+  "erased_per_image": 512,
+  "accuracy": 0.8727,
+  "target_accuracy": 1.0,
+  "target_p_mean": 0.9981818000078201,
+  "per_class_accuracy": [
+    0.859,
+    0.894,
+    0.776,
+    1.0,
+    0.828,
+    0.841,
+    0.886,
+    0.866,
+    0.904,
+    0.873
+  ],
+  "n": 10000,
+  "n_target": 1000,
+  "run": "ext-alpha03",
+  "model_id": "roar-dataset_mean-saliency-k50-s0",
+  "seed": 0,
+  "fill": "dataset_mean",
+  "ranking": "saliency",
+  "k": 50
+}

@@ -1,0 +1,122 @@
+{
+ "retrainings": 75,
+ "scores_seed_mean": {
+  "dataset_mean|grad_cam": {
+   "target_accuracy": 0.849,
+   "accuracy": 0.7118
+  },
+  "dataset_mean|guided_backprop": {
+   "target_accuracy": 0.9916,
+   "accuracy": 0.79674
+  },
+  "dataset_mean|integrated_gradients": {
+   "target_accuracy": 0.9937999999999999,
+   "accuracy": 0.84318
+  },
+  "dataset_mean|random": {
+   "target_accuracy": 0.9998000000000001,
+   "accuracy": 0.86754
+  },
+  "dataset_mean|saliency": {
+   "target_accuracy": 0.9972,
+   "accuracy": 0.83858
+  },
+  "nli|grad_cam": {
+   "target_accuracy": 0.8238,
+   "accuracy": 0.71794
+  },
+  "nli|guided_backprop": {
+   "target_accuracy": 0.9798,
+   "accuracy": 0.78428
+  },
+  "nli|integrated_gradients": {
+   "target_accuracy": 0.9888,
+   "accuracy": 0.84246
+  },
+  "nli|random": {
+   "target_accuracy": 0.9994,
+   "accuracy": 0.88548
+  },
+  "nli|saliency": {
+   "target_accuracy": 0.9902,
+   "accuracy": 0.84102
+  },
+  "nli_cf|grad_cam": {
+   "target_accuracy": 0.8238,
+   "accuracy": 0.71816
+  },
+  "nli_cf|guided_backprop": {
+   "target_accuracy": 0.9794,
+   "accuracy": 0.78858
+  },
+  "nli_cf|integrated_gradients": {
+   "target_accuracy": 0.985,
+   "accuracy": 0.84418
+  },
+  "nli_cf|random": {
+   "target_accuracy": 0.9998000000000001,
+   "accuracy": 0.8850200000000001
+  },
+  "nli_cf|saliency": {
+   "target_accuracy": 0.9940000000000001,
+   "accuracy": 0.8437999999999999
+  }
+ },
+ "b1_mean_by_ranking": {
+  "grad_cam": 0.0,
+  "guided_backprop": 0.00040000000000002257,
+  "integrated_gradients": 0.0037999999999999813,
+  "random": -0.00040000000000000034,
+  "saliency": -0.0038000000000000035
+ },
+ "b2_mean_by_method": {
+  "guided_backprop": -0.008200000000000008,
+  "grad_cam": -0.1508,
+  "integrated_gradients": -0.006000000000000005,
+  "saliency": -0.0026000000000000025
+ },
+ "orders": {
+  "roar_dataset_mean": [
+   "grad_cam",
+   "guided_backprop",
+   "integrated_gradients",
+   "saliency"
+  ],
+  "roar_nli": [
+   "grad_cam",
+   "guided_backprop",
+   "integrated_gradients",
+   "saliency"
+  ],
+  "roar_nli_cf": [
+   "grad_cam",
+   "guided_backprop",
+   "integrated_gradients",
+   "saliency"
+  ],
+  "road_actual": [
+   "guided_backprop",
+   "grad_cam",
+   "integrated_gradients",
+   "saliency"
+  ],
+  "road_counterfactual": [
+   "guided_backprop",
+   "grad_cam",
+   "integrated_gradients",
+   "saliency"
+  ]
+ },
+ "kendall_tau": {
+  "road_actual|road_counterfactual": 1.0,
+  "road_actual|roar_dataset_mean": 0.6666666666666666,
+  "road_actual|roar_nli": 0.6666666666666666,
+  "road_actual|roar_nli_cf": 0.6666666666666666,
+  "road_counterfactual|roar_dataset_mean": 0.6666666666666666,
+  "road_counterfactual|roar_nli": 0.6666666666666666,
+  "road_counterfactual|roar_nli_cf": 0.6666666666666666,
+  "roar_dataset_mean|roar_nli": 1.0,
+  "roar_dataset_mean|roar_nli_cf": 1.0,
+  "roar_nli|roar_nli_cf": 1.0
+ }
+}

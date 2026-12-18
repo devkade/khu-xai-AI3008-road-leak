@@ -1,0 +1,27 @@
+{
+  "weights_sha256": "6acf3e433f73fd36a65330119eda548ec188783d678ae566dfd8a9352f0b8ffb",
+  "erased_per_image": 102,
+  "accuracy": 0.922,
+  "target_accuracy": 1.0,
+  "target_p_mean": 0.9998364536762238,
+  "per_class_accuracy": [
+    0.899,
+    0.946,
+    0.874,
+    1.0,
+    0.877,
+    0.894,
+    0.916,
+    0.921,
+    0.955,
+    0.938
+  ],
+  "n": 10000,
+  "n_target": 1000,
+  "run": "ext-checker2",
+  "model_id": "roar-dataset_mean-random-k10-s0",
+  "seed": 0,
+  "fill": "dataset_mean",
+  "ranking": "random",
+  "k": 10
+}

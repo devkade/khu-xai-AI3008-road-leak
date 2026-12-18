@@ -1,0 +1,27 @@
+{
+  "weights_sha256": "38974c4a1bd49fb5a70abb35657a4129e92bc28ca63c6c44dd16d8fe2d66f6b6",
+  "erased_per_image": 716,
+  "accuracy": 0.7275,
+  "target_accuracy": 0.978,
+  "target_p_mean": 0.9670721576417564,
+  "per_class_accuracy": [
+    0.722,
+    0.792,
+    0.555,
+    0.978,
+    0.562,
+    0.689,
+    0.744,
+    0.699,
+    0.813,
+    0.721
+  ],
+  "n": 10000,
+  "n_target": 1000,
+  "run": "ext-alpha03",
+  "model_id": "roar-nli_cf-guided_backprop-k70-s1",
+  "seed": 1,
+  "fill": "nli_cf",
+  "ranking": "guided_backprop",
+  "k": 70
+}

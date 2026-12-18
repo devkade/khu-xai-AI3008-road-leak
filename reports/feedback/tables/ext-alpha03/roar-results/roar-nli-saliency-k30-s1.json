@@ -1,0 +1,27 @@
+{
+  "weights_sha256": "fd18a180b38b75b86bb1adfcba8ec994655229dd071e42094f4ae9bcfb8c2778",
+  "erased_per_image": 307,
+  "accuracy": 0.9135,
+  "target_accuracy": 0.998,
+  "target_p_mean": 0.9961635448336601,
+  "per_class_accuracy": [
+    0.903,
+    0.929,
+    0.83,
+    0.998,
+    0.889,
+    0.884,
+    0.922,
+    0.907,
+    0.936,
+    0.937
+  ],
+  "n": 10000,
+  "n_target": 1000,
+  "run": "ext-alpha03",
+  "model_id": "roar-nli-saliency-k30-s1",
+  "seed": 1,
+  "fill": "nli",
+  "ranking": "saliency",
+  "k": 30
+}

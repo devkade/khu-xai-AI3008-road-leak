@@ -1,0 +1,27 @@
+{
+  "weights_sha256": "ba9fcb3e8eb0935baad54327c408f0f99c71698121473100a494d873d6f8abd5",
+  "erased_per_image": 512,
+  "accuracy": 0.7634,
+  "target_accuracy": 0.866,
+  "target_p_mean": 0.7987058492759243,
+  "per_class_accuracy": [
+    0.759,
+    0.767,
+    0.679,
+    0.866,
+    0.697,
+    0.717,
+    0.733,
+    0.79,
+    0.813,
+    0.813
+  ],
+  "n": 10000,
+  "n_target": 1000,
+  "run": "ext-alpha03",
+  "model_id": "roar-dataset_mean-grad_cam-k50-s0",
+  "seed": 0,
+  "fill": "dataset_mean",
+  "ranking": "grad_cam",
+  "k": 50
+}

@@ -1,0 +1,27 @@
+{
+  "weights_sha256": "ce61cfe7f7e9b08dddffb0d5e4b0187a0fc06c55a041fde734b2e419ceb412fa",
+  "erased_per_image": 102,
+  "accuracy": 0.9306,
+  "target_accuracy": 0.998,
+  "target_p_mean": 0.9975454032719135,
+  "per_class_accuracy": [
+    0.923,
+    0.945,
+    0.874,
+    0.998,
+    0.914,
+    0.894,
+    0.941,
+    0.924,
+    0.953,
+    0.94
+  ],
+  "n": 10000,
+  "n_target": 1000,
+  "run": "ext-alpha03",
+  "model_id": "roar-nli-integrated_gradients-k10-s1",
+  "seed": 1,
+  "fill": "nli",
+  "ranking": "integrated_gradients",
+  "k": 10
+}

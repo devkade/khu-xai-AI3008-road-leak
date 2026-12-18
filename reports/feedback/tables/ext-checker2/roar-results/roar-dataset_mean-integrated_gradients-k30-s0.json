@@ -1,0 +1,27 @@
+{
+  "weights_sha256": "4838ef746c406544ace2da518ef0ece18e3a10f8fb2cda08746e568c78cb5441",
+  "erased_per_image": 307,
+  "accuracy": 0.8988,
+  "target_accuracy": 1.0,
+  "target_p_mean": 0.9982950192093849,
+  "per_class_accuracy": [
+    0.899,
+    0.913,
+    0.811,
+    1.0,
+    0.867,
+    0.875,
+    0.906,
+    0.91,
+    0.912,
+    0.895
+  ],
+  "n": 10000,
+  "n_target": 1000,
+  "run": "ext-checker2",
+  "model_id": "roar-dataset_mean-integrated_gradients-k30-s0",
+  "seed": 0,
+  "fill": "dataset_mean",
+  "ranking": "integrated_gradients",
+  "k": 30
+}
